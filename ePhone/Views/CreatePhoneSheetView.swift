@@ -288,9 +288,9 @@ struct CreatePhoneSheetView: View {
                           step: 4)
 
                 HStack(spacing: 8) {
-                    architectureChip(brand.architecture.displayName)
-                    architectureChip(brand.firmwareFormat.displayName)
-                    architectureChip(brand.architecture.qemuBinaryName)
+                    architectureChip(selectedBrand.architecture.displayName)
+                    architectureChip(selectedBrand.firmwareFormat.displayName)
+                    architectureChip(selectedBrand.architecture.qemuBinaryName)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }

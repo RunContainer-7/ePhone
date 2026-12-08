@@ -9,5 +9,6 @@
 #define BridgingHeader_h
 
 #import "QEMUBridge.h"
+#import "ZipInflate.h"
 
 #endif /* BridgingHeader_h */
