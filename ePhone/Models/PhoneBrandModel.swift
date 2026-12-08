@@ -1,0 +1,561 @@
+//
+//  PhoneBrandModel.swift
+//  ePhone
+//
+//  Brand catalogue, virtual device model and the firmware download catalogue.
+//
+
+import Foundation
+import CoreGraphics
+
+// MARK: - Architecture
+
+/// Guest CPU architecture and the QEMU system binary that runs it.
+enum PhoneArchitecture: String, Codable, CaseIterable {
+    case armQemuIOS = "arm-qemu-ios"
+    case aarch64
+    case arm32
+
+    /// Library and binary base name: `qemu-system-aarch64` or `qemu-system-arm`.
+    var qemuBinaryName: String {
+        switch self {
+        case .aarch64:
+            return "qemu-system-aarch64"
+        case .armQemuIOS, .arm32:
+            return "qemu-system-arm"
+        }
+    }
+
+    /// Default QEMU machine for this architecture.
+    var defaultMachine: String {
+        switch self {
+        case .armQemuIOS:
+            return "iPhone"
+        case .aarch64, .arm32:
+            return "virt"
+        }
+    }
+
+    /// Default guest CPU model.
+    var defaultCPU: String {
+        switch self {
+        case .armQemuIOS:
+            return "arm1176"
+        case .aarch64:
+            return "cortex-a57"
+        case .arm32:
+            return "cortex-a15"
+        }
+    }
+
+    /// Human readable architecture label.
+    var displayName: String {
+        switch self {
+        case .armQemuIOS:
+            return "ARM (qemu-ios)"
+        case .aarch64:
+            return "ARM64"
+        case .arm32:
+            return "ARM32"
+        }
+    }
+}
+
+// MARK: - Firmware format
+
+/// The disk format a brand expects.
+enum FirmwareFormat: String, Codable, CaseIterable {
+    case ipsw
+    case img
+    case bin
+    case vhd
+
+    var displayName: String {
+        rawValue.uppercased()
+    }
+
+    /// File types the document picker accepts for this format.
+    var acceptedExtensions: [String] {
+        switch self {
+        case .ipsw:
+            return ["ipsw"]
+        case .img:
+            return ["img", "zip", "xz", "tar", "gz"]
+        case .bin:
+            return ["bin", "img", "zip", "xz"]
+        case .vhd:
+            return ["vhd", "vhdx", "zip", "xz"]
+        }
+    }
+}
+
+// MARK: - Brand
+
+/// The seven supported smartphone platforms.
+enum PhoneBrand: String, Codable, CaseIterable, Identifiable {
+    case iphone
+    case android
+    case xiaomi
+    case samsung
+    case huawei
+    case amazon
+    case windowsPhone
+
+    var id: String { rawValue }
+
+    /// Short name used on badges and cards.
+    var displayName: String {
+        switch self {
+        case .iphone: return "iPhone"
+        case .android: return "Android"
+        case .xiaomi: return "Xiaomi"
+        case .samsung: return "Samsung"
+        case .huawei: return "Huawei"
+        case .amazon: return "Amazon"
+        case .windowsPhone: return "Windows Phone"
+        }
+    }
+
+    /// Platform line shown under the brand name.
+    var platformLine: String {
+        switch self {
+        case .iphone: return "iPhone OS / Classic iOS"
+        case .android: return "Pixel / LineageOS"
+        case .xiaomi: return "HyperOS"
+        case .samsung: return "One UI"
+        case .huawei: return "HarmonyOS / OpenHarmony"
+        case .amazon: return "Fire OS"
+        case .windowsPhone: return "Lumia"
+        }
+    }
+
+    /// Full title in the required "Brand — Platform" form.
+    var menuTitle: String {
+        "\(displayName) — \(platformLine)"
+    }
+
+    var architecture: PhoneArchitecture {
+        switch self {
+        case .iphone: return .armQemuIOS
+        case .android, .xiaomi, .samsung, .huawei, .amazon: return .aarch64
+        case .windowsPhone: return .arm32
+        }
+    }
+
+    var firmwareFormat: FirmwareFormat {
+        switch self {
+        case .iphone: return .ipsw
+        case .android, .xiaomi, .samsung, .huawei: return .img
+        case .amazon: return .bin
+        case .windowsPhone: return .vhd
+        }
+    }
+
+    var defaultPresetName: String {
+        switch self {
+        case .iphone: return "iPhone 2G (iPhone OS 3.1.3)"
+        case .android: return "Pixel / LineageOS 21 ARM64"
+        case .xiaomi: return "Xiaomi HyperOS 2/3 ARM64 GSI"
+        case .samsung: return "Galaxy One UI Ported GSI"
+        case .huawei: return "OpenHarmony ARM64 QEMU"
+        case .amazon: return "Fire OS ARM64"
+        case .windowsPhone: return "Windows 10 Mobile ARM"
+        }
+    }
+
+    /// SF Symbol used for the brand tile.
+    var symbolName: String {
+        switch self {
+        case .iphone: return "iphone.homebutton"
+        case .android: return "circle.grid.2x2.fill"
+        case .xiaomi: return "sparkles"
+        case .samsung: return "square.stack.3d.up.fill"
+        case .huawei: return "globe"
+        case .amazon: return "cart.fill"
+        case .windowsPhone: return "rectangle.on.rectangle"
+        }
+    }
+
+    /// Accent colour as a hex string (kept as text so the model stays UI free).
+    var accentHex: String {
+        switch self {
+        case .iphone: return "A8B4C4"
+        case .android: return "3DDC84"
+        case .xiaomi: return "FF6900"
+        case .samsung: return "4C8DFF"
+        case .huawei: return "E63946"
+        case .amazon: return "FF9900"
+        case .windowsPhone: return "00A4EF"
+        }
+    }
+
+    /// Wallpaper gradient used behind the device screen.
+    var wallpaperTopHex: String {
+        switch self {
+        case .iphone: return "1B2733"
+        case .android: return "0B3D2E"
+        case .xiaomi: return "3A1400"
+        case .samsung: return "0E1E3F"
+        case .huawei: return "2A0A0E"
+        case .amazon: return "2A1B00"
+        case .windowsPhone: return "00243D"
+        }
+    }
+
+    var wallpaperBottomHex: String {
+        switch self {
+        case .iphone: return "05080C"
+        case .android: return "02110C"
+        case .xiaomi: return "100600"
+        case .samsung: return "030812"
+        case .huawei: return "120306"
+        case .amazon: return "120B00"
+        case .windowsPhone: return "000B14"
+        }
+    }
+
+    /// Screen width / height ratio for the bezel.
+    var screenAspect: CGFloat {
+        switch self {
+        case .iphone: return 2.0 / 3.0
+        case .android, .xiaomi, .samsung, .huawei: return 9.0 / 19.5
+        case .amazon: return 9.0 / 19.0
+        case .windowsPhone: return 9.0 / 16.0
+        }
+    }
+
+    /// Default guest RAM in megabytes.
+    var defaultRAMMB: Int {
+        switch self {
+        case .iphone: return 512
+        case .windowsPhone: return 1024
+        case .android, .xiaomi, .samsung, .huawei, .amazon: return 4096
+        }
+    }
+
+    /// Default data disk size in gigabytes.
+    var defaultStorageGB: Int {
+        switch self {
+        case .iphone: return 8
+        case .windowsPhone: return 16
+        case .android, .xiaomi, .samsung, .huawei, .amazon: return 32
+        }
+    }
+
+    /// Guest display size used before the first frame arrives.
+    var defaultDisplaySize: CGSize {
+        switch self {
+        case .iphone: return CGSize(width: 320, height: 480)
+        case .android, .xiaomi, .samsung, .huawei: return CGSize(width: 1080, height: 2340)
+        case .amazon: return CGSize(width: 1080, height: 2280)
+        case .windowsPhone: return CGSize(width: 720, height: 1280)
+        }
+    }
+
+    /// True for the Android-family launchers that show a navigation bar.
+    var usesAndroidNavigationBar: Bool {
+        switch self {
+        case .android, .xiaomi, .samsung, .huawei, .amazon: return true
+        case .iphone, .windowsPhone: return false
+        }
+    }
+
+    /// True when the bar's buttons are drawn by the system inside the screen.
+    /// Pixel and Fire OS normally draw their own bar, the other brands use the
+    /// floating bar provided by the bezel.
+    var drawsOwnNavigationBar: Bool {
+        switch self {
+        case .android, .amazon: return true
+        default: return false
+        }
+    }
+
+    /// Target QEMU machine for this brand.
+    var qemuMachine: String {
+        switch self {
+        case .iphone: return "iPhone"
+        case .windowsPhone: return "virt"
+        default: return "virt"
+        }
+    }
+}
+
+// MARK: - Instance
+
+/// One created virtual phone.
+struct VirtualPhoneInstance: Identifiable, Codable, Equatable {
+    var id: UUID
+    var name: String
+    var brand: PhoneBrand
+    var presetName: String
+    var ramMB: Int
+    var storageGB: Int
+    /// Path relative to the app Documents directory, e.g. "ePhones/<uuid>/system.img".
+    /// Relative paths survive app updates because the container path changes.
+    var diskImagePath: String
+    /// Path relative to Documents where QEMU stores snapshots.
+    var snapshotPath: String
+    var isProvisioned: Bool
+    var createdAt: Date
+
+    init(id: UUID = UUID(),
+         name: String,
+         brand: PhoneBrand,
+         presetName: String,
+         ramMB: Int,
+         storageGB: Int,
+         diskImagePath: String,
+         snapshotPath: String,
+         isProvisioned: Bool = false,
+         createdAt: Date = Date()) {
+        self.id = id
+        self.name = name
+        self.brand = brand
+        self.presetName = presetName
+        self.ramMB = ramMB
+        self.storageGB = storageGB
+        self.diskImagePath = diskImagePath
+        self.snapshotPath = snapshotPath
+        self.isProvisioned = isProvisioned
+        self.createdAt = createdAt
+    }
+
+    /// Absolute device folder.
+    var directoryURL: URL {
+        AppPaths.directory(for: id)
+    }
+
+    /// Absolute path of the boot disk.
+    var diskURL: URL {
+        AppPaths.absoluteURL(for: diskImagePath)
+    }
+
+    /// Absolute path of the snapshot container.
+    var snapshotURL: URL {
+        AppPaths.absoluteURL(for: snapshotPath)
+    }
+
+    /// PNG thumbnail written when a snapshot is saved.
+    var snapshotThumbnailURL: URL {
+        directoryURL.appendingPathComponent("snapshot.png")
+    }
+
+    /// JSON manifest with the boot files written by the provisioner.
+    var manifestURL: URL {
+        directoryURL.appendingPathComponent("manifest.json")
+    }
+
+    /// JSON with the restore plan for the iPhone pipeline.
+    var restorePlanURL: URL {
+        directoryURL.appendingPathComponent("restore-plan.json")
+    }
+
+    /// True when the image file exists on disk.
+    var hasDiskImage: Bool {
+        FileManager.default.fileExists(atPath: diskURL.path)
+    }
+
+    /// Short "4 GB / 32 GB" line for cards.
+    var resourceSummary: String {
+        let ram = ramMB >= 1024 ? String(format: "%.0f GB", Double(ramMB) / 1024.0) : "\(ramMB) MB"
+        return "\(ram) RAM · \(storageGB) GB"
+    }
+}
+
+// MARK: - Firmware catalogue
+
+/// How a downloaded payload is packed.
+enum FirmwareArchiveType: String, Codable, CaseIterable {
+    case zip
+    case xz
+    case raw
+
+    var displayName: String {
+        switch self {
+        case .zip: return "ZIP"
+        case .xz: return "XZ"
+        case .raw: return "RAW"
+        }
+    }
+}
+
+/// One downloadable firmware / GSI / IPSW / VHD entry.
+struct FirmwareCatalogItem: Identifiable, Codable, Hashable {
+    var id: String
+    var brand: PhoneBrand
+    var title: String
+    var version: String
+    var downloadURL: String
+    var archiveType: FirmwareArchiveType
+    var sizeMB: Int
+    var qemuArgs: [String]
+
+    /// True when the URL looks like a file the downloader can stream.
+    /// Source pages are shown as "Source page" and need a local file or a
+    /// direct link from the user.
+    var isDirectFileURL: Bool {
+        guard let url = URL(string: downloadURL) else { return false }
+        let extensionName = url.pathExtension.lowercased()
+        let known = ["zip", "ipsw", "xz", "img", "bin", "vhd", "vhdx", "tar", "gz"]
+        return known.contains(extensionName)
+    }
+
+    /// Human readable size.
+    var sizeText: String {
+        if sizeMB >= 1024 {
+            return String(format: "%.1f GB", Double(sizeMB) / 1024.0)
+        }
+        return "\(sizeMB) MB"
+    }
+
+    /// A stable identifier for the download progress log.
+    var displayLabel: String {
+        "\(title) · \(version)"
+    }
+}
+
+/// Built-in catalogue. Every brand has at least one entry so the one-click
+/// flow is available; entries flag source pages so the UI can ask for a direct
+/// file when the vendor does not expose one.
+enum FirmwareCatalog {
+    static let iphoneOS313 = FirmwareCatalogItem(
+        id: "iphone-2g-3.1.3",
+        brand: .iphone,
+        title: "iPhone 2G (iPhone OS 3.1.3)",
+        version: "3.1.3 (7E18)",
+        downloadURL: "https://secure-appldnld.apple.com/iPhone/061-7481.20100202.4orot/iPhone1,1_3.1.3_7E18_Restore.ipsw",
+        archiveType: .zip,
+        sizeMB: 241,
+        qemuArgs: [
+            "-M", "iPhone",
+            "-cpu", "arm1176",
+            "-device", "virtio-gpu-pci",
+            "-device", "virtio-tablet",
+            "-device", "virtio-keyboard",
+            "-append", "console=ttyAMA0"
+        ]
+    )
+
+    static let androidGSI = FirmwareCatalogItem(
+        id: "android-aosp-arm64",
+        brand: .android,
+        title: "Pixel / LineageOS 21 ARM64",
+        version: "Android 17 AOSP GSI (ARM64)",
+        downloadURL: "https://dl.google.com/developers/android/cinnamonbun/images/gsi/aosp_arm64-exp-DP11.261109.008-17035420-a06d64a4.zip",
+        archiveType: .zip,
+        sizeMB: 1900,
+        qemuArgs: [
+            "-device", "virtio-gpu-pci",
+            "-device", "virtio-tablet",
+            "-device", "virtio-keyboard",
+            "-append", "console=ttyAMA0 androidboot.hardware=ranchu androidboot.selinux=permissive"
+        ]
+    )
+
+    static let xiaomiHyperOS = FirmwareCatalogItem(
+        id: "xiaomi-hyperos-arm64",
+        brand: .xiaomi,
+        title: "Xiaomi HyperOS 2/3 ARM64 GSI",
+        version: "HyperOS 3 (ARM64)",
+        downloadURL: "https://xiaomifirmwareupdater.com/hyperos/",
+        archiveType: .zip,
+        sizeMB: 4200,
+        qemuArgs: [
+            "-device", "virtio-gpu-pci",
+            "-device", "virtio-tablet",
+            "-device", "virtio-keyboard",
+            "-append", "console=ttyAMA0 androidboot.hardware=ranchu androidboot.selinux=permissive"
+        ]
+    )
+
+    static let samsungOneUI = FirmwareCatalogItem(
+        id: "samsung-oneui-gsi",
+        brand: .samsung,
+        title: "Galaxy One UI Ported GSI",
+        version: "One UI 6 (ARM64)",
+        downloadURL: "https://samfw.com/firmware",
+        archiveType: .zip,
+        sizeMB: 3800,
+        qemuArgs: [
+            "-device", "virtio-gpu-pci",
+            "-device", "virtio-tablet",
+            "-device", "virtio-keyboard",
+            "-append", "console=ttyAMA0 androidboot.hardware=ranchu androidboot.selinux=permissive"
+        ]
+    )
+
+    static let huaweiOpenHarmony = FirmwareCatalogItem(
+        id: "huawei-openharmony-arm64",
+        brand: .huawei,
+        title: "OpenHarmony ARM64 QEMU",
+        version: "OpenHarmony 5.0",
+        downloadURL: "https://repo.huaweicloud.com/openharmony/os/",
+        archiveType: .xz,
+        sizeMB: 900,
+        qemuArgs: [
+            "-device", "virtio-gpu-pci",
+            "-device", "virtio-tablet",
+            "-device", "virtio-keyboard",
+            "-append", "console=ttyAMA0 root=/dev/vda rw"
+        ]
+    )
+
+    static let amazonFireOS = FirmwareCatalogItem(
+        id: "amazon-fireos-arm64",
+        brand: .amazon,
+        title: "Fire OS ARM64",
+        version: "Fire OS 8",
+        downloadURL: "https://developer.amazon.com/apps-and-games",
+        archiveType: .zip,
+        sizeMB: 2600,
+        qemuArgs: [
+            "-device", "virtio-gpu-pci",
+            "-device", "virtio-tablet",
+            "-device", "virtio-keyboard",
+            "-append", "console=ttyAMA0 androidboot.hardware=ranchu androidboot.selinux=permissive"
+        ]
+    )
+
+    static let windowsPhoneVHD = FirmwareCatalogItem(
+        id: "windowsphone-10-arm",
+        brand: .windowsPhone,
+        title: "Windows 10 Mobile ARM",
+        version: "10.0.15254",
+        downloadURL: "https://archive.org/search?query=Windows+10+Mobile+VHD",
+        archiveType: .zip,
+        sizeMB: 3200,
+        qemuArgs: [
+            "-device", "virtio-gpu-pci",
+            "-device", "virtio-tablet",
+            "-device", "virtio-keyboard",
+            "-device", "usb-kbd"
+        ]
+    )
+
+    /// All built-in entries.
+    static let defaultItems: [FirmwareCatalogItem] = [
+        iphoneOS313,
+        androidGSI,
+        xiaomiHyperOS,
+        samsungOneUI,
+        huaweiOpenHarmony,
+        amazonFireOS,
+        windowsPhoneVHD
+    ]
+
+    /// Entries for one brand.
+    static func items(for brand: PhoneBrand) -> [FirmwareCatalogItem] {
+        defaultItems.filter { $0.brand == brand }
+    }
+
+    /// The entry chosen by default for a brand.
+    static func defaultItem(for brand: PhoneBrand) -> FirmwareCatalogItem? {
+        items(for: brand).first
+    }
+
+    /// Lookup by identifier.
+    static func item(withID id: String?) -> FirmwareCatalogItem? {
+        guard let id = id else { return nil }
+        return defaultItems.first { $0.id == id }
+    }
+}

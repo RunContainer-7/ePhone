@@ -1,0 +1,633 @@
+//
+//  CreatePhoneSheetView.swift
+//  ePhone
+//
+//  Brand selector, preset picker, resource sliders, manual import and the
+//  live progress of the one-click provisioning pipeline.
+//
+
+import SwiftUI
+import UIKit
+import UniformTypeIdentifiers
+
+struct CreatePhoneSheetView: View {
+    @ObservedObject var store: LibraryStore
+    @StateObject private var provisioner = OneClickProvisioner()
+    @Environment(\.presentationMode) private var presentationMode
+
+    @State private var selectedBrand: PhoneBrand = .iphone
+    @State private var selectedPresetID: String = FirmwareCatalog.iphoneOS313.id
+    @State private var deviceName = ""
+    @State private var ramMB = PhoneBrand.iphone.defaultRAMMB
+    @State private var storageGB = PhoneBrand.iphone.defaultStorageGB
+    @State private var customURL = ""
+    @State private var showDocumentPicker = false
+    @State private var pendingImportURL: URL?
+    @State private var didPrepare = false
+    @State private var scheduledDismiss = false
+
+    private var accent: Color { BrandTheme.accent(selectedBrand) }
+
+    private var preset: FirmwareCatalogItem {
+        FirmwareCatalog.item(withID: selectedPresetID)
+            ?? FirmwareCatalog.defaultItem(for: selectedBrand)
+            ?? FirmwareCatalog.iphoneOS313
+    }
+
+    private var brandPresets: [FirmwareCatalogItem] {
+        FirmwareCatalog.items(for: selectedBrand)
+    }
+
+    var body: some View {
+        NavigationView {
+            ZStack {
+                background
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 22) {
+                        brandSection
+                        presetSection
+                        nameSection
+                        resourcesSection
+                        if provisioner.phase != .idle {
+                            progressSection
+                        }
+                    }
+                    .padding(.horizontal, 18)
+                    .padding(.top, 12)
+                    .padding(.bottom, 20)
+                }
+            }
+            .navigationTitle("Create ePhone")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button("Cancel") { dismissSheet() }
+                        .disabled(false)
+                }
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                createBar
+            }
+        }
+        .navigationViewStyle(StackNavigationViewStyle())
+        .preferredColorScheme(.dark)
+        .sheet(isPresented: $showDocumentPicker) {
+            DocumentPicker { url in
+                showDocumentPicker = false
+                pendingImportURL = url
+            }
+        }
+        .onAppear(perform: prepareInitialState)
+        .onChange(of: selectedBrand) { newBrand in
+            guard !provisioner.isBusy else { return }
+            applyBrandDefaults(newBrand)
+        }
+        .onChange(of: provisioner.phase) { phase in
+            guard phase == .completed,
+                  let instance = provisioner.createdInstance,
+                  !scheduledDismiss else {
+                return
+            }
+            scheduledDismiss = true
+            store.markProvisioned(instance)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+                presentationMode.wrappedValue.dismiss()
+            }
+        }
+    }
+
+    private var background: some View {
+        ZStack {
+            Color(hex: "07090C")
+            RadialGradient(colors: [accent.opacity(0.18), Color.clear],
+                           center: .topTrailing, startRadius: 10, endRadius: 520)
+        }
+        .ignoresSafeArea()
+    }
+
+    // MARK: - Sections
+
+    private var brandSection: some View {
+        section("Platform") {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 9)], spacing: 9) {
+                ForEach(PhoneBrand.allCases) { brand in
+                    brandTile(brand: brand)
+                }
+            }
+        }
+    }
+
+    private func brandTile(brand: PhoneBrand) -> some View {
+        let isSelected = brand == selectedBrand
+        return Button(action: {
+            guard !provisioner.isBusy else { return }
+            selectedBrand = brand
+        }) {
+            HStack(spacing: 9) {
+                ZStack {
+                    Circle()
+                        .fill(BrandTheme.accent(brand).opacity(isSelected ? 0.25 : 0.13))
+                        .frame(width: 32, height: 32)
+                    Image(systemName: brand.symbolName)
+                        .font(.system(size: 13, weight: .semibold))
+                        .foregroundColor(BrandTheme.accent(brand))
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(brand.displayName)
+                        .font(.system(size: 12, weight: .bold, design: .rounded))
+                        .foregroundColor(.white)
+                        .lineLimit(1)
+                    Text(brand.platformLine)
+                        .font(.system(size: 8, weight: .medium, design: .rounded))
+                        .foregroundColor(.white.opacity(0.4))
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 0)
+                if isSelected {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundColor(BrandTheme.accent(brand))
+                }
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 9)
+            .background(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(isSelected ? BrandTheme.accent(brand).opacity(0.13) : Color.white.opacity(0.04))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .stroke(isSelected ? BrandTheme.accent(brand).opacity(0.9) : Color.white.opacity(0.07),
+                            lineWidth: isSelected ? 1.3 : 0.7)
+            )
+        }
+        .buttonStyle(PlainButtonStyle())
+        .disabled(provisioner.isBusy)
+    }
+
+    private var presetSection: some View {
+        section("Preset") {
+            VStack(alignment: .leading, spacing: 9) {
+                Menu {
+                    ForEach(brandPresets) { item in
+                        Button(action: {
+                            selectedPresetID = item.id
+                            customURL = ""
+                        }) {
+                            Text("\(item.title) · \(item.version)")
+                        }
+                    }
+                } label: {
+                    HStack(spacing: 10) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(preset.title)
+                                .font(.system(size: 12, weight: .bold, design: .rounded))
+                                .foregroundColor(.white)
+                                .lineLimit(1)
+                            HStack(spacing: 6) {
+                                Text(preset.version)
+                                    .font(.system(size: 9, weight: .medium, design: .rounded))
+                                    .foregroundColor(.white.opacity(0.45))
+                                Text("·")
+                                    .foregroundColor(.white.opacity(0.2))
+                                Text(preset.sizeText)
+                                    .font(.system(size: 9, weight: .semibold, design: .rounded))
+                                    .foregroundColor(.white.opacity(0.55))
+                            }
+                        }
+                        Spacer()
+                        tag(preset.isDirectFileURL ? "DIRECT FILE" : "SOURCE PAGE",
+                            color: preset.isDirectFileURL ? .green : .orange)
+                        Image(systemName: "chevron.up.chevron.down")
+                            .font(.system(size: 9, weight: .bold))
+                            .foregroundColor(.white.opacity(0.3))
+                    }
+                    .padding(12)
+                    .background(
+                        RoundedRectangle(cornerRadius: 13, style: .continuous)
+                            .fill(Color.white.opacity(0.05))
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 13, style: .continuous)
+                            .stroke(Color.white.opacity(0.08), lineWidth: 0.7)
+                    )
+                }
+                .disabled(provisioner.isBusy)
+
+                VStack(alignment: .leading, spacing: 5) {
+                    TextField("Custom direct URL (.zip, .xz, .img, .vhd)", text: $customURL)
+                        .font(.system(size: 11, weight: .medium, design: .rounded))
+                        .foregroundColor(.white)
+                        .keyboardType(.URL)
+                        .textInputAutocapitalization(.never)
+                        .disableAutocorrection(true)
+                        .padding(.horizontal, 11)
+                        .padding(.vertical, 9)
+                        .background(
+                            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                                .fill(Color.white.opacity(0.04))
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 11, style: .continuous)
+                                .stroke(Color.white.opacity(0.07), lineWidth: 0.7)
+                        )
+                        .disabled(provisioner.isBusy)
+
+                    if pendingImportURL == nil && !preset.isDirectFileURL && customURL.isEmpty {
+                        Label("This entry links to a download page. Add a direct link or import a file.",
+                              systemImage: "info.circle")
+                            .font(.system(size: 9, weight: .medium, design: .rounded))
+                            .foregroundColor(.orange.opacity(0.85))
+                    }
+                    if !customURL.isEmpty {
+                        Label("The custom link overrides the preset URL.",
+                              systemImage: "link")
+                            .font(.system(size: 9, weight: .medium, design: .rounded))
+                            .foregroundColor(.green.opacity(0.8))
+                    }
+                }
+            }
+        }
+    }
+
+    private var nameSection: some View {
+        section("Device name") {
+            TextField("My ePhone", text: $deviceName)
+                .font(.system(size: 14, weight: .semibold, design: .rounded))
+                .foregroundColor(.white)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 11)
+                .background(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(Color.white.opacity(0.05))
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .stroke(Color.white.opacity(0.08), lineWidth: 0.7)
+                )
+                .disabled(provisioner.isBusy)
+        }
+    }
+
+    private var resourcesSection: some View {
+        section("Resources") {
+            VStack(spacing: 14) {
+                sliderRow(title: "Guest RAM",
+                          value: ramMB >= 1024 ? String(format: "%.0f GB", Double(ramMB) / 1024.0) : "\(ramMB) MB",
+                          binding: Binding<Double>(get: { Double(ramMB) }, set: { ramMB = Int($0) }),
+                          range: 256...8192,
+                          step: 256)
+                sliderRow(title: "Data disk",
+                          value: "\(storageGB) GB",
+                          binding: Binding<Double>(get: { Double(storageGB) }, set: { storageGB = Int($0) }),
+                          range: 4...128,
+                          step: 4)
+
+                HStack(spacing: 8) {
+                    architectureChip(brand.architecture.displayName)
+                    architectureChip(brand.firmwareFormat.displayName)
+                    architectureChip(brand.architecture.qemuBinaryName)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+    }
+
+    private func sliderRow(title: String,
+                           value: String,
+                           binding: Binding<Double>,
+                           range: ClosedRange<Double>,
+                           step: Double) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                Text(title)
+                    .font(.system(size: 11, weight: .semibold, design: .rounded))
+                    .foregroundColor(.white.opacity(0.7))
+                Spacer()
+                Text(value)
+                    .font(.system(size: 11, weight: .bold, design: .rounded))
+                    .foregroundColor(accent)
+            }
+            Slider(value: binding, in: range, step: step)
+                .accentColor(accent)
+                .disabled(provisioner.isBusy)
+        }
+    }
+
+    private var progressSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(provisioner.phase.title)
+                        .font(.system(size: 12, weight: .bold, design: .rounded))
+                        .foregroundColor(.white)
+                    Text(provisioner.statusText)
+                        .font(.system(size: 10, weight: .medium, design: .rounded))
+                        .foregroundColor(.white.opacity(0.55))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer()
+                Text("\(Int((provisioner.progress * 100).rounded()))%")
+                    .font(.system(size: 20, weight: .heavy, design: .rounded))
+                    .foregroundColor(provisioner.phase == .failed ? .red : accent)
+            }
+
+            ProgressView(value: provisioner.progress)
+                .progressViewStyle(LinearProgressViewStyle(tint: provisioner.phase == .failed ? .red : accent))
+                .scaleEffect(x: 1, y: 1.6, anchor: .center)
+                .padding(.vertical, 2)
+
+            if !provisioner.detailText.isEmpty {
+                Text(provisioner.detailText)
+                    .font(.system(size: 9, weight: .medium, design: .rounded))
+                    .foregroundColor(.white.opacity(0.45))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            if !provisioner.speedText.isEmpty {
+                Label(provisioner.speedText, systemImage: "speedometer")
+                    .font(.system(size: 9, weight: .semibold, design: .rounded))
+                    .foregroundColor(.green.opacity(0.8))
+            }
+
+            VStack(alignment: .leading, spacing: 5) {
+                stepRow(1, "Device folder")
+                stepRow(2, "Download firmware")
+                stepRow(3, "Extract and build disks")
+                stepRow(4, "Install boot files")
+                stepRow(5, "Save instance.json")
+            }
+            .padding(.top, 2)
+
+            if let message = provisioner.errorMessage {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(message)
+                        .font(.system(size: 9, weight: .medium, design: .rounded))
+                        .foregroundColor(.red.opacity(0.9))
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button(action: { showDocumentPicker = true }) {
+                        Label("Import a local file instead", systemImage: "square.and.arrow.down")
+                            .font(.system(size: 9, weight: .bold, design: .rounded))
+                            .foregroundColor(.white)
+                    }
+                    .buttonStyle(PlainButtonStyle())
+                }
+                .padding(9)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 10).fill(Color.red.opacity(0.1)))
+            }
+
+            if !provisioner.logLines.isEmpty {
+                VStack(alignment: .leading, spacing: 2) {
+                    ForEach(Array(provisioner.logLines.suffix(4).indices), id: \.self) { index in
+                        Text(provisioner.logLines[index])
+                            .font(.system(size: 8, design: .monospaced))
+                            .foregroundColor(.white.opacity(0.35))
+                            .lineLimit(1)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            if provisioner.isBusy {
+                Button(action: { provisioner.cancel() }) {
+                    Text("Cancel setup")
+                        .font(.system(size: 10, weight: .bold, design: .rounded))
+                        .foregroundColor(.white.opacity(0.7))
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 7)
+                        .background(Capsule().fill(Color.white.opacity(0.08)))
+                }
+                .buttonStyle(PlainButtonStyle())
+            }
+        }
+        .padding(14)
+        .background(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(Color.white.opacity(0.04))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .stroke(accent.opacity(0.22), lineWidth: 0.8)
+                )
+        )
+    }
+
+    private var createBar: some View {
+        VStack(spacing: 7) {
+            if let pendingImportURL = pendingImportURL {
+                HStack(spacing: 6) {
+                    Image(systemName: "doc.fill")
+                        .font(.system(size: 9))
+                        .foregroundColor(accent)
+                    Text(pendingImportURL.lastPathComponent)
+                        .font(.system(size: 9, weight: .semibold, design: .rounded))
+                        .foregroundColor(.white.opacity(0.65))
+                        .lineLimit(1)
+                    Button(action: { self.pendingImportURL = nil }) {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.system(size: 11))
+                            .foregroundColor(.white.opacity(0.35))
+                    }
+                    .buttonStyle(PlainButtonStyle())
+                    Spacer()
+                }
+            }
+
+            HStack(spacing: 9) {
+                Button(action: { showDocumentPicker = true }) {
+                    Image(systemName: "square.and.arrow.down")
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundColor(.white.opacity(0.8))
+                        .frame(width: 44, height: 44)
+                        .background(Circle().fill(Color.white.opacity(0.07)))
+                        .overlay(Circle().stroke(Color.white.opacity(0.1), lineWidth: 0.7))
+                }
+                .buttonStyle(PlainButtonStyle())
+                .disabled(provisioner.isBusy)
+
+                Button(action: startCreation) {
+                    HStack(spacing: 8) {
+                        if provisioner.isBusy {
+                            ProgressView()
+                                .progressViewStyle(CircularProgressViewStyle(tint: .black))
+                        } else {
+                            Image(systemName: pendingImportURL == nil ? "wand.and.stars" : "tray.and.arrow.up.fill")
+                                .font(.system(size: 12, weight: .bold))
+                        }
+                        Text(provisioner.isBusy
+                             ? "Working…"
+                             : (provisioner.phase == .failed
+                                ? "Retry"
+                                : (pendingImportURL == nil ? "Create ePhone" : "Install local file")))
+                            .font(.system(size: 13, weight: .heavy, design: .rounded))
+                    }
+                    .foregroundColor(.black)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 13)
+                    .background(Capsule().fill(accent.opacity(provisioner.isBusy ? 0.5 : 1.0)))
+                }
+                .buttonStyle(PlainButtonStyle())
+                .disabled(provisioner.isBusy)
+            }
+
+            if provisioner.phase == .idle {
+                Text("Downloads \(preset.sizeText) · \(selectedBrand.architecture.displayName)")
+                    .font(.system(size: 8, weight: .medium, design: .rounded))
+                    .foregroundColor(.white.opacity(0.3))
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 9)
+        .padding(.bottom, 8)
+        .background(Material.ultraThinMaterial)
+        .overlay(Rectangle().fill(Color.white.opacity(0.06)).frame(height: 0.5), alignment: .top)
+    }
+
+    // MARK: - Helpers
+
+    private func section<Content: View>(_ title: String,
+                                        @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 9) {
+            Text(title.uppercased())
+                .font(.system(size: 9, weight: .bold, design: .rounded))
+                .tracking(1.5)
+                .foregroundColor(.white.opacity(0.35))
+            content()
+        }
+    }
+
+    private func tag(_ text: String, color: Color) -> some View {
+        HStack(spacing: 3) {
+            Circle()
+                .fill(color)
+                .frame(width: 4, height: 4)
+            Text(text)
+                .font(.system(size: 6.5, weight: .heavy, design: .rounded))
+                .foregroundColor(color.opacity(0.9))
+        }
+        .padding(.horizontal, 5)
+        .padding(.vertical, 3)
+        .background(Capsule().fill(color.opacity(0.1)))
+    }
+
+    private func architectureChip(_ text: String) -> some View {
+        Text(text)
+            .font(.system(size: 8, weight: .semibold, design: .rounded))
+            .foregroundColor(.white.opacity(0.5))
+            .padding(.horizontal, 7)
+            .padding(.vertical, 4)
+            .background(Capsule().fill(Color.white.opacity(0.05)))
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
+    }
+
+    private func stepRow(_ index: Int, _ title: String) -> some View {
+        let completed = provisioner.phase.stepNumber > index
+        let current = provisioner.phase.stepNumber == index
+        return HStack(spacing: 7) {
+            ZStack {
+                Circle()
+                    .fill(completed ? accent : (current ? accent.opacity(0.25) : Color.white.opacity(0.06)))
+                    .frame(width: 13, height: 13)
+                if completed {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 6, weight: .black))
+                        .foregroundColor(.black)
+                } else {
+                    Text("\(index)")
+                        .font(.system(size: 6.5, weight: .bold, design: .rounded))
+                        .foregroundColor(current ? accent : .white.opacity(0.3))
+                }
+            }
+            Text(title)
+                .font(.system(size: 9, weight: .medium, design: .rounded))
+                .foregroundColor(completed || current ? .white.opacity(0.7) : .white.opacity(0.28))
+            Spacer()
+        }
+    }
+
+    // MARK: - Actions
+
+    private func prepareInitialState() {
+        guard !didPrepare else { return }
+        didPrepare = true
+        selectedBrand = .iphone
+        selectedPresetID = FirmwareCatalog.iphoneOS313.id
+        ramMB = PhoneBrand.iphone.defaultRAMMB
+        storageGB = PhoneBrand.iphone.defaultStorageGB
+        deviceName = store.uniqueName(for: "iPhone 1")
+    }
+
+    private func applyBrandDefaults(_ brand: PhoneBrand) {
+        ramMB = brand.defaultRAMMB
+        storageGB = brand.defaultStorageGB
+        let presetID = FirmwareCatalog.defaultItem(for: brand)?.id
+        selectedPresetID = presetID ?? FirmwareCatalog.iphoneOS313.id
+        deviceName = store.uniqueName(for: "\(brand.displayName) 1")
+        customURL = ""
+        pendingImportURL = nil
+    }
+
+    private func startCreation() {
+        guard !provisioner.isBusy else { return }
+        let trimmed = deviceName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let finalName = store.uniqueName(for: trimmed.isEmpty ? "\(selectedBrand.displayName) 1" : trimmed)
+
+        if let localFile = pendingImportURL {
+            provisioner.importLocalFile(localFile,
+                                        name: finalName,
+                                        brand: selectedBrand,
+                                        preset: preset,
+                                        ramMB: ramMB,
+                                        storageGB: storageGB)
+        } else {
+            provisioner.createPhone(name: finalName,
+                                    brand: selectedBrand,
+                                    preset: preset,
+                                    ramMB: ramMB,
+                                    storageGB: storageGB,
+                                    overrideURL: customURL)
+        }
+    }
+
+    private func dismissSheet() {
+        if provisioner.isBusy {
+            provisioner.cancel()
+        }
+        presentationMode.wrappedValue.dismiss()
+    }
+}
+
+// MARK: - Document picker
+
+struct DocumentPicker: UIViewControllerRepresentable {
+    let onPick: (URL) -> Void
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator(onPick: onPick)
+    }
+
+    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+        let controller = UIDocumentPickerViewController(forOpeningContentTypes: [UTType.item], asCopy: true)
+        controller.allowsMultipleSelection = false
+        controller.shouldShowFileExtensions = true
+        controller.delegate = context.coordinator
+        return controller
+    }
+
+    func updateUIViewController(_ uiViewController: UIDocumentPickerViewController, context: Context) {}
+
+    final class Coordinator: NSObject, UIDocumentPickerDelegate {
+        private let onPick: (URL) -> Void
+
+        init(onPick: @escaping (URL) -> Void) {
+            self.onPick = onPick
+        }
+
+        func documentPicker(_ controller: UIDocumentPickerViewController,
+                            didPickDocumentsAt urls: [URL]) {
+            guard let url = urls.first else { return }
+            onPick(url)
+        }
+    }
+}

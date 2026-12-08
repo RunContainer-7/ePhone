@@ -1,0 +1,96 @@
+name: Build ePhone IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - "freebuff/**"
+    paths:
+      - "ePhone/**"
+      - "project.yml"
+      - ".github/workflows/build-ipa.yml"
+
+concurrency:
+  group: ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build unsigned IPA
+    runs-on: macos-15
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Resolve Swift packages
+        run: |
+          xcodebuild -resolvePackageDependencies \
+            -project ePhone.xcodeproj \
+            -scheme ePhone
+
+      - name: Archive the app
+        run: |
+          set -o pipefail
+          xcodebuild archive \
+            -project ePhone.xcodeproj \
+            -scheme ePhone \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/ePhone.xcarchive \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            ONLY_ACTIVE_ARCH=NO
+
+      - name: Package the unsigned IPA
+        run: |
+          APP_PATH="build/ePhone.xcarchive/Products/Applications/ePhone.app"
+          test -d "$APP_PATH"
+          rm -rf build/Payload
+          mkdir -p build/Payload
+          cp -R "$APP_PATH" build/Payload/
+          cd build
+          rm -f ePhone-unsigned.ipa
+          zip -qry ePhone-unsigned.ipa Payload
+          ls -lh ePhone-unsigned.ipa
+
+      - name: Verify the IPA payload
+        run: |
+          unzip -l build/ePhone-unsigned.ipa | grep -q "Payload/ePhone.app/ePhone"
+          unzip -l build/ePhone-unsigned.ipa | grep -q "Payload/ePhone.app/Info.plist"
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: ePhone-unsigned-ipa
+          path: build/ePhone-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Job summary
+        run: |
+          APP_SIZE=$(du -sh build/Payload/ePhone.app | cut -f1)
+          IPA_SIZE=$(du -h build/ePhone-unsigned.ipa | cut -f1)
+          {
+            echo "### ePhone IPA built"
+            echo ""
+            echo "- App bundle: $APP_SIZE"
+            echo "- Unsigned IPA: $IPA_SIZE"
+            echo "- Artifact: \`ePhone-unsigned-ipa\`"
+            echo "- Sign the IPA with AltStore, Sideloadly or your own certificate before installing."
+          } >> "$GITHUB_STEP_SUMMARY"

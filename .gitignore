@@ -1,0 +1,18 @@
+# Generated Xcode project
+*.xcodeproj
+*.xcworkspace
+ePhone/Support/Info.plist
+ePhone/Support/ePhone.entitlements
+
+# Build output
+build/
+DerivedData/
+*.ipa
+*.xcarchive
+
+# macOS
+.DS_Store
+
+# Swift package cache
+.swiftpm/
+.build/

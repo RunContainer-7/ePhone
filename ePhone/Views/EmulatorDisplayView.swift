@@ -1,0 +1,398 @@
+//
+//  EmulatorDisplayView.swift
+//  ePhone
+//
+//  Metal (CoreGraphics fallback) framebuffer view plus multi-touch capture.
+//  Guest frames are streamed from the QEMU core each display refresh.
+//
+
+import SwiftUI
+import Metal
+import MetalKit
+import QuartzCore
+import UIKit
+
+struct EmulatorDisplayView: View {
+    @ObservedObject var engine: QEMUEngineManager
+
+    var body: some View {
+        ZStack {
+            Color.black
+
+            MetalFramebufferView(engine: engine)
+                .allowsHitTesting(false)
+
+            MultiTouchView { slot, phase, point in
+                engine.sendTouch(slot: slot, phase: phase, normalizedPoint: point)
+            }
+            .allowsHitTesting(true)
+
+            overlay
+                .allowsHitTesting(false)
+        }
+        .clipped()
+    }
+
+    @ViewBuilder
+    private var overlay: some View {
+        switch engine.state {
+        case .idle:
+            statusPanel(title: "Power off",
+                        message: "Tap Boot to start this \(engine.instance.brand.displayName).",
+                        symbol: "power")
+        case .preparing, .booting:
+            VStack(spacing: 14) {
+                ProgressView()
+                    .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                    .scaleEffect(1.2)
+                Text(engine.state.label + "…")
+                    .font(.system(size: 13, weight: .semibold, design: .rounded))
+                    .foregroundColor(.white.opacity(0.9))
+                Text("JIT: \(engine.jitStatus.isActive ? "active" : "interpreter fallback")")
+                    .font(.system(size: 11, weight: .medium, design: .rounded))
+                    .foregroundColor(.white.opacity(0.55))
+            }
+            .padding(22)
+            .background(
+                RoundedRectangle(cornerRadius: 18, style: .continuous)
+                    .fill(Color.black.opacity(0.65))
+            )
+        case .running:
+            if !engine.hasFramebuffer {
+                statusPanel(title: "No framebuffer provider",
+                            message: "The core runs, but it does not export ephone_qemu_framebuffer. Link a qemu-ios fork that provides the display hook.",
+                            symbol: "display.trianglebadge.exclamationmark")
+            } else if engine.currentFrame() == nil {
+                VStack(spacing: 10) {
+                    ProgressView()
+                        .progressViewStyle(CircularProgressViewStyle(tint: BrandTheme.accent(engine.instance.brand)))
+                    Text("Waiting for the first frame")
+                        .font(.system(size: 12, weight: .medium, design: .rounded))
+                        .foregroundColor(.white.opacity(0.7))
+                }
+                .padding(18)
+                .background(Color.black.opacity(0.55))
+                .cornerRadius(14)
+            }
+        case .failed(let message):
+            statusPanel(title: "Boot stopped", message: message, symbol: "exclamationmark.triangle")
+        case .stopping:
+            statusPanel(title: "Stopping…", message: "The QEMU core is shutting down.", symbol: "power")
+        case .stopped:
+            statusPanel(title: "Powered off",
+                        message: "Tap Boot to start the device again.",
+                        symbol: "power")
+        }
+    }
+
+    private func statusPanel(title: String, message: String, symbol: String) -> some View {
+        VStack(spacing: 12) {
+            Image(systemName: symbol)
+                .font(.system(size: 30, weight: .light))
+                .foregroundColor(BrandTheme.accent(engine.instance.brand))
+            Text(title)
+                .font(.system(size: 16, weight: .bold, design: .rounded))
+                .foregroundColor(.white)
+            Text(message)
+                .font(.system(size: 11, weight: .medium, design: .rounded))
+                .foregroundColor(.white.opacity(0.65))
+                .multilineTextAlignment(.center)
+                .lineLimit(6)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(22)
+        .frame(maxWidth: 300)
+        .background(
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .fill(Color.black.opacity(0.72))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 20, style: .continuous)
+                        .stroke(BrandTheme.accent(engine.instance.brand).opacity(0.35), lineWidth: 1)
+                )
+        )
+        .padding(18)
+    }
+}
+
+// MARK: - Metal framebuffer
+
+struct MetalFramebufferView: UIViewRepresentable {
+    let engine: QEMUEngineManager
+
+    func makeUIView(context: Context) -> FramebufferUIView {
+        let view = FramebufferUIView()
+        view.engine = engine
+        view.backgroundColor = .black
+        return view
+    }
+
+    func updateUIView(_ uiView: FramebufferUIView, context: Context) {
+        uiView.engine = engine
+    }
+}
+
+final class FramebufferUIView: UIView {
+    weak var engine: QEMUEngineManager?
+
+    private var metalLayer: CAMetalLayer { layer as! CAMetalLayer }
+    private var device: MTLDevice?
+    private var commandQueue: MTLCommandQueue?
+    private var pipeline: MTLRenderPipelineState?
+    private var sampler: MTLSamplerState?
+    private var texture: MTLTexture?
+    private var textureSize = CGSize.zero
+    private var texturePixelFormat = MTLPixelFormat.bgra8Unorm
+    private var displayLink: CADisplayLink?
+    private var didFailSetup = false
+
+    private static let shaderSource = """
+    #include <metal_stdlib>
+    using namespace metal;
+
+    struct VertexOut {
+        float4 position [[position]];
+        float2 uv;
+    };
+
+    vertex VertexOut ephone_vertex(uint vertexID [[vertex_id]]) {
+        float2 positions[3] = { float2(-1.0, -1.0), float2(3.0, -1.0), float2(-1.0, 3.0) };
+        float2 coordinates[3] = { float2(0.0, 1.0), float2(2.0, 1.0), float2(0.0, -1.0) };
+        VertexOut out;
+        out.position = float4(positions[vertexID], 0.0, 1.0);
+        out.uv = coordinates[vertexID];
+        return out;
+    }
+
+    fragment float4 ephone_fragment(VertexOut in [[stage_in]], texture2d<float> screen [[texture(0)]]) {
+        constexpr sampler screenSampler(filter::linear, address::clamp_to_edge);
+        return screen.sample(screenSampler, in.uv);
+    }
+    """
+
+    override class var layerClass: AnyClass { CAMetalLayer.self }
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        setup()
+    }
+
+    required init?(coder: NSCoder) {
+        super.init(coder: coder)
+        setup()
+    }
+
+    deinit {
+        displayLink?.invalidate()
+    }
+
+    private func setup() {
+        metalLayer.device = MTLCreateSystemDefaultDevice()
+        metalLayer.pixelFormat = .bgra8Unorm
+        metalLayer.framebufferOnly = true
+        metalLayer.isOpaque = true
+        metalLayer.contentsScale = UIScreen.main.scale
+
+        device = metalLayer.device
+        guard let device = device else {
+            didFailSetup = true
+            return
+        }
+        commandQueue = device.makeCommandQueue()
+
+        let descriptor = MTLRenderPipelineDescriptor()
+        descriptor.colorAttachments[0].pixelFormat = .bgra8Unorm
+        if let library = try? device.makeLibrary(source: Self.shaderSource, options: nil) {
+            descriptor.vertexFunction = library.makeFunction(name: "ephone_vertex")
+            descriptor.fragmentFunction = library.makeFunction(name: "ephone_fragment")
+            pipeline = try? device.makeRenderPipelineState(descriptor: descriptor)
+        }
+
+        let samplerDescriptor = MTLSamplerDescriptor()
+        samplerDescriptor.minFilter = .linear
+        samplerDescriptor.magFilter = .linear
+        samplerDescriptor.sAddressMode = .clampToEdge
+        samplerDescriptor.tAddressMode = .clampToEdge
+        sampler = device.makeSamplerState(descriptor: samplerDescriptor)
+
+        let link = CADisplayLink(target: self, selector: #selector(step))
+        link.preferredFramesPerSecond = 60
+        link.add(to: .main, forMode: .common)
+        displayLink = link
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        metalLayer.contentsScale = UIScreen.main.scale
+        let scale = contentScaleFactor > 0 ? contentScaleFactor : UIScreen.main.scale
+        metalLayer.drawableSize = CGSize(width: max(1, bounds.width * scale),
+                                         height: max(1, bounds.height * scale))
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window == nil {
+            displayLink?.invalidate()
+            displayLink = nil
+        }
+    }
+
+    @objc private func step() {
+        guard !didFailSetup,
+              let engine = engine,
+              let commandQueue = commandQueue,
+              let pipeline = pipeline,
+              let drawable = metalLayer.nextDrawable() else {
+            return
+        }
+
+        let commandBuffer = commandQueue.makeCommandBuffer()
+        let pass = MTLRenderPassDescriptor()
+        pass.colorAttachments[0].texture = drawable.texture
+        pass.colorAttachments[0].loadAction = .clear
+        pass.colorAttachments[0].storeAction = .store
+        pass.colorAttachments[0].clearColor = MTLClearColorMake(0.015, 0.018, 0.024, 1.0)
+
+        guard let encoder = commandBuffer?.makeRenderCommandEncoder(descriptor: pass) else {
+            commandBuffer?.commit()
+            return
+        }
+
+        var drewFrame = false
+        var frameWidth = 0
+        var frameHeight = 0
+
+        if let frame = engine.currentFrame(), frame.width > 0, frame.height > 0 {
+            let width = Int(frame.width)
+            let height = Int(frame.height)
+            let pixelFormat: MTLPixelFormat = frame.pixelFormat == 1 ? .rgba8Unorm : .bgra8Unorm
+
+            if texture == nil || textureSize.width != CGFloat(width) ||
+                textureSize.height != CGFloat(height) || texturePixelFormat != pixelFormat {
+                let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: pixelFormat,
+                                                                          width: width,
+                                                                          height: height,
+                                                                          mipmapped: false)
+                descriptor.usage = .shaderRead
+                descriptor.storageMode = .shared
+                texture = device?.makeTexture(descriptor: descriptor)
+                textureSize = CGSize(width: width, height: height)
+                texturePixelFormat = pixelFormat
+            }
+
+            if let texture = texture, let bytes = frame.bytes, frame.bytesPerRow >= width * 4 {
+                texture.replace(region: MTLRegionMake2D(0, 0, width, height),
+                                mipmapLevel: 0,
+                                withBytes: bytes,
+                                bytesPerRow: Int(frame.bytesPerRow))
+
+                encoder.setRenderPipelineState(pipeline)
+                encoder.setFragmentTexture(texture, index: 0)
+                if let sampler = sampler {
+                    encoder.setFragmentSamplerState(sampler, index: 0)
+                }
+                encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+                drewFrame = true
+                frameWidth = width
+                frameHeight = height
+            }
+        }
+
+        encoder.endEncoding()
+        commandBuffer?.present(drawable)
+        commandBuffer?.commit()
+
+        if drewFrame {
+            engine.recordRenderedFrame(displayWidth: frameWidth, displayHeight: frameHeight)
+        }
+    }
+}
+
+// MARK: - Multi-touch
+
+struct MultiTouchView: UIViewRepresentable {
+    let onTouch: (Int, TouchPhase, CGPoint) -> Void
+
+    func makeUIView(context: Context) -> MultiTouchCaptureUIView {
+        let view = MultiTouchCaptureUIView()
+        view.onTouch = onTouch
+        view.backgroundColor = .clear
+        view.isOpaque = false
+        return view
+    }
+
+    func updateUIView(_ uiView: MultiTouchCaptureUIView, context: Context) {
+        uiView.onTouch = onTouch
+    }
+}
+
+final class MultiTouchCaptureUIView: UIView {
+    var onTouch: ((Int, TouchPhase, CGPoint) -> Void)?
+
+    private var slots: [ObjectIdentifier: Int] = [:]
+    private var usedSlots: Set<Int> = []
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isMultipleTouchEnabled = true
+        isUserInteractionEnabled = true
+        backgroundColor = .clear
+    }
+
+    required init?(coder: NSCoder) {
+        super.init(coder: coder)
+        isMultipleTouchEnabled = true
+        isUserInteractionEnabled = true
+        backgroundColor = .clear
+    }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
+        for touch in touches {
+            let slot = allocateSlot(for: touch)
+            emit(touch: touch, phase: .began, slot: slot)
+        }
+    }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
+        for touch in touches {
+            guard let slot = slots[ObjectIdentifier(touch)] else { continue }
+            emit(touch: touch, phase: .moved, slot: slot)
+        }
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+        for touch in touches {
+            guard let slot = slots.removeValue(forKey: ObjectIdentifier(touch)) else { continue }
+            emit(touch: touch, phase: .ended, slot: slot)
+            usedSlots.remove(slot)
+        }
+    }
+
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
+        for touch in touches {
+            guard let slot = slots.removeValue(forKey: ObjectIdentifier(touch)) else { continue }
+            emit(touch: touch, phase: .ended, slot: slot)
+            usedSlots.remove(slot)
+        }
+    }
+
+    private func allocateSlot(for touch: UITouch) -> Int {
+        if let existing = slots[ObjectIdentifier(touch)] {
+            return existing
+        }
+        var slot = 0
+        while usedSlots.contains(slot) && slot < 10 {
+            slot += 1
+        }
+        usedSlots.insert(slot)
+        slots[ObjectIdentifier(touch)] = slot
+        return slot
+    }
+
+    private func emit(touch: UITouch, phase: TouchPhase, slot: Int) {
+        guard bounds.width > 0, bounds.height > 0 else { return }
+        let location = touch.location(in: self)
+        let normalized = CGPoint(x: min(max(location.x / bounds.width, 0), 1),
+                                 y: min(max(location.y / bounds.height, 0), 1))
+        onTouch?(slot, phase, normalized)
+    }
+}
