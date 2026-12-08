@@ -266,6 +266,16 @@ struct DeviceLibraryCard: View {
 
     @State private var thumbnail: UIImage?
 
+    init(instance: VirtualPhoneInstance,
+         onBoot: @escaping () -> Void,
+         onClone: @escaping () -> Void,
+         onDelete: @escaping () -> Void) {
+        self.instance = instance
+        self.onBoot = onBoot
+        self.onClone = onClone
+        self.onDelete = onDelete
+    }
+
     private var brand: PhoneBrand { instance.brand }
 
     var body: some View {
