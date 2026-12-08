@@ -11,6 +11,10 @@ struct JITStatusSheet: View {
     let status: JITStatus
     @Environment(\.presentationMode) private var presentationMode
 
+    init(status: JITStatus) {
+        self.status = status
+    }
+
     var body: some View {
         NavigationView {
             ScrollView {

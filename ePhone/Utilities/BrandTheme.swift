@@ -99,9 +99,17 @@ enum BrandTheme {
 struct BezelPressButton<Label: View>: View {
     let actionDown: () -> Void
     let actionUp: () -> Void
-    @ViewBuilder var label: () -> Label
+    let label: () -> Label
 
     @State private var isPressed = false
+
+    init(actionDown: @escaping () -> Void,
+         actionUp: @escaping () -> Void,
+         @ViewBuilder label: @escaping () -> Label) {
+        self.actionDown = actionDown
+        self.actionUp = actionUp
+        self.label = label
+    }
 
     var body: some View {
         label()

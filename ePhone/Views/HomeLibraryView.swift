@@ -21,6 +21,10 @@ struct HomeLibraryView: View {
 
     private let columns = [GridItem(.adaptive(minimum: 162), spacing: 14)]
 
+    init(store: LibraryStore) {
+        _store = ObservedObject(wrappedValue: store)
+    }
+
     var body: some View {
         NavigationView {
             ZStack {

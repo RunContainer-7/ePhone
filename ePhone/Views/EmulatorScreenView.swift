@@ -226,6 +226,10 @@ struct BootLogSheet: View {
     @ObservedObject var engine: QEMUEngineManager
     @Environment(\.presentationMode) private var presentationMode
 
+    init(engine: QEMUEngineManager) {
+        _engine = ObservedObject(wrappedValue: engine)
+    }
+
     var body: some View {
         NavigationView {
             ZStack {

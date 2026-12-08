@@ -26,6 +26,10 @@ struct CreatePhoneSheetView: View {
     @State private var didPrepare = false
     @State private var scheduledDismiss = false
 
+    init(store: LibraryStore) {
+        _store = ObservedObject(wrappedValue: store)
+    }
+
     private var accent: Color { BrandTheme.accent(selectedBrand) }
 
     private var preset: FirmwareCatalogItem {
