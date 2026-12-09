@@ -41,6 +41,17 @@ jobs:
           set -o pipefail
           bash Core/build-core-ios.sh "$PWD/build-core" 2>&1 | tee build-core.log
 
+      - name: Show the QEMU log
+        if: failure()
+        run: |
+          if [ -f build-core/husk/build/logs/qemu.log ]; then
+            echo "### QEMU log (tail)" >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            tail -60 build-core/husk/build/logs/qemu.log >> "$GITHUB_STEP_SUMMARY" || true
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            tail -120 build-core/husk/build/logs/qemu.log
+          fi
+
       - name: Show build errors
         if: failure()
         run: |
@@ -63,6 +74,17 @@ jobs:
           nm -gU "$LIB" | grep -q "_ephone_qemu_quit$"
           nm -gU "$LIB" | grep -q "_ephone_qemu_is_interpreter$"
           ls -lh build-core/out
+
+      - name: Upload build logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: core-build-logs
+          path: |
+            build-core.log
+            build-core/husk/build/logs/*.log
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Upload the core
         uses: actions/upload-artifact@v4
