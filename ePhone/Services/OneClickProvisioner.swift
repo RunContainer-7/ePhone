@@ -44,7 +44,7 @@ final class OneClickProvisioner: NSObject, ObservableObject {
             case .extracting: return "Step 3 of 5 · Extracting and building disks"
             case .installing: return "Step 4 of 5 · Installing boot files"
             case .finalizing: return "Step 5 of 5 · Finalizing"
-            case .completed: return "Setup complete"
+            case .completed: return "Setup finished"
             case .failed: return "Setup failed"
             }
         }
@@ -260,7 +260,7 @@ final class OneClickProvisioner: NSObject, ObservableObject {
             publish {
                 self.phase = .completed
                 self.progress = 1.0
-                self.statusText = "\(instance.name) setup complete"
+                self.statusText = "\(instance.name) setup finished"
                 self.detailText = "Boot needs a compatible QEMU core and a bootable image."
                 self.speedText = ""
                 self.createdInstance = instance

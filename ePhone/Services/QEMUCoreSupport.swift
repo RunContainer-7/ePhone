@@ -31,10 +31,10 @@ struct QEMUCoreReport: Equatable {
         foundPath != nil
     }
 
-    /// A core can boot this brand when it is in the signed app bundle, or when
-    /// it has already loaded successfully. A file in Documents may be unsigned.
+    /// A core can boot this brand only after it has loaded successfully.
+    /// A file in the app bundle is a candidate until the app tests it.
     var isAvailable: Bool {
-        loadedMatchesBrand || foundInBundle
+        loadedMatchesBrand
     }
 
     var expectedFileNames: [String] {
@@ -44,6 +44,9 @@ struct QEMUCoreReport: Equatable {
     var statusTitle: String {
         if loadedMatchesBrand {
             return "Core loaded"
+        }
+        if bridgeReportsCore {
+            return "Core loaded for another mode"
         }
         if foundInBundle {
             return "Core in app bundle"
@@ -58,11 +61,14 @@ struct QEMUCoreReport: Equatable {
         if loadedMatchesBrand {
             return foundPath ?? loadedCorePath
         }
+        if bridgeReportsCore {
+            return "A core is loaded, but it does not match this brand and JIT state. Tap Test the core to reload it."
+        }
         if foundInBundle {
-            return foundPath ?? "A core is inside the app bundle."
+            return foundPath ?? "A core is inside the app bundle. Tap Test the core."
         }
         if isFileFound {
-            return "A core file exists, but it is not loaded. Tap Test the core. An unsigned file will not load."
+            return "A core file exists, but it is not loaded. Tap Test the core to see why."
         }
         return "This app bundle has no QEMU engine. Boot cannot start until a core is added."
     }
@@ -112,10 +118,10 @@ enum QEMUCoreSupport {
             directories.append(resources)
             directories.append(resources.appendingPathComponent("qemu", isDirectory: true))
         }
-        directories.append(AppPaths.documents.appendingPathComponent("cores", isDirectory: true))
-        directories.append(AppPaths.documents)
         directories.append(URL(fileURLWithPath: "/usr/lib", isDirectory: true))
         directories.append(URL(fileURLWithPath: "/usr/local/lib", isDirectory: true))
+        directories.append(AppPaths.documents.appendingPathComponent("cores", isDirectory: true))
+        directories.append(AppPaths.documents)
 
         var seen = Set<String>()
         return directories.filter { seen.insert($0.standardizedFileURL.path).inserted }
@@ -171,9 +177,6 @@ enum QEMUCoreSupport {
 
     /// True when a core for the active JIT state can serve a brand.
     static func hasAnyCore(jitEnabled: Bool? = nil) -> Bool {
-        if ephone_qemu_core_available() == 1 {
-            return true
-        }
         let jit = jitEnabled ?? JITDetector.current().isActive
         for brand in [PhoneBrand.android, .iphone] {
             if report(for: brand, jitEnabled: jit).isAvailable {
@@ -222,7 +225,8 @@ enum QEMUCoreSupport {
             return (false, message)
         }
         guard ephone_qemu_has_framebuffer() == 1 else {
-            return (false, "Core loaded, but it has no framebuffer hook. ePhone cannot show its screen. \(message)")
+            ephone_qemu_unload_core()
+            return (false, "Core loaded, but it has no framebuffer hook. ePhone cannot show its screen. The core was unloaded. \(message)")
         }
         return (true, message)
     }

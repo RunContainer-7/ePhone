@@ -6,8 +6,8 @@
 //
 //  Link contract
 //  -------------
-//  The app loads the QEMU core at runtime with dlopen(). Drop a build of the
-//  qemu-ios fork into the app bundle's Frameworks folder with one of these
+//  The app loads the QEMU core at runtime with dlopen(). Drop a core built
+//  with these hooks into the app bundle's Frameworks folder with one of these
 //  names:
 //
 //      libqemu-system-aarch64.dylib      (JIT build, default)
@@ -17,18 +17,24 @@
 //      libqemu-system-arm-jit.dylib
 //      libqemu-system-arm-interp.dylib
 //
-//  Required export:
+//  Required export (either name):
 //      int qemu_main(int argc, const char *argv[]);
+//      int ephone_qemu_main(int argc, const char *argv[]);
 //
-//  Optional exports used when present (see QEMUBridge.m for typedefs):
+//  Required by the app's boot flow (the bridge loads without it, but the app
+//  unloads the core and Boot stops):
 //      int  ephone_qemu_framebuffer(EPhoneFrame *frame);
+//
+//  Optional exports (see QEMUBridge.m for typedefs):
 //      void ephone_qemu_touch(int slot, int down, int x, int y);
 //      void ephone_qemu_key(int linuxKeyCode, int down);
 //      void ephone_qemu_hmp(const char *command);
 //
-//  A fork that does not export the optional hooks still starts and runs; the
-//  app then reports that no framebuffer provider is linked instead of faking
-//  a screen.
+//  A core without ephone_qemu_framebuffer is unloaded by the app and Boot does
+//  not start, because ePhone does not fake a screen.
+//
+//  A stock qemu-ios build uses a different loader interface (qemu_ios_*) and
+//  library name. It will not load unless it is built with these hooks.
 //
 
 #import <Foundation/Foundation.h>
@@ -38,7 +44,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 /// Result of the executable-memory / debugger probe.
 typedef struct {
-    /// 1 when executable memory was writable or CS_DEBUGGED is set.
+    /// 1 when executable memory was writable (W^X lifted).
     int32_t jit_active;
     /// 1 when the kernel reports CS_DEBUGGED for this process.
     int32_t cs_debugged;
@@ -75,6 +81,9 @@ int ephone_qemu_core_available(void);
 
 /// Absolute path of the loaded core, or an empty string.
 const char *ephone_qemu_core_path(void);
+
+/// Unloads the core when the machine is stopped. No effect while running.
+void ephone_qemu_unload_core(void);
 
 /// Starts qemu_main on a dedicated detached thread. `arguments` holds the
 /// command line separated by newline characters. Returns 0 when started.

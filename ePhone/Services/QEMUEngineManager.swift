@@ -167,11 +167,9 @@ final class QEMUEngineManager: ObservableObject {
             }
 
             let binaryName = instance.brand.architecture.qemuBinaryName
-            let loaded = binaryName.withCString { name in
-                ephone_qemu_load_core(name, jitStatus.isActive ? 1 : 0)
-            }
-            guard loaded == 1 else {
-                throw EngineError.coreMissing(String(cString: ephone_qemu_last_error()))
+            let coreResult = QEMUCoreSupport.loadCore(for: instance.brand)
+            guard coreResult.success else {
+                throw EngineError.coreMissing(coreResult.message)
             }
 
             let corePath = String(cString: ephone_qemu_core_path())

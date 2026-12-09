@@ -2,7 +2,7 @@
 //  QEMUBridge.m
 //  ePhone
 //
-//  Runtime bridge to a qemu-ios fork. No QEMU symbol is linked at build time,
+//  Runtime bridge to a QEMU core. No QEMU symbol is linked at build time,
 //  so the app builds and runs before the core libraries are added. When the
 //  libraries are present they are loaded with dlopen() and driven by the
 //  command line built in QEMUEngineManager.
@@ -104,7 +104,7 @@ EPhoneJITStatus ephone_check_jit(void) {
     }
 
     status.executable_memory = ephoneCanMakeExecutableMemory();
-    status.jit_active = (status.cs_debugged || status.executable_memory) ? 1 : 0;
+    status.jit_active = status.executable_memory ? 1 : 0;
 
     const char *debuggerText = status.cs_debugged ? "CS_DEBUGGED set" : "CS_DEBUGGED clear";
     const char *memoryText = status.executable_memory ? "W^X lifted" : "W^X enforced";
@@ -176,15 +176,18 @@ int ephone_qemu_load_core(const char *binaryName, int jitEnabled) {
         return 0;
     }
 
+    char requestedKey[80];
+    snprintf(requestedKey, sizeof(requestedKey), "%s%s", binaryName, jitEnabled ? "-jit" : "-interp");
+
     pthread_mutex_lock(&gLock);
     if (gLibraryHandle != NULL && gQemuMain != NULL) {
-        if (strcmp(gLoadedBinaryName, binaryName) == 0) {
+        if (strcmp(gLoadedBinaryName, requestedKey) == 0) {
             pthread_mutex_unlock(&gLock);
             return 1;
         }
         if (atomic_load(&gRunning)) {
             pthread_mutex_unlock(&gLock);
-            ephoneSetError(@"Stop the running machine before loading a core for another brand.");
+            ephoneSetError(@"Stop the running machine before loading a core for another brand or JIT mode.");
             return 0;
         }
         dlclose(gLibraryHandle);
@@ -234,7 +237,7 @@ int ephone_qemu_load_core(const char *binaryName, int jitEnabled) {
             gKey = (EPhoneKeyFn)dlsym(handle, "ephone_qemu_key");
             gHMP = (EPhoneHMPFn)dlsym(handle, "ephone_qemu_hmp");
             snprintf(gCorePath, sizeof(gCorePath), "%s", path.UTF8String ?: "");
-            snprintf(gLoadedBinaryName, sizeof(gLoadedBinaryName), "%s", binaryName);
+            snprintf(gLoadedBinaryName, sizeof(gLoadedBinaryName), "%s", requestedKey);
             snprintf(gError, sizeof(gError), "%s", "QEMU core loaded.");
             pthread_mutex_unlock(&gLock);
 
@@ -259,6 +262,26 @@ int ephone_qemu_core_available(void) {
 
 const char *ephone_qemu_core_path(void) {
     return gCorePath;
+}
+
+void ephone_qemu_unload_core(void) {
+    if (atomic_load(&gRunning)) {
+        return;
+    }
+    pthread_mutex_lock(&gLock);
+    if (gLibraryHandle != NULL) {
+        dlclose(gLibraryHandle);
+        gLibraryHandle = NULL;
+    }
+    gQemuMain = NULL;
+    gFramebuffer = NULL;
+    gTouch = NULL;
+    gKey = NULL;
+    gHMP = NULL;
+    gLoadedBinaryName[0] = '\0';
+    gCorePath[0] = '\0';
+    snprintf(gError, sizeof(gError), "%s", "No QEMU core loaded.");
+    pthread_mutex_unlock(&gLock);
 }
 
 #pragma mark - Execution

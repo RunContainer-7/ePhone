@@ -186,7 +186,8 @@ struct FirmwareInstaller {
         try DiskImageFactory.createSparseRawDisk(at: nandURL, sizeBytes: nandSize)
         log("Created nand.img (\(instance.storageGB) GB sparse NAND).")
 
-        var notes = plan.notes
+        var notes = ["The IPSW restore plan is not a bootable NAND. A real IPSW restore is required before Boot."]
+        notes.append(contentsOf: plan.notes)
         if plan.components["LLB"] == nil {
             notes.append("LLB was not found in the IPSW. Check the BuildManifest paths.")
         }

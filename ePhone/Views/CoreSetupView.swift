@@ -94,7 +94,9 @@ struct CoreSetupSheet: View {
                     .foregroundColor(.white)
                 Text(report.isFileFound
                      ? (report.foundFileName ?? "Core file found")
-                     : "This IPA has no QEMU engine")
+                     : (report.bridgeReportsCore
+                        ? "A core for another mode is loaded"
+                        : "This IPA has no QEMU engine"))
                     .font(.system(size: 11, weight: .semibold, design: .rounded))
                     .foregroundColor(report.isAvailable ? .green.opacity(0.85) : .orange.opacity(0.9))
                     .lineLimit(2)
@@ -254,8 +256,9 @@ struct CoreSetupSheet: View {
                 .font(.system(size: 9, weight: .bold, design: .rounded))
                 .tracking(1.4)
                 .foregroundColor(.white.opacity(0.35))
-            note("The core must be built for arm64 iOS, export qemu_main, and be signed with the same certificate as ePhone. A differently signed dylib fails to load.")
-            note("A core is only the CPU emulator. A bootable firmware image is still required for a phone to start.")
+            note("The core must be built for arm64 iOS, export qemu_main (or ephone_qemu_main) and ephone_qemu_framebuffer, and be signed with the same certificate as ePhone. A core without the framebuffer hook is unloaded.")
+            note("A stock qemu-ios build uses a different loader interface and library name. It will not load unless it is built with these hooks.")
+            note("A core is only the CPU emulator. A bootable firmware image is still required. The iPhone setup writes a restore-plan record and a blank NAND, not a bootable restore.")
             note("JIT ON needs the -jit core. JIT OFF needs the -interp core. The plain name works for both.")
         }
     }

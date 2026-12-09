@@ -28,13 +28,22 @@ struct JITStatus: Equatable {
     }
 
     var subtitleText: String {
-        isActive ? "Debugger attached — full speed" : "No JIT — slower interpreter mode"
+        if isActive {
+            return "W^X lifted — full speed"
+        }
+        if isDebugged {
+            return "Debugger attached — JIT still off"
+        }
+        return "No JIT — slower interpreter mode"
     }
 
     /// Longer explanation shown in the info panel.
     var detailText: String {
         if isActive {
             return "The system allows executable memory for this process. A QEMU core can use its fast translator."
+        }
+        if isDebugged {
+            return "A debugger is attached, but W^X is still enforced. In StikDebug, turn on JIT for ePhone, then tap Check again. Without JIT, use an interpreter core."
         }
         if signing.isDevelopmentSigned {
             return "The app is signed for development, but no debugger is attached. StikDebug can attach and turn JIT on."

@@ -34,12 +34,14 @@ toolchain used by xtool.
   5. `instance.json` and `isProvisioned = true`
 - Manual import of `.ipsw`, `.img`, `.vhd`, `.iso`, `.zip` or `.xz` files.
 - JIT probe (`csops` CS_DEBUGGED plus a W^X executable-memory test) with an
-  automatic JIT / TCG-interpreter core choice. The JIT panel also reads
+  automatic JIT / TCG-interpreter core choice. **JIT ON** means the W^X test
+  passed; a debugger alone still shows JIT OFF. The JIT panel also reads
   `get-task-allow` from the installed provisioning profile.
 - A JIT & Signing panel with plain **JIT ON** / **JIT OFF** status, StikDebug
   steps and a re-check button.
-- Core Setup: lists the exact core names and folders, imports a `.dylib` and
-  tests it with `dlopen`. See [QEMU core](#qemu-core).
+- Core Setup: lists the exact core names and folders, imports a `.dylib`,
+  tests it with `dlopen` and checks for the framebuffer hook. See
+  [QEMU core](#qemu-core).
 - Dynamic QEMU loading. No QEMU symbol is linked at build time and no core is
   bundled.
 - Live 60 fps Metal framebuffer, multi-touch injection, hardware keys,
@@ -83,8 +85,8 @@ The app loads a core with `dlopen`, but no QEMU binary is committed or bundled.
 lists the exact names and folders, imports a `.dylib` from Files and tests it.
 A core picked from Files only loads on a device that allows unsigned code (for
 example TrollStore); a normal install needs the core inside the signed app
-bundle. Add the built library from a qemu-ios fork to the app target's
-**Frameworks** phase, or copy it into the app bundle's `Frameworks` directory:
+bundle. Add a core built with these hooks to the app target's **Frameworks**
+phase, or copy it into the app bundle's `Frameworks` directory:
 
 ```
 libqemu-system-aarch64-jit.dylib     (used when JIT is active)
@@ -93,25 +95,33 @@ libqemu-system-arm-jit.dylib
 libqemu-system-arm-interp.dylib
 ```
 
-The core must export:
+The core must export one main entry and the framebuffer hook:
 
 ```c
-int qemu_main(int argc, const char *argv[]);
+int qemu_main(int argc, const char *argv[]);        /* or */
+int ephone_qemu_main(int argc, const char *argv[]);
+int ephone_qemu_framebuffer(EPhoneFrame *frame);
 ```
 
 Optional hooks used when present:
 
 ```c
-int  ephone_qemu_framebuffer(EPhoneFrame *frame);
 void ephone_qemu_touch(int slot, int down, int x, int y);
 void ephone_qemu_key(int linuxKeyCode, int down);
 void ephone_qemu_hmp(const char *command);
 ```
 
+A stock qemu-ios build uses a different loader interface (`qemu_ios_*`) and a
+different library name. It will not load unless it is built with these hooks.
+
 See `ePhone/Services/QEMUBridge.h` for the frame layout and the loader order.
 Without a core the UI, library, provisioner, file manager and JIT detector still
 run; the screen shows a clear "QEMU core not linked" message instead of a fake
 guest.
+
+The iPhone setup writes `restore-plan.json` and a blank `nand.img`. That is a
+record of the IPSW contents, not a bootable restore. A real IPSW restore is
+still required before an iPhone can start.
 
 ## JIT and StikDebug
 
@@ -122,7 +132,10 @@ the badge to open **JIT & Signing**. The panel reports:
 - whether executable memory is available (the W^X test);
 - whether `get-task-allow` is present in the installed provisioning profile;
 - the profile name, team and expiry date;
-- whether a QEMU core is installed.
+- whether a QEMU core is loaded.
+
+**JIT ON** means executable memory is open. A debugger can be attached while
+JIT is still off; the panel shows the debugger and W^X rows separately.
 
 The app declares `get-task-allow` in `project.yml`, and the CI build ad-hoc
 signs the app with it. The entitlement only reaches the device when your

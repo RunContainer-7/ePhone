@@ -156,7 +156,7 @@ struct JITStatusSheet: View {
                 Image(systemName: coreInstalled ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
                     .font(.system(size: 11, weight: .bold))
                     .foregroundColor(coreInstalled ? .green : .orange)
-                Text(coreInstalled ? "A QEMU core is installed." : "No QEMU core is installed. JIT cannot speed up a machine that cannot start.")
+                Text(coreInstalled ? "A QEMU core is loaded." : "No core is loaded. Open Core setup and test a core before Boot.")
                     .font(.system(size: 11, weight: .medium, design: .rounded))
                     .foregroundColor(.white.opacity(0.65))
                     .fixedSize(horizontal: false, vertical: true)
@@ -321,7 +321,7 @@ struct JITStatusSheet: View {
         Executable memory: \(status.hasExecutableMemory)
         get-task-allow: \(status.signing.getTaskAllow.label)
         Profile: \(status.signing.profileSummary)
-        Core: \(coreInstalled ? "installed" : "missing")
+        Core: \(coreInstalled ? "loaded" : "not loaded")
         Probe: \(status.summary)
         """
         UIPasteboard.general.string = text
