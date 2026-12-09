@@ -57,6 +57,12 @@ struct FirmwareInstaller {
                                            directory: directory,
                                            files: allFiles,
                                            log: log)
+        case .linux:
+            return try installLinux(instance: instance,
+                                    catalogItem: catalogItem,
+                                    directory: directory,
+                                    files: allFiles,
+                                    log: log)
         case .android, .xiaomi, .samsung, .huawei, .amazon:
             return try installAndroid(instance: instance,
                                       catalogItem: catalogItem,
@@ -170,6 +176,67 @@ struct FirmwareInstaller {
                                       notes: notes,
                                       installedAt: Date())
         return manifest
+    }
+
+    // MARK: - Linux
+
+    private static func installLinux(instance: VirtualPhoneInstance,
+                                     catalogItem: FirmwareCatalogItem?,
+                                     directory: URL,
+                                     files: [URL],
+                                     log: (String) -> Void) throws -> DeviceManifest {
+        guard let payload = largest(files,
+                                    extensions: ["qcow2", "img", "raw"],
+                                    excludingNames: ["userdata.qcow2"]) else {
+            throw InstallerError.noPayloadFound("The archive does not contain a .qcow2 or .img Linux disk.")
+        }
+        log("Linux disk: \(payload.lastPathComponent)")
+
+        let systemDestination = directory.appendingPathComponent("system.qcow2")
+        if payload.standardizedFileURL != systemDestination.standardizedFileURL {
+            if FileManager.default.fileExists(atPath: systemDestination.path) {
+                try FileManager.default.removeItem(at: systemDestination)
+            }
+            try FileManager.default.copyItem(at: payload, to: systemDestination)
+            log("Copied the Linux disk to system.qcow2")
+            try? FileManager.default.removeItem(at: payload)
+        }
+
+        // UEFI firmware ships inside the app, next to the QEMU core.
+        var biosName: String?
+        if let firmware = Bundle.main.url(forResource: "edk2-aarch64-code", withExtension: "fd") {
+            let destination = directory.appendingPathComponent("edk2-aarch64-code.fd")
+            if !FileManager.default.fileExists(atPath: destination.path) {
+                try? FileManager.default.copyItem(at: firmware, to: destination)
+            }
+            biosName = "edk2-aarch64-code.fd"
+            log("Attached the UEFI firmware.")
+        }
+
+        let userDataURL = directory.appendingPathComponent("userdata.qcow2")
+        let userDataSize = Int64(max(instance.storageGB, 1)) * gigabyte
+        try DiskImageFactory.createQCOW2Disk(at: userDataURL, virtualSizeBytes: userDataSize)
+        log("Created userdata.qcow2 (\(instance.storageGB) GB virtual).")
+
+        var notes = ["Debian boots through UEFI. The first boot can take several minutes with the interpreter core."]
+        if biosName == nil {
+            notes.append("The UEFI firmware is missing. Reinstall the app with the QEMU core.")
+        }
+
+        return DeviceManifest(primaryDisk: "system.qcow2",
+                              userDataDisk: "userdata.qcow2",
+                              snapshotDisk: "userdata.qcow2",
+                              kernel: nil,
+                              ramdisk: nil,
+                              bios: biosName,
+                              bootArguments: nil,
+                              machine: "virt",
+                              cpu: "cortex-a57",
+                              extraQEMUArgs: catalogItem?.qemuArgs ?? [],
+                              displayWidth: 720,
+                              displayHeight: 1280,
+                              notes: notes,
+                              installedAt: Date())
     }
 
     // MARK: - iPhone

@@ -111,6 +111,10 @@ int ephone_qemu_get_frame(EPhoneFrame *frame);
 /// 1 when the loaded core exports a framebuffer provider.
 int ephone_qemu_has_framebuffer(void);
 
+/// 1 when the loaded core is a TCG interpreter build with no JIT backend.
+/// Such a core needs `-accel tcg,thread=single`.
+int ephone_qemu_interpreter_core(void);
+
 /// Last bridge error, never NULL.
 const char *ephone_qemu_last_error(void);
 

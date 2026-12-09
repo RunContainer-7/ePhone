@@ -356,7 +356,7 @@ final class OneClickProvisioner: NSObject, ObservableObject {
 
     private static func fileExtension(for preset: FirmwareCatalogItem, url: URL) -> String {
         let extensionName = url.pathExtension.lowercased()
-        let known = ["zip", "ipsw", "xz", "img", "bin", "vhd", "vhdx", "tar", "gz"]
+        let known = ["zip", "ipsw", "xz", "img", "bin", "qcow2", "iso", "vhd", "vhdx", "tar", "gz"]
         if known.contains(extensionName) {
             return extensionName
         }

@@ -80,7 +80,7 @@ enum FirmwareFormat: String, Codable, CaseIterable {
         case .ipsw:
             return ["ipsw"]
         case .img:
-            return ["img", "zip", "xz", "tar", "gz"]
+            return ["img", "qcow2", "zip", "xz", "tar", "gz"]
         case .bin:
             return ["bin", "img", "zip", "xz"]
         case .vhd:
@@ -91,10 +91,11 @@ enum FirmwareFormat: String, Codable, CaseIterable {
 
 // MARK: - Brand
 
-/// The seven supported smartphone platforms.
+/// The eight supported smartphone platforms.
 enum PhoneBrand: String, Codable, CaseIterable, Identifiable {
     case iphone
     case android
+    case linux
     case xiaomi
     case samsung
     case huawei
@@ -108,6 +109,7 @@ enum PhoneBrand: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .iphone: return "iPhone"
         case .android: return "Android"
+        case .linux: return "Linux"
         case .xiaomi: return "Xiaomi"
         case .samsung: return "Samsung"
         case .huawei: return "Huawei"
@@ -121,6 +123,7 @@ enum PhoneBrand: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .iphone: return "iPhone OS / Classic iOS"
         case .android: return "Pixel / LineageOS"
+        case .linux: return "Debian / Alpine"
         case .xiaomi: return "HyperOS"
         case .samsung: return "One UI"
         case .huawei: return "HarmonyOS / OpenHarmony"
@@ -137,7 +140,7 @@ enum PhoneBrand: String, Codable, CaseIterable, Identifiable {
     var architecture: PhoneArchitecture {
         switch self {
         case .iphone: return .armQemuIOS
-        case .android, .xiaomi, .samsung, .huawei, .amazon: return .aarch64
+        case .android, .linux, .xiaomi, .samsung, .huawei, .amazon: return .aarch64
         case .windowsPhone: return .arm32
         }
     }
@@ -145,7 +148,7 @@ enum PhoneBrand: String, Codable, CaseIterable, Identifiable {
     var firmwareFormat: FirmwareFormat {
         switch self {
         case .iphone: return .ipsw
-        case .android, .xiaomi, .samsung, .huawei: return .img
+        case .android, .linux, .xiaomi, .samsung, .huawei: return .img
         case .amazon: return .bin
         case .windowsPhone: return .vhd
         }
@@ -155,6 +158,7 @@ enum PhoneBrand: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .iphone: return "iPhone 2G (iPhone OS 3.1.3)"
         case .android: return "Pixel / LineageOS 21 ARM64"
+        case .linux: return "Debian 12 ARM64"
         case .xiaomi: return "Xiaomi HyperOS 2/3 ARM64 GSI"
         case .samsung: return "Galaxy One UI Ported GSI"
         case .huawei: return "OpenHarmony ARM64 QEMU"
@@ -168,6 +172,7 @@ enum PhoneBrand: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .iphone: return "iphone.homebutton"
         case .android: return "circle.grid.2x2.fill"
+        case .linux: return "terminal.fill"
         case .xiaomi: return "sparkles"
         case .samsung: return "square.stack.3d.up.fill"
         case .huawei: return "globe"
@@ -181,6 +186,7 @@ enum PhoneBrand: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .iphone: return "A8B4C4"
         case .android: return "3DDC84"
+        case .linux: return "0D597F"
         case .xiaomi: return "FF6900"
         case .samsung: return "4C8DFF"
         case .huawei: return "E63946"
@@ -194,6 +200,7 @@ enum PhoneBrand: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .iphone: return "1B2733"
         case .android: return "0B3D2E"
+        case .linux: return "062A3A"
         case .xiaomi: return "3A1400"
         case .samsung: return "0E1E3F"
         case .huawei: return "2A0A0E"
@@ -206,6 +213,7 @@ enum PhoneBrand: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .iphone: return "05080C"
         case .android: return "02110C"
+        case .linux: return "01070C"
         case .xiaomi: return "100600"
         case .samsung: return "030812"
         case .huawei: return "120306"
@@ -218,7 +226,7 @@ enum PhoneBrand: String, Codable, CaseIterable, Identifiable {
     var screenAspect: CGFloat {
         switch self {
         case .iphone: return 2.0 / 3.0
-        case .android, .xiaomi, .samsung, .huawei: return 9.0 / 19.5
+        case .android, .linux, .xiaomi, .samsung, .huawei: return 9.0 / 19.5
         case .amazon: return 9.0 / 19.0
         case .windowsPhone: return 9.0 / 16.0
         }
@@ -228,6 +236,7 @@ enum PhoneBrand: String, Codable, CaseIterable, Identifiable {
     var defaultRAMMB: Int {
         switch self {
         case .iphone: return 512
+        case .linux: return 512
         case .windowsPhone: return 1024
         case .android, .xiaomi, .samsung, .huawei, .amazon: return 4096
         }
@@ -237,6 +246,7 @@ enum PhoneBrand: String, Codable, CaseIterable, Identifiable {
     var defaultStorageGB: Int {
         switch self {
         case .iphone: return 8
+        case .linux: return 1
         case .windowsPhone: return 16
         case .android, .xiaomi, .samsung, .huawei, .amazon: return 32
         }
@@ -246,6 +256,7 @@ enum PhoneBrand: String, Codable, CaseIterable, Identifiable {
     var defaultDisplaySize: CGSize {
         switch self {
         case .iphone: return CGSize(width: 320, height: 480)
+        case .linux: return CGSize(width: 720, height: 1280)
         case .android, .xiaomi, .samsung, .huawei: return CGSize(width: 1080, height: 2340)
         case .amazon: return CGSize(width: 1080, height: 2280)
         case .windowsPhone: return CGSize(width: 720, height: 1280)
@@ -256,7 +267,7 @@ enum PhoneBrand: String, Codable, CaseIterable, Identifiable {
     var usesAndroidNavigationBar: Bool {
         switch self {
         case .android, .xiaomi, .samsung, .huawei, .amazon: return true
-        case .iphone, .windowsPhone: return false
+        case .iphone, .linux, .windowsPhone: return false
         }
     }
 
@@ -396,7 +407,7 @@ struct FirmwareCatalogItem: Identifiable, Codable, Hashable {
     var isDirectFileURL: Bool {
         guard let url = URL(string: downloadURL) else { return false }
         let extensionName = url.pathExtension.lowercased()
-        let known = ["zip", "ipsw", "xz", "img", "bin", "vhd", "vhdx", "tar", "gz"]
+        let known = ["zip", "ipsw", "xz", "img", "bin", "qcow2", "iso", "vhd", "vhdx", "tar", "gz"]
         return known.contains(extensionName)
     }
 
@@ -434,6 +445,17 @@ enum FirmwareCatalog {
             "-device", "virtio-keyboard",
             "-append", "console=ttyAMA0"
         ]
+    )
+
+    static let linuxDebian = FirmwareCatalogItem(
+        id: "linux-debian-arm64",
+        brand: .linux,
+        title: "Debian 12 ARM64",
+        version: "Bookworm cloud image",
+        downloadURL: "https://cloud.debian.org/images/cloud/bookworm/latest/debian-12-genericcloud-arm64.qcow2",
+        archiveType: .raw,
+        sizeMB: 350,
+        qemuArgs: []
     )
 
     static let androidGSI = FirmwareCatalogItem(
@@ -536,6 +558,7 @@ enum FirmwareCatalog {
     static let defaultItems: [FirmwareCatalogItem] = [
         iphoneOS313,
         androidGSI,
+        linuxDebian,
         xiaomiHyperOS,
         samsungOneUI,
         huaweiOpenHarmony,

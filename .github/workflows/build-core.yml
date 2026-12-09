@@ -1,0 +1,73 @@
+name: Build QEMU core
+
+# Builds a real arm64 iOS QEMU shared library with UTM's QEMU 10.0.12 fork and
+# Husk's iOS cross-compile recipe. Core/ephone-adapter.c supplies qemu_main()
+# and the ephone_qemu_* hooks that ePhone loads.
+#
+# The result is libqemu-system-aarch64.dylib, plus the UEFI firmware used by
+# the Linux phone. The IPA workflow downloads this artifact and embeds both.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - "freebuff/**"
+    paths:
+      - ".github/workflows/build-core.yml"
+      - "Core/**"
+
+concurrency:
+  group: core-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  core:
+    name: Build iOS QEMU core
+    runs-on: macos-15-intel
+    timeout-minutes: 240
+
+    steps:
+      - name: Checkout ePhone
+        uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: |
+          brew install meson ninja pkg-config autoconf automake libtool \
+            bison flex glib gettext
+
+      - name: Build the core
+        run: |
+          set -o pipefail
+          bash Core/build-core-ios.sh "$PWD/build-core" 2>&1 | tee build-core.log
+
+      - name: Show build errors
+        if: failure()
+        run: |
+          echo "### Core build errors" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          grep -E "error:|ERROR|FAILED|fatal error|undefined symbol" build-core.log \
+            | sort -u | head -80 >> "$GITHUB_STEP_SUMMARY" || true
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Check the library
+        run: |
+          set -euo pipefail
+          LIB="build-core/out/libqemu-system-aarch64.dylib"
+          test -f "$LIB"
+          file "$LIB"
+          nm -gU "$LIB" | grep -q "_qemu_main$"
+          nm -gU "$LIB" | grep -q "_ephone_qemu_framebuffer$"
+          nm -gU "$LIB" | grep -q "_ephone_qemu_touch$"
+          nm -gU "$LIB" | grep -q "_ephone_qemu_key$"
+          nm -gU "$LIB" | grep -q "_ephone_qemu_quit$"
+          nm -gU "$LIB" | grep -q "_ephone_qemu_is_interpreter$"
+          ls -lh build-core/out
+
+      - name: Upload the core
+        uses: actions/upload-artifact@v4
+        with:
+          name: qemu-ios-core
+          path: build-core/out/*
+          if-no-files-found: error
+          retention-days: 30

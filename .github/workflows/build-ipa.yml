@@ -42,6 +42,18 @@ jobs:
             -project ePhone.xcodeproj \
             -scheme ePhone
 
+      - name: Download the QEMU core
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p CoreArtifact
+          RUN_ID="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build-core.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0].databaseId' 2>/dev/null || true)"
+          if [ -n "$RUN_ID" ] && [ "$RUN_ID" != "null" ]; then
+            gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name qemu-ios-core --dir CoreArtifact
+          fi
+          ls -lh CoreArtifact || true
+
       - name: Archive the app
         id: archive
         run: |
@@ -67,6 +79,24 @@ jobs:
           echo '```' >> "$GITHUB_STEP_SUMMARY"
           grep -E "error:" build/xcodebuild.log | sort -u | head -80 | tee -a "$GITHUB_STEP_SUMMARY" || true
           echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Embed the QEMU core
+        run: |
+          set -euo pipefail
+          APP_PATH="build/ePhone.xcarchive/Products/Applications/ePhone.app"
+          test -d "$APP_PATH"
+          if [ -f CoreArtifact/libqemu-system-aarch64.dylib ]; then
+            mkdir -p "$APP_PATH/Frameworks"
+            cp CoreArtifact/libqemu-system-aarch64.dylib "$APP_PATH/Frameworks/"
+            /usr/bin/codesign --force --sign - --timestamp=none "$APP_PATH/Frameworks/libqemu-system-aarch64.dylib"
+            echo "QEMU core embedded."
+          else
+            echo "No QEMU core artifact; building the app only."
+          fi
+          if [ -f CoreArtifact/edk2-aarch64-code.fd ]; then
+            cp CoreArtifact/edk2-aarch64-code.fd "$APP_PATH/"
+            echo "UEFI firmware embedded."
+          fi
 
       - name: Ad-hoc sign with get-task-allow
         run: |
@@ -131,5 +161,5 @@ jobs:
             echo "- Artifact: \`ePhone-adhoc-ipa\`"
             echo "- The app is ad-hoc signed with \`get-task-allow\`. The entitlements are printed in the signing step."
             echo "- Re-sign the IPA with AltStore, SideStore or Sideloadly using a development certificate. Distribution certificates do not include get-task-allow."
-            echo "- This IPA has no QEMU core. Boot needs a core inside the app bundle; see Core setup in the app."
+            echo "- The IPA includes the QEMU core when the build-core workflow has produced one. Otherwise Boot stops with a clear message."
           } >> "$GITHUB_STEP_SUMMARY"

@@ -254,8 +254,16 @@ final class QEMUEngineManager: ObservableObject {
         arguments += ["-M", manifest.machine]
         arguments += ["-cpu", manifest.cpu]
         arguments += ["-m", "\(instance.ramMB)"]
-        arguments += ["-smp", instance.brand.architecture == .aarch64 ? "4" : "1"]
-        arguments += ["-accel", jitStatus.isActive ? "tcg,thread=multi,tb-size=512" : "tcg,thread=single"]
+        let cpuCount = instance.brand == .linux ? 1 : (instance.brand.architecture == .aarch64 ? 4 : 1)
+        arguments += ["-smp", "\(cpuCount)"]
+        // The interpreter core has no JIT backend, so multi-threaded TCG is not
+        // available. Ask for it only when a JIT-capable core is loaded.
+        let interpreterCore = ephone_qemu_interpreter_core() == 1
+        if interpreterCore || !jitStatus.isActive {
+            arguments += ["-accel", "tcg,thread=single"]
+        } else {
+            arguments += ["-accel", "tcg,thread=multi,tb-size=128"]
+        }
         arguments += ["-display", "none"]
         arguments += ["-rtc", "base=utc"]
         arguments += ["-audiodev", "none,id=audio0"]
@@ -283,16 +291,20 @@ final class QEMUEngineManager: ObservableObject {
             arguments += ["-append", bootArguments]
         }
 
+        // UEFI guests (Linux, Windows Phone) need a PCI disk for the firmware's
+        // virtio driver. Android and the Apple guests keep the simpler MMIO disk.
+        let diskDevice = manifest.bios == nil ? "virtio-blk-device" : "virtio-blk-pci"
+
         let primary = manifest.url(for: manifest.primaryDisk, directory: directory)
         if let primary = primary {
             let format = diskFormat(for: primary)
             arguments += ["-drive", "file=\(primary.path),format=\(format),if=none,id=primary,media=disk"]
-            arguments += ["-device", "virtio-blk-device,drive=primary"]
+            arguments += ["-device", "\(diskDevice),drive=primary,bootindex=0"]
         }
 
         if let userData = manifest.url(for: manifest.userDataDisk, directory: directory) {
             arguments += ["-drive", "file=\(userData.path),format=qcow2,if=none,id=userdata,media=disk"]
-            arguments += ["-device", "virtio-blk-device,drive=userdata"]
+            arguments += ["-device", "\(diskDevice),drive=userdata,bootindex=1"]
         }
 
         if !extra.contains("virtio-gpu-pci") && instance.brand != .iphone {

@@ -292,8 +292,8 @@ struct CreatePhoneSheetView: View {
                 sliderRow(title: "Data disk",
                           value: "\(storageGB) GB",
                           binding: Binding<Double>(get: { Double(storageGB) }, set: { storageGB = Int($0) }),
-                          range: 4...128,
-                          step: 4)
+                          range: 1...128,
+                          step: 1)
 
                 HStack(spacing: 8) {
                     architectureChip(selectedBrand.architecture.displayName)

@@ -25,6 +25,8 @@ typedef int (*EPhoneFramebufferFn)(EPhoneFrame *frame);
 typedef void (*EPhoneTouchFn)(int slot, int down, int x, int y);
 typedef void (*EPhoneKeyFn)(int keyCode, int down);
 typedef void (*EPhoneHMPFn)(const char *command);
+typedef void (*EPhoneQuitFn)(void);
+typedef int (*EPhoneInterpreterFn)(void);
 
 static const unsigned int kCSOpsStatus = 0;
 static const uint32_t kCSDebugged = 0x10000000u;
@@ -41,6 +43,8 @@ static EPhoneFramebufferFn gFramebuffer = NULL;
 static EPhoneTouchFn gTouch = NULL;
 static EPhoneKeyFn gKey = NULL;
 static EPhoneHMPFn gHMP = NULL;
+static EPhoneQuitFn gQuit = NULL;
+static EPhoneInterpreterFn gIsInterpreter = NULL;
 
 static _Atomic int gRunning = 0;
 static int gArgCount = 0;
@@ -197,6 +201,8 @@ int ephone_qemu_load_core(const char *binaryName, int jitEnabled) {
         gTouch = NULL;
         gKey = NULL;
         gHMP = NULL;
+        gQuit = NULL;
+        gIsInterpreter = NULL;
         gLoadedBinaryName[0] = '\0';
         gCorePath[0] = '\0';
     }
@@ -236,6 +242,8 @@ int ephone_qemu_load_core(const char *binaryName, int jitEnabled) {
             gTouch = (EPhoneTouchFn)dlsym(handle, "ephone_qemu_touch");
             gKey = (EPhoneKeyFn)dlsym(handle, "ephone_qemu_key");
             gHMP = (EPhoneHMPFn)dlsym(handle, "ephone_qemu_hmp");
+            gQuit = (EPhoneQuitFn)dlsym(handle, "ephone_qemu_quit");
+            gIsInterpreter = (EPhoneInterpreterFn)dlsym(handle, "ephone_qemu_is_interpreter");
             snprintf(gCorePath, sizeof(gCorePath), "%s", path.UTF8String ?: "");
             snprintf(gLoadedBinaryName, sizeof(gLoadedBinaryName), "%s", requestedKey);
             snprintf(gError, sizeof(gError), "%s", "QEMU core loaded.");
@@ -278,6 +286,8 @@ void ephone_qemu_unload_core(void) {
     gTouch = NULL;
     gKey = NULL;
     gHMP = NULL;
+    gQuit = NULL;
+    gIsInterpreter = NULL;
     gLoadedBinaryName[0] = '\0';
     gCorePath[0] = '\0';
     snprintf(gError, sizeof(gError), "%s", "No QEMU core loaded.");
@@ -357,7 +367,12 @@ int ephone_qemu_start_lines(const char *arguments) {
     atomic_store(&gRunning, 1);
 
     pthread_t thread;
-    int created = pthread_create(&thread, NULL, ephoneQemuThread, NULL);
+    pthread_attr_t attributes;
+    pthread_attr_init(&attributes);
+    /* QEMU's main loop is not shy with stack. The default iOS stack is too small. */
+    pthread_attr_setstacksize(&attributes, 16 * 1024 * 1024);
+    int created = pthread_create(&thread, &attributes, ephoneQemuThread, NULL);
+    pthread_attr_destroy(&attributes);
     if (created != 0) {
         atomic_store(&gRunning, 0);
         ephoneSetError(@"Cannot start: the QEMU thread was not created.");
@@ -369,12 +384,18 @@ int ephone_qemu_start_lines(const char *arguments) {
 
 void ephone_qemu_stop(void) {
     EPhoneHMPFn hmp = NULL;
+    EPhoneQuitFn quit = NULL;
     pthread_mutex_lock(&gLock);
     hmp = gHMP;
+    quit = gQuit;
     pthread_mutex_unlock(&gLock);
 
-    if (hmp != NULL && atomic_load(&gRunning)) {
-        hmp("quit");
+    if (atomic_load(&gRunning)) {
+        if (quit != NULL) {
+            quit();
+        } else if (hmp != NULL) {
+            hmp("quit");
+        }
     }
 
     for (int attempt = 0; attempt < 30; attempt++) {
@@ -468,6 +489,13 @@ int ephone_qemu_has_framebuffer(void) {
     available = gFramebuffer != NULL ? 1 : 0;
     pthread_mutex_unlock(&gLock);
     return available;
+}
+
+int ephone_qemu_interpreter_core(void) {
+    pthread_mutex_lock(&gLock);
+    EPhoneInterpreterFn interp = gIsInterpreter;
+    pthread_mutex_unlock(&gLock);
+    return interp != NULL ? interp() : 0;
 }
 
 const char *ephone_qemu_last_error(void) {
