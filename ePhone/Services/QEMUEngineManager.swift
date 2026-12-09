@@ -107,6 +107,7 @@ final class QEMUEngineManager: ObservableObject {
     @Published private(set) var hasFramebuffer = false
     @Published private(set) var snapshotMessage: String?
     @Published private(set) var logLines: [String] = []
+    @Published private(set) var coreReport: QEMUCoreReport
     @Published var isHUDVisible = true
 
     let instance: VirtualPhoneInstance
@@ -125,6 +126,7 @@ final class QEMUEngineManager: ObservableObject {
         self.manifest = DeviceManifest.load(from: instance.directoryURL) ?? DeviceManifest.placeholder(for: instance.brand)
         self.displaySize = instance.brand.defaultDisplaySize
         self.jitStatus = JITDetector.current()
+        self.coreReport = QEMUCoreSupport.report(for: instance.brand)
 
         self.statsTimer = Timer.scheduledTimer(withTimeInterval: 2.0, repeats: true) { [weak self] _ in
             guard let self = self else { return }
@@ -146,6 +148,7 @@ final class QEMUEngineManager: ObservableObject {
 
         state = .preparing
         jitStatus = JITDetector.current()
+        coreReport = QEMUCoreSupport.report(for: instance.brand)
         appendLog("Preparing \(instance.brand.displayName) · \(manifest.machine) · \(instance.ramMB) MB RAM")
 
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
@@ -418,7 +421,13 @@ final class QEMUEngineManager: ObservableObject {
     /// Updates the JIT badge without changing the running machine.
     func refreshJITStatus() {
         jitStatus = JITDetector.current()
+        coreReport = QEMUCoreSupport.report(for: instance.brand)
         appendLog("JIT probe: \(jitStatus.summary)")
+    }
+
+    /// Re-reads the core search result after a core is imported or installed.
+    func refreshCoreStatus() {
+        coreReport = QEMUCoreSupport.report(for: instance.brand)
     }
 
     // MARK: - Snapshots
@@ -490,7 +499,7 @@ private enum EngineError: LocalizedError {
         case .missingDisk(let name):
             return "The disk image \(name) is missing. Re-create the ePhone or import a firmware file."
         case .coreMissing(let detail):
-            return "QEMU core not linked. \(detail)"
+            return "QEMU core not linked. \(detail)\n\nThis IPA has the app only. Add the core to the app's Frameworks folder and rebuild."
         case .startFailed(let code, let detail):
             return "QEMU did not start (code \(code)). \(detail)"
         }

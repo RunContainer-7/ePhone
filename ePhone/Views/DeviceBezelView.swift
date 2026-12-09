@@ -377,6 +377,7 @@ struct AndroidNavigationBar: View {
 
 struct EmulatorHUDPill: View {
     @ObservedObject var engine: QEMUEngineManager
+    var onShowJIT: () -> Void = {}
 
     var body: some View {
         VStack(spacing: 6) {
@@ -441,17 +442,20 @@ struct EmulatorHUDPill: View {
     }
 
     private var jitBadge: some View {
-        HStack(spacing: 4) {
-            Circle()
-                .fill(engine.jitStatus.isActive ? Color.green : Color.orange)
-                .frame(width: 6, height: 6)
-            Text(engine.jitStatus.isActive ? "JIT" : "TCG")
-                .font(.system(size: 9, weight: .bold, design: .rounded))
-                .foregroundColor(.white.opacity(0.8))
+        Button(action: onShowJIT) {
+            HStack(spacing: 4) {
+                Circle()
+                    .fill(engine.jitStatus.isActive ? Color.green : Color.orange)
+                    .frame(width: 6, height: 6)
+                Text(engine.jitStatus.isActive ? "JIT ON" : "JIT OFF")
+                    .font(.system(size: 8, weight: .bold, design: .rounded))
+                    .foregroundColor(.white.opacity(0.8))
+            }
+            .padding(.horizontal, 7)
+            .padding(.vertical, 4)
+            .background(Capsule().fill(Color.white.opacity(0.08)))
         }
-        .padding(.horizontal, 7)
-        .padding(.vertical, 4)
-        .background(Capsule().fill(Color.white.opacity(0.08)))
+        .buttonStyle(PlainButtonStyle())
         .accessibilityLabel(engine.jitStatus.badgeText)
     }
 

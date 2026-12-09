@@ -12,8 +12,7 @@ struct EmulatorScreenView: View {
     @StateObject private var engine: QEMUEngineManager
     @Environment(\.presentationMode) private var presentationMode
 
-    @State private var showBootLog = false
-    @State private var showJITDetails = false
+    @State private var activeSheet: EmulatorSheet?
 
     init(instance: VirtualPhoneInstance) {
         _engine = StateObject(wrappedValue: QEMUEngineManager(instance: instance))
@@ -36,11 +35,24 @@ struct EmulatorScreenView: View {
         .onDisappear {
             engine.powerOff()
         }
-        .sheet(isPresented: $showBootLog) {
-            BootLogSheet(engine: engine)
+        .sheet(item: $activeSheet, onDismiss: { engine.refreshJITStatus() }) { sheet in
+            switch sheet {
+            case .bootLog:
+                BootLogSheet(engine: engine)
+            case .jit:
+                JITStatusSheet(status: engine.jitStatus)
+            case .core:
+                CoreSetupSheet(brand: brand) {
+                    activeSheet = nil
+                    engine.refreshCoreStatus()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                        engine.boot()
+                    }
+                }
+            }
         }
-        .sheet(isPresented: $showJITDetails) {
-            JITStatusSheet(status: engine.jitStatus)
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            engine.refreshJITStatus()
         }
     }
 
@@ -91,12 +103,12 @@ struct EmulatorScreenView: View {
 
             Spacer(minLength: 8)
 
-            Button(action: { engine.refreshJITStatus() }) {
+            Button(action: { engine.refreshJITStatus(); activeSheet = .jit }) {
                 HStack(spacing: 4) {
                     Image(systemName: engine.jitStatus.isActive ? "bolt.fill" : "tortoise.fill")
                         .font(.system(size: 9, weight: .bold))
-                    Text(engine.jitStatus.isActive ? "JIT" : "TCG")
-                        .font(.system(size: 9, weight: .bold, design: .rounded))
+                    Text(engine.jitStatus.isActive ? "JIT ON" : "JIT OFF")
+                        .font(.system(size: 8, weight: .bold, design: .rounded))
                 }
                 .foregroundColor(engine.jitStatus.isActive ? .green : .orange)
                 .padding(.horizontal, 8)
@@ -106,10 +118,10 @@ struct EmulatorScreenView: View {
             .buttonStyle(PlainButtonStyle())
 
             Menu {
-                Button(action: { showBootLog = true }) {
+                Button(action: { activeSheet = .bootLog }) {
                     Label("Boot Log", systemImage: "text.alignleft")
                 }
-                Button(action: { showJITDetails = true }) {
+                Button(action: { activeSheet = .jit }) {
                     Label("JIT Details", systemImage: "bolt.horizontal")
                 }
                 Button(action: { engine.saveSnapshot() }) {
@@ -148,8 +160,14 @@ struct EmulatorScreenView: View {
             .padding(.horizontal, 18)
             .padding(.vertical, 10)
 
-            EmulatorHUDPill(engine: engine)
+            EmulatorHUDPill(engine: engine, onShowJIT: { engine.refreshJITStatus(); activeSheet = .jit })
                 .padding(.top, -2)
+
+            if let message = engine.state.errorText {
+                bootFailureCard(message)
+                    .padding(.horizontal, 22)
+                    .frame(maxHeight: .infinity, alignment: .center)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -188,6 +206,56 @@ struct EmulatorScreenView: View {
         .padding(.vertical, 10)
     }
 
+    private func bootFailureCard(_ message: String) -> some View {
+        VStack(alignment: .leading, spacing: 11) {
+            HStack(spacing: 7) {
+                Image(systemName: "exclamationmark.triangle.fill")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundColor(.orange)
+                Text("Boot stopped")
+                    .font(.system(size: 14, weight: .heavy, design: .rounded))
+                    .foregroundColor(.white)
+                Spacer()
+            }
+            Text(message)
+                .font(.system(size: 11, weight: .regular, design: .rounded))
+                .foregroundColor(.white.opacity(0.7))
+                .fixedSize(horizontal: false, vertical: true)
+            if message.localizedCaseInsensitiveContains("core") {
+                Text("Needs \(engine.coreReport.expectedFileName)")
+                    .font(.system(size: 9, weight: .regular, design: .monospaced))
+                    .foregroundColor(.orange.opacity(0.9))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+            }
+            HStack(spacing: 8) {
+                failureButton("Core setup", tint: .orange) { activeSheet = .core }
+                failureButton("JIT status", tint: .white.opacity(0.8)) { activeSheet = .jit }
+                failureButton("Log", tint: .white.opacity(0.8)) { activeSheet = .bootLog }
+            }
+        }
+        .padding(14)
+        .background(RoundedRectangle(cornerRadius: 16, style: .continuous)
+            .fill(Color(hex: "10151C").opacity(0.96)))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous)
+            .stroke(Color.white.opacity(0.12), lineWidth: 0.8))
+        .shadow(color: Color.black.opacity(0.5), radius: 18, x: 0, y: 8)
+    }
+
+    private func failureButton(_ title: String,
+                               tint: Color,
+                               action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 10, weight: .bold, design: .rounded))
+                .foregroundColor(tint)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 7)
+                .background(Capsule().fill(tint.opacity(0.12)))
+        }
+        .buttonStyle(PlainButtonStyle())
+    }
+
     private var stateColor: Color {
         switch engine.state {
         case .running: return .green
@@ -221,6 +289,14 @@ struct EmulatorScreenView: View {
 }
 
 // MARK: - Boot log
+
+private enum EmulatorSheet: String, Identifiable {
+    case bootLog
+    case jit
+    case core
+
+    var id: String { rawValue }
+}
 
 struct BootLogSheet: View {
     @ObservedObject var engine: QEMUEngineManager

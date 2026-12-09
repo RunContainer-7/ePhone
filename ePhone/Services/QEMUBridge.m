@@ -163,6 +163,7 @@ static NSArray<NSString *> *ephoneSearchDirectories(void) {
     NSArray<NSString *> *documents = NSSearchPathForDirectoriesInDomains(NSDocumentDirectory, NSUserDomainMask, YES);
     for (NSString *document in documents) {
         [directories addObject:[document stringByAppendingPathComponent:@"cores"]];
+        [directories addObject:document];
     }
 
     return directories;

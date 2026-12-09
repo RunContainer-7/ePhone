@@ -2,89 +2,48 @@
 //  JITStatusView.swift
 //  ePhone
 //
-//  Explains the current acceleration mode.
+//  Explains the current acceleration mode, the get-task-allow entitlement and
+//  how to attach StikDebug.
 //
 
 import SwiftUI
+import UIKit
 
 struct JITStatusSheet: View {
-    let status: JITStatus
     @Environment(\.presentationMode) private var presentationMode
+    @State private var status: JITStatus
+    @State private var coreInstalled: Bool
+    @State private var copied = false
+    var onChange: ((JITStatus) -> Void)?
 
-    init(status: JITStatus) {
-        self.status = status
+    init(status: JITStatus, onChange: ((JITStatus) -> Void)? = nil) {
+        _status = State(initialValue: status)
+        _coreInstalled = State(initialValue: QEMUCoreSupport.hasAnyCore())
+        self.onChange = onChange
     }
 
     var body: some View {
         NavigationView {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    HStack(spacing: 12) {
-                        ZStack {
-                            Circle()
-                                .fill((status.isActive ? Color.green : Color.orange).opacity(0.16))
-                                .frame(width: 48, height: 48)
-                            Image(systemName: status.isActive ? "bolt.fill" : "tortoise.fill")
-                                .font(.system(size: 20, weight: .bold))
-                                .foregroundColor(status.isActive ? .green : .orange)
+            ZStack {
+                Color(hex: "07090C").ignoresSafeArea()
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 18) {
+                        header
+                        statusRows
+                        if status.isActive {
+                            activeNote
+                        } else {
+                            enableSection
                         }
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(status.isActive ? "JIT Active" : "Interpreter Fallback")
-                                .font(.system(size: 18, weight: .bold, design: .rounded))
-                                .foregroundColor(.white)
-                            Text(status.isActive ? "Full speed TCG translation" : "No JIT needed")
-                                .font(.system(size: 12, weight: .medium, design: .rounded))
-                                .foregroundColor(.white.opacity(0.5))
-                        }
+                        coreSection
+                        stepsSection
+                        probeSection
+                        actions
                     }
-
-                    Text(status.detailText)
-                        .font(.system(size: 13, weight: .regular, design: .rounded))
-                        .foregroundColor(.white.opacity(0.7))
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    VStack(spacing: 0) {
-                        checkRow(title: "Debugger attached (CS_DEBUGGED)",
-                                 value: status.isDebugged)
-                        Divider().background(Color.white.opacity(0.08))
-                        checkRow(title: "Executable memory available",
-                                 value: status.hasExecutableMemory)
-                        Divider().background(Color.white.opacity(0.08))
-                        checkRow(title: "Secure kernel enabled",
-                                 value: status.secureKernelEnabled,
-                                 goodValue: false)
-                    }
-                    .background(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .fill(Color.white.opacity(0.04)))
-                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .stroke(Color.white.opacity(0.08), lineWidth: 0.7))
-
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("PROBE SUMMARY")
-                            .font(.system(size: 9, weight: .bold, design: .rounded))
-                            .tracking(1.4)
-                            .foregroundColor(.white.opacity(0.35))
-                        Text(status.summary)
-                            .font(.system(size: 11, design: .monospaced))
-                            .foregroundColor(.white.opacity(0.65))
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("HOW IT WORKS")
-                            .font(.system(size: 9, weight: .bold, design: .rounded))
-                            .tracking(1.4)
-                            .foregroundColor(.white.opacity(0.35))
-                        Text("ePhone probes executable memory at launch. With an attached debugger (StikDebug, Xcode or a sideload tool that lifts W^X) it loads the JIT build of the QEMU core and uses multi-threaded TCG. Without JIT it loads the portable TCG interpreter core, so the app still runs without any entitlement.")
-                            .font(.system(size: 12, weight: .regular, design: .rounded))
-                            .foregroundColor(.white.opacity(0.6))
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
+                    .padding(20)
                 }
-                .padding(20)
             }
-            .background(Color(hex: "07090C").ignoresSafeArea())
-            .navigationTitle("Acceleration")
+            .navigationTitle("JIT & Signing")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
@@ -92,20 +51,277 @@ struct JITStatusSheet: View {
                 }
             }
         }
+        .navigationViewStyle(StackNavigationViewStyle())
         .preferredColorScheme(.dark)
+        .onAppear {
+            refresh(notify: false)
+        }
     }
 
-    private func checkRow(title: String, value: Bool, goodValue: Bool = true) -> some View {
-        HStack {
+    // MARK: - Header
+
+    private var header: some View {
+        HStack(spacing: 12) {
+            ZStack {
+                Circle()
+                    .fill((status.isActive ? Color.green : Color.orange).opacity(0.16))
+                    .frame(width: 52, height: 52)
+                Image(systemName: status.isActive ? "bolt.fill" : "tortoise.fill")
+                    .font(.system(size: 21, weight: .bold))
+                    .foregroundColor(status.isActive ? .green : .orange)
+            }
+            VStack(alignment: .leading, spacing: 3) {
+                Text(status.titleText)
+                    .font(.system(size: 20, weight: .heavy, design: .rounded))
+                    .foregroundColor(.white)
+                Text(status.subtitleText)
+                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .foregroundColor(status.isActive ? .green.opacity(0.9) : .orange.opacity(0.9))
+            }
+        }
+    }
+
+    private var statusRows: some View {
+        VStack(spacing: 0) {
+            row("Debugger attached", value: status.isDebugged ? "Yes" : "No",
+                color: status.isDebugged ? .green : .white.opacity(0.45))
+            divider
+            row("Executable memory", value: status.hasExecutableMemory ? "Yes" : "No",
+                color: status.hasExecutableMemory ? .green : .white.opacity(0.45))
+            divider
+            row("get-task-allow", value: status.signing.getTaskAllow.label,
+                color: status.signing.getTaskAllow == .present ? .green : .orange)
+            divider
+            row("Provisioning profile", value: status.signing.profileSummary,
+                color: status.signing.hasProvisioningProfile ? .white.opacity(0.8) : .orange.opacity(0.9))
+            divider
+            row("Secure kernel", value: status.secureKernelEnabled ? "On" : "Off",
+                color: status.secureKernelEnabled ? .orange : .green)
+        }
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous)
+            .fill(Color.white.opacity(0.04)))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+            .stroke(Color.white.opacity(0.08), lineWidth: 0.7))
+    }
+
+    private var divider: some View {
+        Divider().background(Color.white.opacity(0.08))
+    }
+
+    private var activeNote: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("JIT IS READY")
+                .font(.system(size: 9, weight: .bold, design: .rounded))
+                .tracking(1.4)
+                .foregroundColor(.green.opacity(0.8))
+            Text("Keep StikDebug open while ePhone runs. If either app closes, the debug session can end and JIT can turn off.")
+                .font(.system(size: 12, weight: .regular, design: .rounded))
+                .foregroundColor(.white.opacity(0.65))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var enableSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("TURN JIT ON")
+                .font(.system(size: 9, weight: .bold, design: .rounded))
+                .tracking(1.4)
+                .foregroundColor(.white.opacity(0.35))
+            Text(status.detailText)
+                .font(.system(size: 12, weight: .regular, design: .rounded))
+                .foregroundColor(.white.opacity(0.68))
+                .fixedSize(horizontal: false, vertical: true)
+            if status.signing.getTaskAllow != .present {
+                Text(status.signing.entitlementDetail)
+                    .font(.system(size: 11, weight: .medium, design: .rounded))
+                    .foregroundColor(.orange.opacity(0.9))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private var coreSection: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("EMULATOR CORE")
+                .font(.system(size: 9, weight: .bold, design: .rounded))
+                .tracking(1.4)
+                .foregroundColor(.white.opacity(0.35))
+            HStack(spacing: 6) {
+                Image(systemName: coreInstalled ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
+                    .font(.system(size: 11, weight: .bold))
+                    .foregroundColor(coreInstalled ? .green : .orange)
+                Text(coreInstalled ? "A QEMU core is installed." : "No QEMU core is installed. JIT cannot speed up a machine that cannot start.")
+                    .font(.system(size: 11, weight: .medium, design: .rounded))
+                    .foregroundColor(.white.opacity(0.65))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private var stepsSection: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            Text("STIKDEBUG STEPS")
+                .font(.system(size: 9, weight: .bold, design: .rounded))
+                .tracking(1.4)
+                .foregroundColor(.white.opacity(0.35))
+
+            if #available(iOS 17.4, *) {
+                step(1, "Install AltStore, SideStore or Sideloadly on your computer.")
+                step(2, "Install ePhone with a development certificate. Confirm get-task-allow shows Present above.")
+                step(3, "Install StikDebug and its pairing file. Turn on LocalDevVPN.")
+                step(4, "In StikDebug, choose ePhone and attach the debugger. Keep StikDebug running.")
+                step(5, "Return to ePhone and tap Check again.")
+            } else {
+                Text("StikDebug needs iOS 17.4 or later. This device runs iOS \(UIDevice.current.systemVersion). Use Xcode or another debugger to attach to ePhone.")
+                    .font(.system(size: 12, weight: .regular, design: .rounded))
+                    .foregroundColor(.orange.opacity(0.9))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Text("StikDebug can only attach to an app signed with a development certificate. A distribution or enterprise certificate never works.")
+                .font(.system(size: 10, weight: .medium, design: .rounded))
+                .foregroundColor(.white.opacity(0.4))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func step(_ index: Int, _ text: String) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            Text("\(index)")
+                .font(.system(size: 8, weight: .heavy, design: .rounded))
+                .foregroundColor(.black)
+                .frame(width: 15, height: 15)
+                .background(Circle().fill(Color.orange.opacity(0.9)))
+            Text(text)
+                .font(.system(size: 11, weight: .medium, design: .rounded))
+                .foregroundColor(.white.opacity(0.7))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var probeSection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("PROBE SUMMARY")
+                .font(.system(size: 9, weight: .bold, design: .rounded))
+                .tracking(1.4)
+                .foregroundColor(.white.opacity(0.35))
+            Text(status.summary)
+                .font(.system(size: 10, weight: .regular, design: .monospaced))
+                .foregroundColor(.white.opacity(0.6))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var actions: some View {
+        VStack(spacing: 9) {
+            Button(action: { refresh(notify: true) }) {
+                Label("Check again", systemImage: "arrow.clockwise")
+                    .font(.system(size: 12, weight: .bold, design: .rounded))
+                    .foregroundColor(.black)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+                    .background(Capsule().fill(Color.green.opacity(0.9)))
+            }
+            .buttonStyle(PlainButtonStyle())
+
+            if canOpenStikDebug {
+                Button(action: openStikDebug) {
+                    Label("Open StikDebug", systemImage: "arrow.up.forward.app")
+                        .font(.system(size: 12, weight: .bold, design: .rounded))
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                        .background(Capsule().fill(Color.white.opacity(0.08)))
+                        .overlay(Capsule().stroke(Color.white.opacity(0.12), lineWidth: 0.7))
+                }
+                .buttonStyle(PlainButtonStyle())
+            }
+
+            HStack(spacing: 9) {
+                Button(action: copyReport) {
+                    Label(copied ? "Copied" : "Copy report", systemImage: copied ? "checkmark" : "doc.on.doc")
+                        .font(.system(size: 11, weight: .semibold, design: .rounded))
+                        .foregroundColor(.white.opacity(0.75))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 10)
+                        .background(Capsule().fill(Color.white.opacity(0.06)))
+                }
+                .buttonStyle(PlainButtonStyle())
+
+                Button(action: openStikDebugPage) {
+                    Label("StikDebug", systemImage: "safari")
+                        .font(.system(size: 11, weight: .semibold, design: .rounded))
+                        .foregroundColor(.white.opacity(0.75))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 10)
+                        .background(Capsule().fill(Color.white.opacity(0.06)))
+                }
+                .buttonStyle(PlainButtonStyle())
+            }
+        }
+    }
+
+    // MARK: - Actions
+
+    private func row(_ title: String, value: String, color: Color) -> some View {
+        HStack(alignment: .top, spacing: 10) {
             Text(title)
                 .font(.system(size: 12, weight: .medium, design: .rounded))
                 .foregroundColor(.white.opacity(0.75))
-            Spacer()
-            Image(systemName: value == goodValue ? "checkmark.circle.fill" : "minus.circle.fill")
-                .font(.system(size: 14, weight: .semibold))
-                .foregroundColor(value == goodValue ? .green : .orange)
+            Spacer(minLength: 6)
+            Text(value)
+                .font(.system(size: 11, weight: .semibold, design: .rounded))
+                .foregroundColor(color)
+                .multilineTextAlignment(.trailing)
+                .fixedSize(horizontal: false, vertical: true)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 11)
+    }
+
+    private func refresh(notify: Bool) {
+        status = JITDetector.current()
+        coreInstalled = QEMUCoreSupport.hasAnyCore()
+        if notify {
+            onChange?(status)
+        }
+    }
+
+    private var stikDebugURL: URL? {
+        URL(string: "stikdebug://")
+    }
+
+    private var canOpenStikDebug: Bool {
+        guard let url = stikDebugURL else { return false }
+        return UIApplication.shared.canOpenURL(url)
+    }
+
+    private func openStikDebug() {
+        guard let url = stikDebugURL else { return }
+        UIApplication.shared.open(url, options: [:], completionHandler: nil)
+    }
+
+    private func openStikDebugPage() {
+        guard let url = URL(string: "https://github.com/StikDebug/StikDebug") else { return }
+        UIApplication.shared.open(url, options: [:], completionHandler: nil)
+    }
+
+    private func copyReport() {
+        let text = """
+        ePhone JIT report
+        iOS: \(UIDevice.current.systemVersion)
+        JIT: \(status.isActive ? "ON" : "OFF")
+        Debugger: \(status.isDebugged)
+        Executable memory: \(status.hasExecutableMemory)
+        get-task-allow: \(status.signing.getTaskAllow.label)
+        Profile: \(status.signing.profileSummary)
+        Core: \(coreInstalled ? "installed" : "missing")
+        Probe: \(status.summary)
+        """
+        UIPasteboard.general.string = text
+        copied = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+            copied = false
+        }
     }
 }

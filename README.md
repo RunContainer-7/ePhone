@@ -13,6 +13,11 @@ realistic hardware bezels. It supports seven platforms:
 | Amazon | Fire OS | ARM64 | `.bin` |
 | Windows Phone | Lumia | ARM32 | `.vhd` |
 
+> **One tap creates a phone. Boot needs a QEMU core.** This repository does not
+> include an emulator binary. The app runs the library, provisioning, file
+> manager and JIT detector, but Boot stops with "QEMU core not linked" until a
+> core is inside the signed app. See [QEMU core](#qemu-core).
+
 The deployment target is iOS 15.0. The code uses `NavigationView`,
 `ObservableObject`, `@StateObject`, `URLSession`, `FileManager`, Metal and a
 small Objective-C bridge, so it builds with Xcode 15/16 and with the Swift 5.9
@@ -29,8 +34,14 @@ toolchain used by xtool.
   5. `instance.json` and `isProvisioned = true`
 - Manual import of `.ipsw`, `.img`, `.vhd`, `.iso`, `.zip` or `.xz` files.
 - JIT probe (`csops` CS_DEBUGGED plus a W^X executable-memory test) with an
-  automatic JIT / TCG-interpreter core choice.
-- Dynamic QEMU loading. No QEMU symbol is linked at build time.
+  automatic JIT / TCG-interpreter core choice. The JIT panel also reads
+  `get-task-allow` from the installed provisioning profile.
+- A JIT & Signing panel with plain **JIT ON** / **JIT OFF** status, StikDebug
+  steps and a re-check button.
+- Core Setup: lists the exact core names and folders, imports a `.dylib` and
+  tests it with `dlopen`. See [QEMU core](#qemu-core).
+- Dynamic QEMU loading. No QEMU symbol is linked at build time and no core is
+  bundled.
 - Live 60 fps Metal framebuffer, multi-touch injection, hardware keys,
   snapshot save/load and a floating HUD with FPS, app RAM and JIT state.
 - Brand bezels: classic iPhone home button, punch-hole Android frames with a
@@ -58,17 +69,22 @@ xcodebuild -project ePhone.xcodeproj -scheme ePhone \
 ### GitHub Actions IPA
 
 `.github/workflows/build-ipa.yml` runs on every push to `main` and on manual
-dispatch. It archives the app without code signing and uploads
-`ePhone-unsigned-ipa` (a signed `.ipa` cannot be produced without your
-certificate). Sign the downloaded IPA with AltStore, Sideloadly or Xcode
-before installing.
+dispatch. It archives the app, ad-hoc signs it with `get-task-allow`, verifies
+the entitlement, and uploads `ePhone-adhoc-ipa`. A developer-signed `.ipa`
+cannot be produced without your certificate, so re-sign the download with
+AltStore, SideStore, Sideloadly or Xcode before installing. Use a **development
+certificate**: StikDebug needs the `get-task-allow` entitlement, and
+distribution or enterprise certificates do not include it.
 
 ## QEMU core
 
-The app is ready to link against `libqemu-system-aarch64` and
-`libqemu-system-arm`, but no QEMU binary is committed here. Add the built
-libraries from a qemu-ios fork to the app target's **Frameworks** phase, or copy
-them into the app bundle's `Frameworks` directory:
+The app loads a core with `dlopen`, but no QEMU binary is committed or bundled.
+**Boot cannot work in a build without one.** The in-app **Core Setup** sheet
+lists the exact names and folders, imports a `.dylib` from Files and tests it.
+A core picked from Files only loads on a device that allows unsigned code (for
+example TrollStore); a normal install needs the core inside the signed app
+bundle. Add the built library from a qemu-ios fork to the app target's
+**Frameworks** phase, or copy it into the app bundle's `Frameworks` directory:
 
 ```
 libqemu-system-aarch64-jit.dylib     (used when JIT is active)
@@ -96,6 +112,36 @@ See `ePhone/Services/QEMUBridge.h` for the frame layout and the loader order.
 Without a core the UI, library, provisioner, file manager and JIT detector still
 run; the screen shows a clear "QEMU core not linked" message instead of a fake
 guest.
+
+## JIT and StikDebug
+
+ePhone shows **JIT ON** or **JIT OFF** in the library and in the emulator. Tap
+the badge to open **JIT & Signing**. The panel reports:
+
+- whether a debugger is attached (`CS_DEBUGGED`);
+- whether executable memory is available (the W^X test);
+- whether `get-task-allow` is present in the installed provisioning profile;
+- the profile name, team and expiry date;
+- whether a QEMU core is installed.
+
+The app declares `get-task-allow` in `project.yml`, and the CI build ad-hoc
+signs the app with it. The entitlement only reaches the device when your
+signing tool keeps it. AltStore, SideStore and Sideloadly sign with a
+development certificate and keep it; distribution certificates do not.
+
+To enable JIT with [StikDebug](https://github.com/StikDebug/StikDebug):
+
+1. Install ePhone with AltStore, SideStore or Sideloadly and a development
+   certificate. Open **JIT & Signing** and confirm `get-task-allow` shows
+   **Present**.
+2. Install StikDebug and its pairing file, and turn on LocalDevVPN.
+3. In StikDebug, choose ePhone and attach the debugger. Keep StikDebug running.
+4. Return to ePhone and tap **Check again**. The badge turns to
+   **JIT is ON**.
+
+StikDebug needs iOS 17.4 or later. On an older iOS version, use Xcode or another
+debugger to attach. JIT only speeds up a QEMU core; it cannot boot a machine
+when no core is installed.
 
 Snapshots use the HMP `savevm` / `loadvm` commands, so the fork must provide the
 monitor hook. Audio uses `-audiodev none` because iOS has no CoreAudio backend
@@ -132,8 +178,10 @@ project.yml                XcodeGen spec
 ## Limits
 
 - ePhone does not include an emulator binary or firmware. Both are external.
+  One-tap creation works; one-tap **boot** cannot work until a core is added.
 - JIT needs a debugger attach (StikDebug, Xcode or a sideload tool that lifts
-  W^X). Without it the app must use the TCG interpreter core.
+  W^X). Without it the app must use the TCG interpreter core. JIT also needs a
+  development signature with `get-task-allow`.
 - iOS does not allow a real iOS guest to run in a sandboxed app. The qemu-ios
   path prepares the IPSW restore files (LLB, iBoot, kernelcache, DMG) and
   attaches a NAND image for the fork's restore loader; it does not bypass

@@ -12,12 +12,13 @@ import UIKit
 struct HomeLibraryView: View {
     @ObservedObject var store: LibraryStore
 
-    @State private var showCreateSheet = false
+    @State private var activeSheet: LibrarySheet?
     @State private var bootTarget: VirtualPhoneInstance?
     @State private var pendingDelete: VirtualPhoneInstance?
     @State private var cloneAlert: LibraryAlert?
-    @State private var showJITInfo = false
     @State private var jitStatus = JITDetector.current()
+    @State private var coreInstalled = QEMUCoreSupport.hasAnyCore()
+    @State private var coreSetupBrand: PhoneBrand = .android
 
     private let columns = [GridItem(.adaptive(minimum: 162), spacing: 14)]
 
@@ -33,6 +34,9 @@ struct HomeLibraryView: View {
                     VStack(alignment: .leading, spacing: 20) {
                         header
                         jitBanner
+                        if !coreInstalled {
+                            coreBanner
+                        }
 
                         HStack(spacing: 8) {
                             Text("DEVICES")
@@ -44,7 +48,7 @@ struct HomeLibraryView: View {
                                 .foregroundColor(.white.opacity(0.25))
                             Spacer()
                             if !store.instances.isEmpty {
-                                Button(action: { showCreateSheet = true }) {
+                                Button(action: { activeSheet = .create }) {
                                     Label("New", systemImage: "plus")
                                         .font(.system(size: 11, weight: .bold, design: .rounded))
                                         .foregroundColor(BrandTheme.accent(.android))
@@ -66,7 +70,7 @@ struct HomeLibraryView: View {
                             }
                         }
 
-                        Text("Firmware downloads need a direct file link or a local import. ePhone does not ship vendor firmware.")
+                        Text("ePhone ships no vendor firmware and no emulator core. A direct file or a local import is needed for firmware, and Boot needs a signed core.")
                             .font(.system(size: 9, weight: .medium, design: .rounded))
                             .foregroundColor(.white.opacity(0.28))
                             .padding(.top, 8)
@@ -79,14 +83,20 @@ struct HomeLibraryView: View {
             .navigationBarHidden(true)
         }
         .navigationViewStyle(StackNavigationViewStyle())
-        .sheet(isPresented: $showCreateSheet, onDismiss: { store.reload() }) {
-            CreatePhoneSheetView(store: store)
+        .sheet(item: $activeSheet, onDismiss: { store.reload(); refreshRuntimeState() }) { sheet in
+            switch sheet {
+            case .create:
+                CreatePhoneSheetView(store: store)
+            case .jit:
+                JITStatusSheet(status: jitStatus, onChange: { jitStatus = $0 })
+            case .core:
+                CoreSetupSheet(brand: coreSetupBrand) {
+                    refreshRuntimeState()
+                }
+            }
         }
-        .fullScreenCover(item: $bootTarget, onDismiss: { store.reload() }) { instance in
+        .fullScreenCover(item: $bootTarget, onDismiss: { store.reload(); refreshRuntimeState() }) { instance in
             EmulatorScreenView(instance: instance)
-        }
-        .sheet(isPresented: $showJITInfo) {
-            JITStatusSheet(status: jitStatus)
         }
         .alert(item: $pendingDelete) { instance in
             Alert(title: Text("Delete \(instance.name)?"),
@@ -103,7 +113,10 @@ struct HomeLibraryView: View {
         }
         .onAppear {
             store.reload()
-            jitStatus = JITDetector.current()
+            refreshRuntimeState()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            refreshRuntimeState()
         }
     }
 
@@ -126,12 +139,12 @@ struct HomeLibraryView: View {
                     .foregroundStyle(LinearGradient(colors: [.white, Color(hex: "9CC4F0")],
                                                     startPoint: .topLeading,
                                                     endPoint: .bottomTrailing))
-                Text("Seven platforms. One tap.")
+                Text("Seven platforms. Create in one tap.")
                     .font(.system(size: 12, weight: .medium, design: .rounded))
                     .foregroundColor(.white.opacity(0.45))
             }
             Spacer()
-            Button(action: { showCreateSheet = true }) {
+            Button(action: { activeSheet = .create }) {
                 HStack(spacing: 6) {
                     Image(systemName: "plus")
                         .font(.system(size: 12, weight: .heavy))
@@ -152,8 +165,51 @@ struct HomeLibraryView: View {
         }
     }
 
+    private var coreBanner: some View {
+        Button(action: {
+            coreSetupBrand = store.instances.first?.brand ?? .android
+            activeSheet = .core
+        }) {
+            HStack(spacing: 10) {
+                ZStack {
+                    Circle()
+                        .fill(Color.orange.opacity(0.15))
+                        .frame(width: 30, height: 30)
+                    Image(systemName: "cpu")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundColor(.orange)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Emulator core missing")
+                        .font(.system(size: 12, weight: .bold, design: .rounded))
+                        .foregroundColor(.white.opacity(0.9))
+                        .lineLimit(1)
+                    Text("Boot cannot start. Tap to add or test a core.")
+                        .font(.system(size: 9, weight: .medium, design: .rounded))
+                        .foregroundColor(.white.opacity(0.4))
+                        .lineLimit(1)
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundColor(.white.opacity(0.25))
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .background(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(Color.orange.opacity(0.06))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .stroke(Color.orange.opacity(0.18), lineWidth: 0.7)
+                    )
+            )
+        }
+        .buttonStyle(PlainButtonStyle())
+    }
+
     private var jitBanner: some View {
-        Button(action: { showJITInfo = true }) {
+        Button(action: { activeSheet = .jit }) {
             HStack(spacing: 10) {
                 ZStack {
                     Circle()
@@ -169,8 +225,10 @@ struct HomeLibraryView: View {
                         .foregroundColor(.white.opacity(0.9))
                         .lineLimit(1)
                     Text(jitStatus.isActive
-                         ? "QEMU uses multi-threaded TCG translation."
-                         : "QEMU loads the portable interpreter core.")
+                         ? "Debugger attached. Fast translation."
+                         : (jitStatus.signing.isDevelopmentSigned
+                            ? "Tap to attach StikDebug and turn JIT on."
+                            : "No get-task-allow. Tap for signing help."))
                         .font(.system(size: 9, weight: .medium, design: .rounded))
                         .foregroundColor(.white.opacity(0.4))
                         .lineLimit(1)
@@ -220,7 +278,7 @@ struct HomeLibraryView: View {
                     .multilineTextAlignment(.center)
             }
 
-            Button(action: { showCreateSheet = true }) {
+            Button(action: { activeSheet = .create }) {
                 Label("Create your first ePhone", systemImage: "plus.circle.fill")
                     .font(.system(size: 12, weight: .bold, design: .rounded))
                     .foregroundColor(.black)
@@ -242,6 +300,14 @@ struct HomeLibraryView: View {
         )
     }
 
+    private func refreshRuntimeState() {
+        jitStatus = JITDetector.current()
+        coreInstalled = QEMUCoreSupport.hasAnyCore()
+        if let first = store.instances.first {
+            coreSetupBrand = first.brand
+        }
+    }
+
     private func clone(_ instance: VirtualPhoneInstance) {
         do {
             _ = try store.clone(instance)
@@ -254,6 +320,14 @@ struct HomeLibraryView: View {
 struct LibraryAlert: Identifiable {
     let id = UUID()
     let message: String
+}
+
+private enum LibrarySheet: String, Identifiable {
+    case create
+    case jit
+    case core
+
+    var id: String { rawValue }
 }
 
 // MARK: - Device card

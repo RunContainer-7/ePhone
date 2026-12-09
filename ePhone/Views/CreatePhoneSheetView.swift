@@ -21,8 +21,9 @@ struct CreatePhoneSheetView: View {
     @State private var ramMB = PhoneBrand.iphone.defaultRAMMB
     @State private var storageGB = PhoneBrand.iphone.defaultStorageGB
     @State private var customURL = ""
-    @State private var showDocumentPicker = false
+    @State private var activeSheet: CreateSheet?
     @State private var pendingImportURL: URL?
+    @State private var coreInstalled = false
     @State private var didPrepare = false
     @State private var scheduledDismiss = false
 
@@ -75,10 +76,17 @@ struct CreatePhoneSheetView: View {
         }
         .navigationViewStyle(StackNavigationViewStyle())
         .preferredColorScheme(.dark)
-        .sheet(isPresented: $showDocumentPicker) {
-            DocumentPicker { url in
-                showDocumentPicker = false
-                pendingImportURL = url
+        .sheet(item: $activeSheet) { sheet in
+            switch sheet {
+            case .picker:
+                DocumentPicker { url in
+                    activeSheet = nil
+                    pendingImportURL = url
+                }
+            case .core:
+                CoreSetupSheet(brand: selectedBrand) {
+                    coreInstalled = QEMUCoreSupport.report(for: selectedBrand).isAvailable
+                }
             }
         }
         .onAppear(perform: prepareInitialState)
@@ -369,7 +377,7 @@ struct CreatePhoneSheetView: View {
                         .font(.system(size: 9, weight: .medium, design: .rounded))
                         .foregroundColor(.red.opacity(0.9))
                         .fixedSize(horizontal: false, vertical: true)
-                    Button(action: { showDocumentPicker = true }) {
+                    Button(action: { activeSheet = .picker }) {
                         Label("Import a local file instead", systemImage: "square.and.arrow.down")
                             .font(.system(size: 9, weight: .bold, design: .rounded))
                             .foregroundColor(.white)
@@ -437,8 +445,31 @@ struct CreatePhoneSheetView: View {
                 }
             }
 
+            if !coreInstalled {
+                Button(action: { activeSheet = .core }) {
+                    HStack(spacing: 6) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .font(.system(size: 9, weight: .bold))
+                            .foregroundColor(.orange)
+                        Text("No emulator core — Boot will stop after setup.")
+                            .font(.system(size: 9, weight: .semibold, design: .rounded))
+                            .foregroundColor(.orange.opacity(0.9))
+                            .lineLimit(1)
+                        Spacer(minLength: 0)
+                        Text("Fix")
+                            .font(.system(size: 9, weight: .bold, design: .rounded))
+                            .foregroundColor(.orange)
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 7)
+                    .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(Color.orange.opacity(0.1)))
+                }
+                .buttonStyle(PlainButtonStyle())
+            }
+
             HStack(spacing: 9) {
-                Button(action: { showDocumentPicker = true }) {
+                Button(action: { activeSheet = .picker }) {
                     Image(systemName: "square.and.arrow.down")
                         .font(.system(size: 14, weight: .semibold))
                         .foregroundColor(.white.opacity(0.8))
@@ -560,6 +591,7 @@ struct CreatePhoneSheetView: View {
         ramMB = PhoneBrand.iphone.defaultRAMMB
         storageGB = PhoneBrand.iphone.defaultStorageGB
         deviceName = store.uniqueName(for: "iPhone 1")
+        coreInstalled = QEMUCoreSupport.report(for: selectedBrand).isAvailable
     }
 
     private func applyBrandDefaults(_ brand: PhoneBrand) {
@@ -570,6 +602,7 @@ struct CreatePhoneSheetView: View {
         deviceName = store.uniqueName(for: "\(brand.displayName) 1")
         customURL = ""
         pendingImportURL = nil
+        coreInstalled = QEMUCoreSupport.report(for: brand).isAvailable
     }
 
     private func startCreation() {
@@ -603,6 +636,13 @@ struct CreatePhoneSheetView: View {
 }
 
 // MARK: - Document picker
+
+private enum CreateSheet: String, Identifiable {
+    case picker
+    case core
+
+    var id: String { rawValue }
+}
 
 struct DocumentPicker: UIViewControllerRepresentable {
     let onPick: (URL) -> Void
