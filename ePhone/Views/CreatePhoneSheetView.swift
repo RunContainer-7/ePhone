@@ -451,7 +451,7 @@ struct CreatePhoneSheetView: View {
                         Image(systemName: "exclamationmark.triangle.fill")
                             .font(.system(size: 9, weight: .bold))
                             .foregroundColor(.orange)
-                        Text("No emulator core — Boot will stop after setup.")
+                        Text("Emulator core not ready — Boot will stop after setup.")
                             .font(.system(size: 9, weight: .semibold, design: .rounded))
                             .foregroundColor(.orange.opacity(0.9))
                             .lineLimit(1)

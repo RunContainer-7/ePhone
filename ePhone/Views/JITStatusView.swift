@@ -30,6 +30,12 @@ struct JITStatusSheet: View {
                     VStack(alignment: .leading, spacing: 18) {
                         header
                         statusRows
+                        if !status.signing.hasProvisioningProfile {
+                            Text("This ad-hoc build has no provisioning profile. Re-sign with AltStore or SideStore, install, then tap Check again.")
+                                .font(.system(size: 10, weight: .medium, design: .rounded))
+                                .foregroundColor(.orange.opacity(0.85))
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                         if status.isActive {
                             activeNote
                         } else {

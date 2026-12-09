@@ -38,7 +38,7 @@ struct EmulatorDisplayView: View {
         switch engine.state {
         case .idle:
             statusPanel(title: "Power off",
-                        message: "Tap Boot to start this \(engine.instance.brand.displayName).",
+                        message: "Tap Boot. A compatible QEMU core must be installed.",
                         symbol: "power")
         case .preparing, .booting:
             VStack(spacing: 14) {
@@ -48,7 +48,7 @@ struct EmulatorDisplayView: View {
                 Text(engine.state.label + "…")
                     .font(.system(size: 13, weight: .semibold, design: .rounded))
                     .foregroundColor(.white.opacity(0.9))
-                Text("JIT: \(engine.jitStatus.isActive ? "active" : "interpreter fallback")")
+                Text("JIT: \(engine.jitStatus.isActive ? "ON" : "OFF")")
                     .font(.system(size: 11, weight: .medium, design: .rounded))
                     .foregroundColor(.white.opacity(0.55))
             }
@@ -80,7 +80,7 @@ struct EmulatorDisplayView: View {
             statusPanel(title: "Stopping…", message: "The QEMU core is shutting down.", symbol: "power")
         case .stopped:
             statusPanel(title: "Powered off",
-                        message: "Tap Boot to start the device again.",
+                        message: "Tap Boot to start again. Boot needs a compatible core.",
                         symbol: "power")
         }
     }

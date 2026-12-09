@@ -40,7 +40,7 @@ struct EmulatorScreenView: View {
             case .bootLog:
                 BootLogSheet(engine: engine)
             case .jit:
-                JITStatusSheet(status: engine.jitStatus)
+                JITStatusSheet(status: engine.jitStatus, onChange: { _ in engine.refreshJITStatus() })
             case .core:
                 CoreSetupSheet(brand: brand) {
                     activeSheet = nil
@@ -227,6 +227,13 @@ struct EmulatorScreenView: View {
                     .foregroundColor(.orange.opacity(0.9))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
+            }
+            if let note = engine.manifest.notes.first {
+                Text(note)
+                    .font(.system(size: 9, weight: .regular, design: .rounded))
+                    .foregroundColor(.white.opacity(0.45))
+                    .lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             HStack(spacing: 8) {
                 failureButton("Core setup", tint: .orange) { activeSheet = .core }

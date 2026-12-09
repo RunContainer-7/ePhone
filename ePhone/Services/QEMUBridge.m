@@ -33,6 +33,7 @@ static pthread_mutex_t gLock = PTHREAD_MUTEX_INITIALIZER;
 static char gError[512] = "No QEMU core loaded.";
 static char gJITSummary[256] = "JIT status not probed.";
 static char gCorePath[PATH_MAX] = "";
+static char gLoadedBinaryName[64] = "";
 
 static void *gLibraryHandle = NULL;
 static EPhoneQemuMainFn gQemuMain = NULL;
@@ -177,8 +178,24 @@ int ephone_qemu_load_core(const char *binaryName, int jitEnabled) {
 
     pthread_mutex_lock(&gLock);
     if (gLibraryHandle != NULL && gQemuMain != NULL) {
-        pthread_mutex_unlock(&gLock);
-        return 1;
+        if (strcmp(gLoadedBinaryName, binaryName) == 0) {
+            pthread_mutex_unlock(&gLock);
+            return 1;
+        }
+        if (atomic_load(&gRunning)) {
+            pthread_mutex_unlock(&gLock);
+            ephoneSetError(@"Stop the running machine before loading a core for another brand.");
+            return 0;
+        }
+        dlclose(gLibraryHandle);
+        gLibraryHandle = NULL;
+        gQemuMain = NULL;
+        gFramebuffer = NULL;
+        gTouch = NULL;
+        gKey = NULL;
+        gHMP = NULL;
+        gLoadedBinaryName[0] = '\0';
+        gCorePath[0] = '\0';
     }
     pthread_mutex_unlock(&gLock);
 
@@ -217,6 +234,7 @@ int ephone_qemu_load_core(const char *binaryName, int jitEnabled) {
             gKey = (EPhoneKeyFn)dlsym(handle, "ephone_qemu_key");
             gHMP = (EPhoneHMPFn)dlsym(handle, "ephone_qemu_hmp");
             snprintf(gCorePath, sizeof(gCorePath), "%s", path.UTF8String ?: "");
+            snprintf(gLoadedBinaryName, sizeof(gLoadedBinaryName), "%s", binaryName);
             snprintf(gError, sizeof(gError), "%s", "QEMU core loaded.");
             pthread_mutex_unlock(&gLock);
 

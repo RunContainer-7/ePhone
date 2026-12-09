@@ -255,13 +255,13 @@ final class OneClickProvisioner: NSObject, ObservableObject {
             try data.write(to: directory.appendingPathComponent("instance.json"), options: .atomic)
 
             try? FileManager.default.removeItem(at: firmwareURL)
-            appendLog("ePhone is ready to boot.")
+            appendLog("Setup finished. Boot needs a compatible QEMU core and a bootable image.")
 
             publish {
                 self.phase = .completed
                 self.progress = 1.0
-                self.statusText = "\(instance.name) is ready"
-                self.detailText = "Tap Boot to start \(brand.displayName)."
+                self.statusText = "\(instance.name) setup complete"
+                self.detailText = "Boot needs a compatible QEMU core and a bootable image."
                 self.speedText = ""
                 self.createdInstance = instance
                 self.downloader = nil

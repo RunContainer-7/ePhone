@@ -17,7 +17,8 @@ struct HomeLibraryView: View {
     @State private var pendingDelete: VirtualPhoneInstance?
     @State private var cloneAlert: LibraryAlert?
     @State private var jitStatus = JITDetector.current()
-    @State private var coreInstalled = QEMUCoreSupport.hasAnyCore()
+    @State private var coreInstalled = false
+    @State private var coreFileFound = false
     @State private var coreSetupBrand: PhoneBrand = .android
 
     private let columns = [GridItem(.adaptive(minimum: 162), spacing: 14)]
@@ -180,11 +181,13 @@ struct HomeLibraryView: View {
                         .foregroundColor(.orange)
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Emulator core missing")
+                    Text(coreFileFound ? "Core file found — not loaded" : "Emulator core missing")
                         .font(.system(size: 12, weight: .bold, design: .rounded))
                         .foregroundColor(.white.opacity(0.9))
                         .lineLimit(1)
-                    Text("Boot cannot start. Tap to add or test a core.")
+                    Text(coreFileFound
+                         ? "Tap to test it. An unsigned file will not load."
+                         : "Boot cannot start. Tap to add or test a core.")
                         .font(.system(size: 9, weight: .medium, design: .rounded))
                         .foregroundColor(.white.opacity(0.4))
                         .lineLimit(1)
@@ -302,10 +305,12 @@ struct HomeLibraryView: View {
 
     private func refreshRuntimeState() {
         jitStatus = JITDetector.current()
-        coreInstalled = QEMUCoreSupport.hasAnyCore()
         if let first = store.instances.first {
             coreSetupBrand = first.brand
         }
+        let report = QEMUCoreSupport.report(for: coreSetupBrand)
+        coreInstalled = report.isAvailable
+        coreFileFound = report.isFileFound
     }
 
     private func clone(_ instance: VirtualPhoneInstance) {

@@ -24,9 +24,17 @@ struct QEMUCoreReport: Equatable {
     let foundPath: String?
     let loadedCorePath: String
     let bridgeReportsCore: Bool
+    let foundInBundle: Bool
+    let loadedMatchesBrand: Bool
 
+    var isFileFound: Bool {
+        foundPath != nil
+    }
+
+    /// A core can boot this brand when it is in the signed app bundle, or when
+    /// it has already loaded successfully. A file in Documents may be unsigned.
     var isAvailable: Bool {
-        foundPath != nil || bridgeReportsCore
+        loadedMatchesBrand || foundInBundle
     }
 
     var expectedFileNames: [String] {
@@ -34,15 +42,27 @@ struct QEMUCoreReport: Equatable {
     }
 
     var statusTitle: String {
-        isAvailable ? "Core found" : "Core not found"
+        if loadedMatchesBrand {
+            return "Core loaded"
+        }
+        if foundInBundle {
+            return "Core in app bundle"
+        }
+        if isFileFound {
+            return "Core file found — not loaded"
+        }
+        return "Core not found"
     }
 
     var statusDetail: String {
-        if isAvailable {
-            if let path = foundPath, !path.isEmpty {
-                return path
-            }
-            return loadedCorePath
+        if loadedMatchesBrand {
+            return foundPath ?? loadedCorePath
+        }
+        if foundInBundle {
+            return foundPath ?? "A core is inside the app bundle."
+        }
+        if isFileFound {
+            return "A core file exists, but it is not loaded. Tap Test the core. An unsigned file will not load."
         }
         return "This app bundle has no QEMU engine. Boot cannot start until a core is added."
     }
@@ -122,9 +142,18 @@ enum QEMUCoreSupport {
             }
         }
         if foundPath == nil, !loaded.isEmpty {
-            foundPath = loaded
-            foundName = (loaded as NSString).lastPathComponent
+            let loadedName = (loaded as NSString).lastPathComponent
+            if [expected, fallback].contains(loadedName) {
+                foundPath = loaded
+                foundName = loadedName
+            }
         }
+
+        let loadedName = (loaded as NSString).lastPathComponent
+        let loadedMatchesBrand = bridgeCore && [expected, fallback].contains(loadedName)
+        let bundlePath = Bundle.main.bundleURL.standardizedFileURL.path
+        let foundNameMatches = foundName.map { [expected, fallback].contains($0) } ?? false
+        let foundInBundle = foundNameMatches && (foundPath?.hasPrefix(bundlePath) ?? false)
 
         return QEMUCoreReport(brand: brand,
                               binaryName: brand.architecture.qemuBinaryName,
@@ -135,19 +164,20 @@ enum QEMUCoreSupport {
                               foundFileName: foundName,
                               foundPath: foundPath,
                               loadedCorePath: loaded,
-                              bridgeReportsCore: bridgeCore)
+                              bridgeReportsCore: bridgeCore,
+                              foundInBundle: foundInBundle,
+                              loadedMatchesBrand: loadedMatchesBrand)
     }
 
-    /// True when any core in the app can serve a brand.
-    static func hasAnyCore() -> Bool {
+    /// True when a core for the active JIT state can serve a brand.
+    static func hasAnyCore(jitEnabled: Bool? = nil) -> Bool {
         if ephone_qemu_core_available() == 1 {
             return true
         }
+        let jit = jitEnabled ?? JITDetector.current().isActive
         for brand in [PhoneBrand.android, .iphone] {
-            for jit in [true, false] {
-                if report(for: brand, jitEnabled: jit).isAvailable {
-                    return true
-                }
+            if report(for: brand, jitEnabled: jit).isAvailable {
+                return true
             }
         }
         return false
@@ -188,6 +218,12 @@ enum QEMUCoreSupport {
         let binaryName = brand.architecture.qemuBinaryName
         let loaded = binaryName.withCString { ephone_qemu_load_core($0, jit ? 1 : 0) }
         let message = String(cString: ephone_qemu_last_error())
-        return (loaded == 1, message)
+        guard loaded == 1 else {
+            return (false, message)
+        }
+        guard ephone_qemu_has_framebuffer() == 1 else {
+            return (false, "Core loaded, but it has no framebuffer hook. ePhone cannot show its screen. \(message)")
+        }
+        return (true, message)
     }
 }

@@ -92,8 +92,8 @@ struct CoreSetupSheet: View {
                 Text(report.statusTitle)
                     .font(.system(size: 20, weight: .heavy, design: .rounded))
                     .foregroundColor(.white)
-                Text(report.isAvailable
-                     ? (report.foundFileName ?? "Core loaded")
+                Text(report.isFileFound
+                     ? (report.foundFileName ?? "Core file found")
                      : "This IPA has no QEMU engine")
                     .font(.system(size: 11, weight: .semibold, design: .rounded))
                     .foregroundColor(report.isAvailable ? .green.opacity(0.85) : .orange.opacity(0.9))
@@ -174,8 +174,8 @@ struct CoreSetupSheet: View {
 
     private var actions: some View {
         VStack(spacing: 9) {
-            Button(action: { activeSheet = .picker }) {
-                Label("Add a core file…", systemImage: "square.and.arrow.down")
+            Button(action: testCore) {
+                Label("Test the core", systemImage: "bolt.horizontal.circle")
                     .font(.system(size: 12, weight: .bold, design: .rounded))
                     .foregroundColor(.black)
                     .frame(maxWidth: .infinity)
@@ -184,9 +184,9 @@ struct CoreSetupSheet: View {
             }
             .buttonStyle(PlainButtonStyle())
 
-            Button(action: testCore) {
-                Label("Test the core", systemImage: "bolt.horizontal.circle")
-                    .font(.system(size: 12, weight: .bold, design: .rounded))
+            Button(action: { activeSheet = .picker }) {
+                Label("Add a core file (TrollStore only)", systemImage: "square.and.arrow.down")
+                    .font(.system(size: 11, weight: .bold, design: .rounded))
                     .foregroundColor(.white)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
