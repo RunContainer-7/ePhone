@@ -140,6 +140,11 @@ jobs:
           unzip -l build/ePhone-adhoc.ipa | grep -q "Payload/ePhone.app/ePhone"
           unzip -l build/ePhone-adhoc.ipa | grep -q "Payload/ePhone.app/Info.plist"
           unzip -l build/ePhone-adhoc.ipa | grep -q "Payload/ePhone.app/_CodeSignature/CodeResources"
+          if [ -f CoreArtifact/libqemu-system-aarch64.dylib ]; then
+            unzip -l build/ePhone-adhoc.ipa | grep -q "Payload/ePhone.app/Frameworks/libqemu-system-aarch64.dylib"
+            unzip -l build/ePhone-adhoc.ipa | grep -q "Payload/ePhone.app/edk2-aarch64-code.fd"
+            echo "The IPA contains the QEMU core and UEFI firmware."
+          fi
 
       - name: Upload IPA
         uses: actions/upload-artifact@v4

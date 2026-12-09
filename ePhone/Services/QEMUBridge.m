@@ -351,18 +351,26 @@ int ephone_qemu_start_lines(const char *arguments) {
     }
     NSArray<NSString *> *lines = [joined componentsSeparatedByString:@"\n"];
     int argc = (int)lines.count;
+    /* QEMU parses argv[1..]. The app sends options only, so add a program
+       name when the first line starts with a dash. */
+    BOOL needsProgramName = (lines.count == 0 || [lines.firstObject hasPrefix:@"-"]);
+    int offset = needsProgramName ? 1 : 0;
+    int total = argc + offset;
 
-    gArguments = calloc((size_t)argc + 1, sizeof(char *));
+    gArguments = calloc((size_t)total + 1, sizeof(char *));
     if (gArguments == NULL) {
         ephoneSetError(@"Cannot start: out of memory for the argument list.");
         return -4;
     }
 
-    gArgCount = argc;
-    for (int index = 0; index < argc; index++) {
-        gArguments[index] = strdup(lines[(NSUInteger)index].UTF8String);
+    gArgCount = total;
+    if (needsProgramName) {
+        gArguments[0] = strdup("qemu-system-aarch64");
     }
-    gArguments[argc] = NULL;
+    for (int index = 0; index < argc; index++) {
+        gArguments[index + offset] = strdup(lines[(NSUInteger)index].UTF8String);
+    }
+    gArguments[total] = NULL;
 
     atomic_store(&gRunning, 1);
 
