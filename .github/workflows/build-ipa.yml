@@ -50,7 +50,14 @@ jobs:
           mkdir -p CoreArtifact
           RUN_ID="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build-core.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0].databaseId' 2>/dev/null || true)"
           if [ -n "$RUN_ID" ] && [ "$RUN_ID" != "null" ]; then
-            gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name qemu-ios-core --dir CoreArtifact
+            gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name qemu-ios-core --dir CoreArtifact || echo "No core artifact yet."
+          fi
+          if [ ! -f CoreArtifact/edk2-aarch64-code.fd ]; then
+            FW_DIR="$RUNNER_TEMP/ephone-firmware"
+            mkdir -p "$FW_DIR"
+            curl -fL --retry 3 -o "$FW_DIR/fw.deb" "https://deb.debian.org/debian/pool/main/e/edk2/qemu-efi-aarch64_2022.11-6+deb12u2_all.deb"
+            ( cd "$FW_DIR" && ar x fw.deb && tar -xf data.tar.xz ./usr/share/AAVMF/AAVMF_CODE.fd )
+            cp "$FW_DIR/usr/share/AAVMF/AAVMF_CODE.fd" CoreArtifact/edk2-aarch64-code.fd
           fi
           ls -lh CoreArtifact || true
 

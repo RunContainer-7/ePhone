@@ -96,9 +96,15 @@ mkdir -p "$OUT"
 cp "$LIB" "$OUT/libqemu-system-aarch64.dylib"
 
 # The Linux phone boots a Debian qcow2 through UEFI. Ship the firmware with
-# the core so the app can copy it into the guest folder.
+# the core so the app can copy it into the guest folder. The UTM source tree
+# does not carry the EDK2 blob, so fall back to Debian's AArch64 firmware.
 if [ -f "$QEMU/pc-bios/edk2-aarch64-code.fd" ]; then
     cp "$QEMU/pc-bios/edk2-aarch64-code.fd" "$OUT/edk2-aarch64-code.fd"
+else
+    FW_DEB="$WORK/qemu-efi-aarch64.deb"
+    curl -fL --retry 3 -o "$FW_DEB" \
+        "https://deb.debian.org/debian/pool/main/e/edk2/qemu-efi-aarch64_2022.11-6+deb12u2_all.deb"
+    python3 "$ROOT/Core/extract-uefi-firmware.py" "$FW_DEB" "$OUT/edk2-aarch64-code.fd"
 fi
 
 echo "==> result"

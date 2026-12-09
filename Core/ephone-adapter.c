@@ -23,6 +23,7 @@
 #include "system/runstate.h"
 #include "ui/console.h"
 #include "ui/input.h"
+#include "ui/surface.h"
 #include "qapi/qapi-types-ui.h"
 #include "qapi/qapi-types-run-state.h"
 #include "qapi/util.h"
