@@ -31,6 +31,9 @@
 #include <stdio.h>
 #include <string.h>
 
+/* The app resolves this symbol from the shared library. */
+int qemu_main(int argc, const char *argv[]);
+
 /* Must match EPhoneFrame in ePhone/Services/QEMUBridge.h. */
 typedef struct {
     uint8_t *bytes;
@@ -185,7 +188,7 @@ int qemu_main(int argc, const char *argv[])
     /* qemu_init() returns holding the BQL and with the console created. */
     ephone_display_init();
     qemu_main_loop();
-    qemu_cleanup();
+    qemu_cleanup(0);
     return 0;
 }
 
