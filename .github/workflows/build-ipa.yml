@@ -43,15 +43,20 @@ jobs:
             -scheme ePhone
 
       - name: Download the QEMU core
-        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -euo pipefail
           mkdir -p CoreArtifact
-          RUN_ID="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/build-core.yml/runs?status=success&per_page=1" --jq '.workflow_runs[0].databaseId' 2>/dev/null || true)"
-          if [ -n "$RUN_ID" ] && [ "$RUN_ID" != "null" ]; then
-            gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name qemu-ios-core --dir CoreArtifact || echo "No core artifact yet."
+          # build-core.yml lives on this feature branch, so list runs by branch
+          # name instead of asking for a workflow that exists only on main.
+          RUN_ID="$(gh run list --repo "$GITHUB_REPOSITORY" --branch "$GITHUB_REF_NAME" --limit 40 --json databaseId,workflowName,conclusion --jq '[.[] | select(.workflowName == "Build QEMU core" and .conclusion == "success")][0].databaseId' 2>/dev/null || true)"
+          if [ -z "$RUN_ID" ] || [ "$RUN_ID" = "null" ]; then
+            echo "No successful Build QEMU core run on $GITHUB_REF_NAME." >&2
+            exit 1
           fi
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name qemu-ios-core --dir CoreArtifact
+          test -f CoreArtifact/libqemu-system-aarch64.dylib
           if [ ! -f CoreArtifact/edk2-aarch64-code.fd ]; then
             FW_DIR="$RUNNER_TEMP/ephone-firmware"
             mkdir -p "$FW_DIR"
@@ -59,7 +64,7 @@ jobs:
             ( cd "$FW_DIR" && ar x fw.deb && tar -xf data.tar.xz ./usr/share/AAVMF/AAVMF_CODE.fd )
             cp "$FW_DIR/usr/share/AAVMF/AAVMF_CODE.fd" CoreArtifact/edk2-aarch64-code.fd
           fi
-          ls -lh CoreArtifact || true
+          ls -lh CoreArtifact
 
       - name: Archive the app
         id: archive
@@ -144,14 +149,13 @@ jobs:
 
       - name: Verify the IPA payload
         run: |
+          set -euo pipefail
           unzip -l build/ePhone-adhoc.ipa | grep -q "Payload/ePhone.app/ePhone"
           unzip -l build/ePhone-adhoc.ipa | grep -q "Payload/ePhone.app/Info.plist"
           unzip -l build/ePhone-adhoc.ipa | grep -q "Payload/ePhone.app/_CodeSignature/CodeResources"
-          if [ -f CoreArtifact/libqemu-system-aarch64.dylib ]; then
-            unzip -l build/ePhone-adhoc.ipa | grep -q "Payload/ePhone.app/Frameworks/libqemu-system-aarch64.dylib"
-            unzip -l build/ePhone-adhoc.ipa | grep -q "Payload/ePhone.app/edk2-aarch64-code.fd"
-            echo "The IPA contains the QEMU core and UEFI firmware."
-          fi
+          unzip -l build/ePhone-adhoc.ipa | grep -q "Payload/ePhone.app/Frameworks/libqemu-system-aarch64.dylib"
+          unzip -l build/ePhone-adhoc.ipa | grep -q "Payload/ePhone.app/edk2-aarch64-code.fd"
+          echo "The IPA contains the QEMU core and UEFI firmware."
 
       - name: Upload IPA
         uses: actions/upload-artifact@v4
