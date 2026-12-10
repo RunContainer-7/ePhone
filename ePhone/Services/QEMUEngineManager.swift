@@ -509,7 +509,7 @@ private enum EngineError: LocalizedError {
         case .missingDisk(let name):
             return "The disk image \(name) is missing. Re-create the ePhone or import a firmware file."
         case .coreMissing(let detail):
-            return "QEMU core not linked. \(detail)\n\nThis IPA has the app only. Add the core to the app's Frameworks folder and rebuild."
+            return "The QEMU core did not load. \(detail)\n\nOpen Emulator Core to see the exact loader error. If you re-signed this IPA, sign the whole app, including Frameworks."
         case .startFailed(let code, let detail):
             return "QEMU did not start (code \(code)). \(detail)"
         }

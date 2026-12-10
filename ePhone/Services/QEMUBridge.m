@@ -212,6 +212,9 @@ int ephone_qemu_load_core(const char *binaryName, int jitEnabled) {
     NSArray<NSString *> *names = ephoneCoreCandidates(baseName, jitEnabled != 0);
     NSArray<NSString *> *directories = ephoneSearchDirectories();
 
+    NSMutableArray<NSString *> *loadErrors = [NSMutableArray array];
+    BOOL foundCandidate = NO;
+
     for (NSString *name in names) {
         NSString *fileName = [NSString stringWithFormat:@"lib%@.dylib", name];
         NSMutableArray<NSString *> *paths = [NSMutableArray array];
@@ -221,8 +224,18 @@ int ephone_qemu_load_core(const char *binaryName, int jitEnabled) {
         [paths addObject:fileName];
 
         for (NSString *path in paths) {
+            BOOL exists = [[NSFileManager defaultManager] fileExistsAtPath:path];
+            if (exists) {
+                foundCandidate = YES;
+            }
+            dlerror();
             void *handle = dlopen(path.UTF8String, RTLD_NOW | RTLD_LOCAL);
             if (handle == NULL) {
+                const char *loadError = dlerror();
+                if (exists) {
+                    [loadErrors addObject:[NSString stringWithFormat:@"%@: %@", path,
+                        loadError ? [NSString stringWithUTF8String:loadError] : @"unknown load error"]];
+                }
                 continue;
             }
 
@@ -231,6 +244,9 @@ int ephone_qemu_load_core(const char *binaryName, int jitEnabled) {
                 mainSymbol = (EPhoneQemuMainFn)dlsym(handle, "ephone_qemu_main");
             }
             if (mainSymbol == NULL) {
+                if (exists) {
+                    [loadErrors addObject:[NSString stringWithFormat:@"%@: loaded, but it exports no qemu_main", path]];
+                }
                 dlclose(handle);
                 continue;
             }
@@ -253,9 +269,17 @@ int ephone_qemu_load_core(const char *binaryName, int jitEnabled) {
         }
     }
 
-    NSString *message = [NSString stringWithFormat:
-        @"No QEMU core found. Add lib%@.dylib to the app's Frameworks folder.",
-        jitEnabled ? [baseName stringByAppendingString:@"-jit"] : [baseName stringByAppendingString:@"-interp"]];
+    NSString *message = nil;
+    if (foundCandidate) {
+        NSString *detail = loadErrors.lastObject ?: @"The core did not export qemu_main.";
+        message = [NSString stringWithFormat:
+            @"The QEMU core file is present, but it did not load. %@ The dylib must be signed with the same certificate as the app, and the Frameworks folder must be inside the signed app.",
+            detail];
+    } else {
+        message = [NSString stringWithFormat:
+            @"No QEMU core found. Add lib%@.dylib to the app's Frameworks folder.",
+            jitEnabled ? [baseName stringByAppendingString:@"-jit"] : [baseName stringByAppendingString:@"-interp"]];
+    }
     ephoneSetError(message);
     return 0;
 }

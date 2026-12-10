@@ -2,8 +2,8 @@
 //  CoreSetupView.swift
 //  ePhone
 //
-//  Shows why this build has no QEMU engine, where the app looks for one, and
-//  lets the user import and test a core file.
+//  Shows whether this build has a usable QEMU engine, where the app looks for
+//  one, and lets the user import and test a core file.
 //
 
 import SwiftUI
@@ -122,19 +122,45 @@ struct CoreSetupSheet: View {
 
     private var explanation: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("WHY BOOT STOPS")
+            Text("CORE STATUS")
                 .font(.system(size: 9, weight: .bold, design: .rounded))
                 .tracking(1.4)
                 .foregroundColor(.white.opacity(0.35))
-            Text("ePhone needs a QEMU core to start a virtual phone. This build of the app does not contain one, so Boot stops with a core error.")
+            Text(coreExplanation)
                 .font(.system(size: 12, weight: .regular, design: .rounded))
                 .foregroundColor(.white.opacity(0.68))
                 .fixedSize(horizontal: false, vertical: true)
-            Text("iOS does not let an app download new executable code and load it. A normal install needs the core inside the signed app. The import below only works on a device that allows unsigned code, for example TrollStore.")
+            Text(coreExplanationDetail)
                 .font(.system(size: 11, weight: .regular, design: .rounded))
                 .foregroundColor(.white.opacity(0.45))
                 .fixedSize(horizontal: false, vertical: true)
         }
+    }
+
+    private var coreExplanation: String {
+        if report.isAvailable {
+            return "The QEMU core is loaded. Boot can start this phone."
+        }
+        if report.bridgeReportsCore {
+            return "A QEMU core is loaded for another brand or JIT mode. Tap Test the core to reload it for this phone."
+        }
+        if report.foundInBundle {
+            return "The QEMU core is in this app bundle, but it is not loaded yet. Tap Test the core. If iOS refuses it, the loader error appears here."
+        }
+        if report.isFileFound {
+            return "A QEMU core file is on this device, but it is not loaded. Tap Test the core to see the loader error."
+        }
+        return "This app bundle has no QEMU core. Boot stops until a compatible core is added."
+    }
+
+    private var coreExplanationDetail: String {
+        if report.isAvailable {
+            return "The core is signed and loaded. Close this screen and tap Boot."
+        }
+        if report.foundInBundle {
+            return "A normal install can load only code signed with the app certificate. If you re-signed the IPA, keep the Frameworks folder and let the signing tool sign the dylib too."
+        }
+        return "iOS does not let an app download new executable code and load it. A normal install needs the core inside the signed app. The import below only works on a device that allows unsigned code, for example TrollStore."
     }
 
     private var expectedFiles: some View {
