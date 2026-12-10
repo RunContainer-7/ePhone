@@ -32,7 +32,7 @@ static const unsigned int kCSOpsStatus = 0;
 static const uint32_t kCSDebugged = 0x10000000u;
 
 static pthread_mutex_t gLock = PTHREAD_MUTEX_INITIALIZER;
-static char gError[512] = "No QEMU core loaded.";
+static char gError[2048] = "No QEMU core loaded.";
 static char gJITSummary[256] = "JIT status not probed.";
 static char gCorePath[PATH_MAX] = "";
 static char gLoadedBinaryName[64] = "";

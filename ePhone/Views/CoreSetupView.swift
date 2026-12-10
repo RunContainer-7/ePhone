@@ -157,6 +157,9 @@ struct CoreSetupSheet: View {
         if report.isAvailable {
             return "The core is signed and loaded. Close this screen and tap Boot."
         }
+        if report.bridgeReportsCore {
+            return "The loaded core does not match this phone. Stop any running phone, then tap Test the core to load the right one."
+        }
         if report.foundInBundle {
             return "A normal install can load only code signed with the app certificate. If you re-signed the IPA, keep the Frameworks folder and let the signing tool sign the dylib too."
         }
