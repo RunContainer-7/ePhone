@@ -127,6 +127,7 @@
 
     <h2 id="slow">It is very slow</h2>
     <p>The shipped core is a TCG interpreter. It is slower than a JIT, by design, because it needs no executable memory and no debugger. A first Debian boot can take several minutes. The HUD's FPS is the guest's frame rate, not the app's UI frame rate.</p>
+    <p>If the device boot has not been tested yet, start with the <a href="linux.html#boot">Linux boot stages</a> and keep the app log open. The engine can report a start even when the guest has not produced a frame.</p>
     <p>Things that help a little: close other apps, keep the phone on power, use 512 MB of guest RAM instead of more, and avoid interacting during the first boot. A JIT core would be faster, but this IPA does not contain one.</p>
 
     <h2 id="snapshot">Snapshots do not work</h2>

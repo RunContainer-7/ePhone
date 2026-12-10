@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Linux phone · ePhone Docs</title>
-  <meta name="description" content="Boot Debian 12 ARM64 as a Linux phone in ePhone: requirements, defaults, first boot, serial log and current limits.">
+  <meta name="description" content="The Debian 12 ARM64 boot path in ePhone: setup, expected first boot, serial log and current limits.">
   <link rel="icon" type="image/png" href="assets/icon.png">
   <link rel="apple-touch-icon" href="assets/icon.png">
   <link rel="stylesheet" href="assets/style.css">
@@ -60,7 +60,12 @@
   <main class="content" id="content">
     <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Docs</a><span class="sep">/</span><span>Linux phone</span></nav>
     <h1>Linux phone</h1>
-    <p class="lead">The first guest that really boots: Debian 12 genericcloud ARM64 on a QEMU <code>virt</code> machine. It is a server image, and that shapes what you see.</p>
+    <p class="lead">The first guest with a complete boot path: Debian 12 genericcloud ARM64 on a QEMU <code>virt</code> machine. It is a server image, and that shapes what you see.</p>
+
+    <div class="callout warn">
+      <strong>Device test pending.</strong>
+      <p>The IPA contains the core and firmware, and the boot arguments are built. No physical-device boot is recorded for 1.1.1 yet. The steps below are the path to test, not a claim that a device has already reached the login prompt.</p>
+    </div>
 
     <h2 id="what">What the app sets up</h2>
     <div class="table-wrap">
@@ -91,7 +96,7 @@
       </li>
       <li>
         <h3>Create and wait</h3>
-        <p>The installer downloads the image, verifies it, copies the UEFI firmware from the app bundle, creates both disks, and writes the phone manifest. Keep the app open until it finishes.</p>
+        <p>The installer downloads the image, checks the response, copies the UEFI firmware from the app bundle, creates both disks, and writes the phone manifest. Keep the app open until it finishes.</p>
       </li>
       <li>
         <h3>Boot</h3>
@@ -101,7 +106,7 @@
 
     <h2 id="boot">What happens during boot</h2>
     <div class="status-line"><span class="ok">1</span><span>UEFI firmware</span><span>→</span><span>2</span><span>GRUB</span><span>→</span><span>3</span><span>Debian kernel</span><span>→</span><span>4</span><span>console login</span></div>
-    <p>UEFI runs first and looks for the bootloader on the system disk. GRUB loads the Debian kernel and initramfs from the same disk. The kernel mounts the data disk and starts the init system. Debian's cloud image then waits at a text console login.</p>
+    <p>The build sets up this chain: UEFI runs first and looks for the bootloader on the system disk. GRUB loads the Debian kernel and initramfs from the same disk. The kernel mounts the data disk and starts the init system. Debian's cloud image then waits at a text console login.</p>
     <p>All of this runs under QEMU's TCG interpreter on the iPhone's CPU. It is correct, but slow. A first boot can take several minutes. The app streams engine messages to its own console; the guest's serial output goes to <code>serial.log</code> in the phone folder.</p>
 
     <div class="callout warn">

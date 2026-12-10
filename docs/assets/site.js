@@ -42,26 +42,67 @@
 
   const menuButton = document.querySelector("[data-menu-toggle]");
   const overlay = document.querySelector(".nav-overlay");
+  const sidebar = document.querySelector(".sidebar");
+  const mobileNav = window.matchMedia("(max-width: 960px)");
 
-  function closeMenu() {
+  // Keep the off-canvas sidebar out of the tab order while it is closed.
+  function syncSidebarState() {
+    if (!sidebar) {
+      return;
+    }
+    const hidden = mobileNav.matches && !body.classList.contains("nav-open");
+    sidebar.toggleAttribute("inert", hidden);
+    if (hidden) {
+      sidebar.setAttribute("aria-hidden", "true");
+    } else {
+      sidebar.removeAttribute("aria-hidden");
+    }
+  }
+
+  function closeMenu(restoreFocus) {
     body.classList.remove("nav-open");
     if (menuButton) {
       menuButton.setAttribute("aria-expanded", "false");
+    }
+    syncSidebarState();
+    if (restoreFocus && menuButton) {
+      menuButton.focus();
+    }
+  }
+
+  function openMenu() {
+    body.classList.add("nav-open");
+    if (menuButton) {
+      menuButton.setAttribute("aria-expanded", "true");
+    }
+    syncSidebarState();
+    const firstLink = sidebar && sidebar.querySelector("a");
+    if (firstLink) {
+      firstLink.focus();
     }
   }
 
   if (menuButton) {
     menuButton.addEventListener("click", () => {
-      const isOpen = body.classList.toggle("nav-open");
-      menuButton.setAttribute("aria-expanded", String(isOpen));
+      if (body.classList.contains("nav-open")) {
+        closeMenu(true);
+      } else {
+        openMenu();
+      }
     });
   }
   if (overlay) {
-    overlay.addEventListener("click", closeMenu);
+    overlay.addEventListener("click", () => closeMenu(true));
   }
   document.querySelectorAll(".sidebar a").forEach((link) => {
-    link.addEventListener("click", closeMenu);
+    link.addEventListener("click", () => closeMenu(false));
   });
+  if (mobileNav.addEventListener) {
+    mobileNav.addEventListener("change", syncSidebarState);
+  } else {
+    mobileNav.addListener(syncSidebarState);
+  }
+  syncSidebarState();
 
   /* ------------------------------------------------------------- active sidebar link */
 
@@ -176,8 +217,10 @@
 
   const modal = document.createElement("div");
   modal.className = "search-modal";
+  modal.id = "docs-search";
   modal.setAttribute("role", "dialog");
   modal.setAttribute("aria-modal", "true");
+  modal.setAttribute("aria-hidden", "true");
   modal.setAttribute("aria-label", "Search the docs");
   modal.innerHTML = `
     <div class="search-box">
@@ -185,8 +228,9 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
         <input class="search-input" type="search" autocomplete="off" spellcheck="false" placeholder="Search the docs…" aria-label="Search the docs">
         <span class="search-esc">ESC</span>
+        <button class="search-close" type="button" aria-label="Close search" data-search-close>×</button>
       </div>
-      <div class="search-results" role="listbox"></div>
+      <div class="search-results" role="listbox" aria-live="polite"></div>
       <div class="search-foot"><span>↵ open</span><span>↑ ↓ move</span><span>esc close</span></div>
     </div>`;
   document.body.appendChild(modal);
@@ -197,6 +241,7 @@
   let indexPromise = null;
   let selected = 0;
   let currentResults = [];
+  let lastSearchFocus = null;
 
   function escapeHTML(value) {
     const div = document.createElement("div");
@@ -290,7 +335,9 @@
   }
 
   function openSearch() {
+    lastSearchFocus = document.activeElement;
     modal.classList.add("open");
+    modal.setAttribute("aria-hidden", "false");
     body.style.overflow = "hidden";
     searchInput.value = "";
     renderResults("");
@@ -300,12 +347,20 @@
 
   function closeSearch() {
     modal.classList.remove("open");
+    modal.setAttribute("aria-hidden", "true");
     body.style.overflow = "";
+    if (lastSearchFocus && typeof lastSearchFocus.focus === "function") {
+      lastSearchFocus.focus();
+    }
   }
 
   document.querySelectorAll("[data-search-open]").forEach((button) => {
+    button.setAttribute("aria-haspopup", "dialog");
+    button.setAttribute("aria-controls", "docs-search");
     button.addEventListener("click", openSearch);
   });
+
+  modal.querySelector("[data-search-close]").addEventListener("click", closeSearch);
 
   modal.addEventListener("click", (event) => {
     if (event.target === modal) {
@@ -329,10 +384,31 @@
       openSearch();
       return;
     }
+    if (event.key === "Escape" && body.classList.contains("nav-open")) {
+      event.preventDefault();
+      closeMenu(true);
+      return;
+    }
     if (!modal.classList.contains("open")) {
       return;
     }
-    if (event.key === "Escape") {
+    if (event.key === "Tab") {
+      const focusables = Array.from(modal.querySelectorAll("input, button, a[href]")).filter(
+        (element) => element.offsetParent !== null
+      );
+      if (focusables.length === 0) {
+        return;
+      }
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    } else if (event.key === "Escape") {
       event.preventDefault();
       closeSearch();
     } else if (event.key === "ArrowDown") {

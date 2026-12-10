@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Supported brands · ePhone Docs</title>
-  <meta name="description" content="All eight ePhone brands, the guest architecture each needs, and which ones can boot with the shipped core today.">
+  <meta name="description" content="All eight ePhone brands, the guest architecture each needs, and which ones have a complete boot path with the shipped core.">
   <link rel="icon" type="image/png" href="assets/icon.png">
   <link rel="apple-touch-icon" href="assets/icon.png">
   <link rel="stylesheet" href="assets/style.css">
   <meta name="theme-color" content="#06080b">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Supported brands · ePhone Docs">
-  <meta property="og:description" content="Linux boots. The other seven brands need a core, boot files or a bootable image.">
+  <meta property="og:description" content="Linux has a complete boot path. The other seven brands need a core, boot files or a bootable image.">
   <meta property="og:image" content="https://runcontainer-7.github.io/ePhone/assets/icon.png">
   <meta property="og:url" content="https://runcontainer-7.github.io/ePhone/brands.html">
   <link rel="canonical" href="https://runcontainer-7.github.io/ePhone/brands.html">
@@ -67,7 +67,7 @@
       <table>
         <thead><tr><th>Brand</th><th>Guest</th><th>Arch</th><th>Firmware</th><th>Status</th></tr></thead>
         <tbody>
-          <tr><td><strong>Linux</strong></td><td>Debian 12</td><td>ARM64</td><td><code>.qcow2</code></td><td><span class="pill ok">Boots</span></td></tr>
+          <tr><td><strong>Linux</strong></td><td>Debian 12</td><td>ARM64</td><td><code>.qcow2</code></td><td><span class="pill warn">Ready to test</span></td></tr>
           <tr><td><strong>iPhone</strong></td><td>iPhone OS 3.1.3 (2G)</td><td>ARM (qemu-ios)</td><td><code>.ipsw</code></td><td><span class="pill warn">Needs ARM core</span></td></tr>
           <tr><td><strong>Android</strong></td><td>Pixel / LineageOS 21</td><td>ARM64</td><td><code>.img</code></td><td><span class="pill info">Needs boot files</span></td></tr>
           <tr><td><strong>Xiaomi</strong></td><td>HyperOS 3</td><td>ARM64</td><td><code>.img</code></td><td><span class="pill info">Needs boot files</span></td></tr>
@@ -81,8 +81,8 @@
     <p class="small">“Needs image” means the catalogue points at a source page, not a direct file. You must bring a bootable image. “Needs boot files” means a GSI is not enough; the installer also needs a matching kernel and ramdisk.</p>
 
     <h2 id="linux">Linux · Debian 12</h2>
-    <p><span class="pill ok">Verified boot path</span></p>
-    <p>Debian 12 genericcloud ARM64 is the only guest verified with the shipped core. It downloads 326 MB, boots through UEFI on the <code>virt</code> machine, and writes its output to <code>serial.log</code>. It is a server image, so there is no desktop, and there is no on-screen keyboard for the login prompt.</p>
+    <p><span class="pill warn">Boot path built · device test pending</span></p>
+    <p>Debian 12 genericcloud ARM64 is the only guest with a complete boot path in the shipped core. It downloads 326 MB, is set up to boot through UEFI on the <code>virt</code> machine, and writes its output to <code>serial.log</code>. The IPA and core build are checked; a physical-device boot is not in the test record yet. It is a server image, so there is no desktop, and there is no on-screen keyboard for the login prompt.</p>
     <p><a href="linux.html">Linux phone guide →</a></p>
 
     <h2 id="iphone">iPhone · iPhone OS 3.1.3</h2>

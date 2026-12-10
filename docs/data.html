@@ -135,10 +135,10 @@
 
     <h2 id="space">Disk space</h2>
     <p>Debian is about 326 MB compressed and grows after install. A Linux phone starts with a 1 GB data disk; Android uses 32 GB of virtual data by default, though a qcow2 disk only uses what the guest writes. Keep at least 2 GB free before creating a Linux phone, and more for Android.</p>
-    <p>The app shows the device's free space when you create a phone. If the download or disk creation fails, free space is the first thing to check.</p>
+    <p>Check free space in <strong>iOS Settings → General → iPhone Storage</strong> before you create a phone. If the download or disk creation fails, free space is the first thing to check.</p>
 
     <h2 id="privacy">What leaves the device</h2>
-    <p>The app downloads firmware from the URLs in its catalogue. It does not upload your disks or logs anywhere. The docs site is static and does not track you. Your guest may have its own network access, depending on its image and QEMU devices; treat guest data as data on a virtual machine, not as data protected by iOS.</p>
+    <p>The app downloads firmware from the URLs in its catalogue and does not upload your disks or logs. This QEMU configuration adds no network device, so the guest has no network access. The docs site is static and does not track you. Treat guest data as data on a virtual machine, not as data protected by iOS.</p>
 
     <div class="pager">
       <a href="brands.html"><span class="pager-label">Previous</span><span class="pager-title">← Supported brands</span></a>

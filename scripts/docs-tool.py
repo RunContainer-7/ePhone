@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import re
 import sys
 from html.parser import HTMLParser
 from pathlib import Path
@@ -45,7 +44,7 @@ class PageParser(HTMLParser):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.in_main = False
-        self.main_depth = 0
+        self.current_file = ""
         self.skip_depth = 0
         self.page_title = ""
         self.h1 = ""
@@ -57,8 +56,6 @@ class PageParser(HTMLParser):
         self.section_id = ""
         self.buffer: list[str] = []
         self.entries: list[dict[str, str]] = []
-        self.headings: list[tuple[str, str]] = []
-        self.first_section = True
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         attributes = dict(attrs)
@@ -101,7 +98,6 @@ class PageParser(HTMLParser):
         if tag == "h2" and self.capture_section:
             self.capture_section = False
             self.section = " ".join("".join(self.section_parts).split())
-            self.headings.append((tag, self.section_id))
         if tag in BLOCK_TAGS and self.buffer:
             self.buffer.append(" ")
 
@@ -151,14 +147,23 @@ class LinkParser(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.refs: list[tuple[str, str]] = []
         self.ids: set[str] = set()
-        self.has_base = False
+        self.duplicate_ids: set[str] = set()
+        self.meta: dict[str, str] = {}
+        self.canonical = ""
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         attributes = dict(attrs)
-        if attributes.get("id"):
-            self.ids.add(attributes["id"])
-        if tag == "base":
-            self.has_base = True
+        element_id = attributes.get("id")
+        if element_id:
+            if element_id in self.ids:
+                self.duplicate_ids.add(element_id)
+            self.ids.add(element_id)
+        if tag == "meta":
+            key = attributes.get("name") or attributes.get("property")
+            if key and attributes.get("content") is not None:
+                self.meta[key] = attributes["content"]
+        if tag == "link" and attributes.get("rel") == "canonical":
+            self.canonical = attributes.get("href") or ""
         for name in ("href", "src"):
             value = attributes.get(name)
             if value:
@@ -167,7 +172,7 @@ class LinkParser(HTMLParser):
 
 def parse_page(path: Path) -> PageParser:
     parser = PageParser()
-    parser.current_file = path.name  # type: ignore[attr-defined]
+    parser.current_file = path.name
     parser.feed(path.read_text(encoding="utf-8"))
     parser.close()
     parser.flush()
@@ -206,6 +211,13 @@ def check_links() -> int:
     for path, parser in parsed.items():
         if path.name == "404.html":
             continue
+        if parser.duplicate_ids:
+            problems.append(f"{path.name}: duplicate ids {sorted(parser.duplicate_ids)}")
+        for key in ("description", "og:image", "og:url"):
+            if not parser.meta.get(key):
+                problems.append(f"{path.name}: missing meta {key}")
+        if not parser.canonical:
+            problems.append(f"{path.name}: missing canonical link")
         for attr, value in parser.refs:
             if value.startswith(("http://", "https://", "mailto:", "data:", "tel:")):
                 continue
@@ -237,6 +249,25 @@ def check_links() -> int:
         digest = hashlib.sha256(IPA.read_bytes()).hexdigest()
         if digest != IPA_SHA256:
             problems.append(f"IPA SHA-256 is {digest}, expected {IPA_SHA256}")
+
+    sha_file = DOCS / "download" / "SHA256.txt"
+    if not sha_file.exists():
+        problems.append("missing download/SHA256.txt")
+    else:
+        sha_text = sha_file.read_text(encoding="utf-8")
+        if IPA_SHA256 not in sha_text or IPA.name not in sha_text:
+            problems.append("download/SHA256.txt does not match the IPA")
+
+    sitemap = (DOCS / "sitemap.xml").read_text(encoding="utf-8")
+    for name in PAGES:
+        expected = "https://runcontainer-7.github.io/ePhone/"
+        if name != "index.html":
+            expected += name
+        if expected not in sitemap:
+            problems.append(f"sitemap.xml is missing {name}")
+
+    if not (DOCS / "assets" / "search-index.json").exists():
+        problems.append("missing assets/search-index.json")
 
     if problems:
         print("docs check failed:")

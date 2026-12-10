@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ePhone Docs — a real phone, a real QEMU engine</title>
-  <meta name="description" content="ePhone creates virtual phones and boots them with a real QEMU core. Install the IPA, boot Debian 12 ARM64, and read how the engine works.">
+  <meta name="description" content="ePhone creates virtual phones and ships a real QEMU core. Install the IPA, try Debian 12 ARM64, and read how the engine works.">
   <link rel="icon" type="image/png" href="assets/icon.png">
   <link rel="apple-touch-icon" href="assets/icon.png">
   <link rel="stylesheet" href="assets/style.css">
@@ -71,7 +71,7 @@
       <div class="hero-copy">
         <p class="eyebrow"><span class="dot"></span> Docs · v1.1.1</p>
         <h1>A real phone.<br><span class="grad">A real engine.</span></h1>
-        <p class="lead">ePhone creates virtual smartphones and boots them with a real QEMU core. The first working guest is a Linux phone: Debian 12 on ARM64.</p>
+        <p class="lead">ePhone creates virtual smartphones and ships a real QEMU core. The first complete guest path is a Linux phone: Debian 12 on ARM64.</p>
         <div class="hero-actions">
           <a class="btn primary" href="download.html">Download the IPA <span class="btn-note">8.7 MB</span></a>
           <a class="btn ghost" href="linux.html">Boot Linux</a>
@@ -126,7 +126,7 @@
     </div>
 
     <h2 id="status">Status, without hype</h2>
-    <p>This is a working engine, not a finished phone store. Here is what runs today.</p>
+    <p>This is a working engine, not a finished phone store. Here is what is built today.</p>
     <div class="table-wrap">
       <table>
         <thead><tr><th>Brand</th><th>Image</th><th>Status</th><th>What it means</th></tr></thead>
@@ -134,8 +134,8 @@
           <tr>
             <td><strong>Linux</strong></td>
             <td>Debian 12 ARM64</td>
-            <td><span class="pill ok">Boots</span></td>
-            <td>Real QEMU core. Debian is a server image, so it stops at a console login.</td>
+            <td><span class="pill warn">Ready to test</span></td>
+            <td>Core and firmware are in the IPA. Debian is a server image; a physical-device boot is still the test to run.</td>
           </tr>
           <tr>
             <td><strong>iPhone 2G</strong></td>
@@ -158,7 +158,7 @@
         </tbody>
       </table>
     </div>
-    <p class="small">No fake boots. If the core or the firmware is missing, the app shows an error and stops. It never draws a pretend phone.</p>
+    <p class="small">No fake boots. If the core or the firmware is missing, the app shows an error and stops. It never draws a pretend phone. The Linux path is built; a physical-device boot is not yet in the test record.</p>
 
     <h2 id="inside">What is inside the IPA</h2>
     <p>The build is not a shell. The QEMU library, the UEFI firmware and the app are all in the signed bundle.</p>
@@ -176,7 +176,7 @@
 
     <div class="callout warn">
       <strong>Known limit: the Linux screen is a preview.</strong>
-      <p>Debian is the official cloud server image. It prints its boot to the serial console, and the app has no on-screen keyboard yet. You may see the firmware and then a login you cannot type into. The engine boot is real; the Linux user experience is the next piece of work. <a href="linux.html#limits">Read the Linux limits</a>.</p>
+      <p>Debian is the official cloud server image. It prints its boot to the serial console, and the app has no on-screen keyboard yet. You may see the firmware and then a login you cannot type into. The engine is real. The first physical-device boot is still the next test; a Linux user interface is the next piece of work. <a href="linux.html#limits">Read the Linux limits</a>.</p>
     </div>
 
     <h2 id="next">Where to go next</h2>

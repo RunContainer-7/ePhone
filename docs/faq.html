@@ -63,7 +63,7 @@
     <p class="lead">Short answers. The long ones link to the page that has the detail.</p>
 
     <h2 id="real">Does ePhone really run a phone?</h2>
-    <p>The Linux entry really boots a Debian 12 ARM64 kernel under QEMU. The app does not simulate a boot animation and it does not stream a remote phone. The other brands have bezels and install paths, but they need a different core or a bootable image. Read the <a href="brands.html">brand matrix</a> before you install one.</p>
+    <p>The Linux entry has a complete Debian 12 ARM64 boot path under QEMU. The app does not simulate a boot animation and it does not stream a remote phone. The core and firmware are in the IPA. A physical-device boot is not yet in the test record, so treat 1.1.1 as a test build. The other brands have bezels and install paths, but they need a different core or a bootable image. Read the <a href="brands.html">brand matrix</a> before you install one.</p>
 
     <h2 id="jit">Do I need JIT or StikDebug?</h2>
     <p>No, not for the shipped core. It is a TCG interpreter build and needs no executable memory. JIT is only useful for a JIT-enabled QEMU core, which this IPA does not contain. You still need to sign the app, because iOS will not install an ad-hoc IPA.</p>
@@ -81,7 +81,7 @@
     <p>Debian genericcloud is a server image, and the app has no on-screen keyboard. Taps work as a pointer, but there is no way to type the password. This is a known gap, not a broken download. The <a href="linux.html#limits">Linux limits</a> explain it.</p>
 
     <h2 id="speed">Why is it slow?</h2>
-    <p>The core interprets guest instructions instead of compiling them to native code. That is what makes it work without a JIT entitlement. It is correct but slow. A first Debian boot takes minutes, and the guest will not feel like a modern phone.</p>
+    <p>The core interprets guest instructions instead of compiling them to native code. That is what makes it work without a JIT entitlement. It is correct but slow. A first Debian boot can take minutes, and the guest will not feel like a modern phone.</p>
 
     <h2 id="ios">Which iOS versions work?</h2>
     <p>The app targets iOS and iPadOS 15.0 or later, and the core is built with a 15.0 minimum. Current iOS versions should run it, but this build was not tested on every release or every device. The only proof is a device test.</p>

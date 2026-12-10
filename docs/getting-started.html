@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Getting started · ePhone Docs</title>
-  <meta name="description" content="Install ePhone, create a Debian 12 ARM64 Linux phone, and boot it with the real QEMU core.">
+  <meta name="description" content="Install ePhone, create a Debian 12 ARM64 Linux phone, and start it with the real QEMU core.">
   <link rel="icon" type="image/png" href="assets/icon.png">
   <link rel="apple-touch-icon" href="assets/icon.png">
   <link rel="stylesheet" href="assets/style.css">
@@ -64,13 +64,13 @@
 
     <div class="callout note">
       <strong>Start with Linux.</strong>
-      <p>Linux is the one guest that boots with the core in this IPA. The iPhone, Android and Windows Phone entries need extra pieces. See <a href="brands.html">supported brands</a>.</p>
+      <p>Linux is the one guest with a complete boot path in this IPA. The iPhone, Android and Windows Phone entries need extra pieces. See <a href="brands.html">supported brands</a>.</p>
     </div>
 
     <h2 id="before">Before you start</h2>
     <ul>
       <li>An iPhone or iPad with <strong>iOS or iPadOS 15.0 or later</strong>.</li>
-      <li>A Mac or PC with <strong>AltStore</strong>, <strong>SideStore</strong> or <strong>Sideloadly</strong>.</li>
+      <li>A sideload tool and its setup: <strong>AltStore</strong> or <strong>Sideloadly</strong> on a computer, or <strong>SideStore</strong> on the iPhone.</li>
       <li>An Apple ID certificate. A free certificate is enough, but it expires after 7 days.</li>
       <li><strong>2 GB of free space</strong> on the iPhone; 4 GB is safer. Debian is 326 MB, and its disks grow.</li>
       <li>A Wi-Fi connection for the Debian download.</li>
@@ -96,16 +96,16 @@
       </li>
       <li>
         <h3>Wait for the download</h3>
-        <p>The app downloads the 326 MB Debian image, copies the UEFI firmware from the bundle, creates the data disk and writes the manifest. Five steps are shown. Do not close the app.</p>
+        <p>The app downloads the 326 MB Debian image, checks the response, copies the UEFI firmware from the bundle, creates the data disk and writes the manifest. Five steps are shown. Do not close the app.</p>
       </li>
       <li>
         <h3>Boot</h3>
-        <p>Open the new phone and tap <strong>Boot</strong>. The core starts on a background thread. The first Debian boot is slow under the interpreter. Read the <a href="linux.html">Linux page</a> before you judge a black screen.</p>
+        <p>Open the new phone and tap <strong>Boot</strong>. The core starts on a background thread. The first Debian boot can be slow under the interpreter. Read the <a href="linux.html">Linux page</a> before you judge a black screen.</p>
       </li>
     </ol>
 
     <h2 id="first-boot">What the first boot looks like</h2>
-    <p>The UEFI firmware starts first, then GRUB, then the Debian kernel. The guest writes its boot messages to <code>serial.log</code> in the phone folder. The app shows its own engine log, not the serial console.</p>
+    <p>This is the chain the build sets up. No physical-device boot is recorded for 1.1.1 yet. The UEFI firmware starts first, then GRUB, then the Debian kernel. The guest writes its boot messages to <code>serial.log</code> in the phone folder. The app shows its own engine log, not the serial console.</p>
     <div class="status-line"><span class="ok">●</span><span>core loaded</span><span>·</span><span>UEFI</span><span>·</span><span>Debian kernel</span><span>·</span><span>login prompt</span></div>
     <div class="callout warn">
       <strong>Do not expect a desktop yet.</strong>

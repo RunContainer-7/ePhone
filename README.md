@@ -216,9 +216,10 @@ project.yml                XcodeGen spec
 - The source tree does not commit an emulator binary or firmware. The IPA from
   the workflow embeds both. A build without them can create a phone but cannot
   boot it.
-- Only the Linux guest has a verified boot path. The iPhone needs an ARM32
-  qemu-ios core; Android-family guests need a matching boot image; Windows Phone
-  needs a bootable VHD.
+- Only the Linux guest has a complete boot path. The 1.1.1 IPA has not been
+  booted on a physical device yet. The iPhone needs an ARM32 qemu-ios core;
+  Android-family guests need a matching boot image; Windows Phone needs a
+  bootable VHD.
 - The current engine has no network device, no audio, no HMP snapshots and no
   on-screen keyboard.
 - JIT needs a debugger attach (StikDebug, Xcode or a sideload tool that lifts

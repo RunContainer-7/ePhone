@@ -100,11 +100,14 @@ open ePhone.xcodeproj</code></pre>
     </div>
 
     <h2 id="ipa">Package an IPA by hand</h2>
-    <p>After an unsigned archive, put the core and firmware inside the app bundle, sign the app, and zip the <code>Payload</code> folder. This is what <code>build-ipa.yml</code> does.</p>
+    <p>Use an unsigned archive. The CI adds <code>CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO</code> to <code>xcodebuild</code>. Put the core and firmware inside the app bundle, sign the dylib, sign the app, and zip the <code>Payload</code> folder. This is what <code>build-ipa.yml</code> does.</p>
     <pre><code>APP=build/ePhone.xcarchive/Products/Applications/ePhone.app
 mkdir -p "$APP/Frameworks"
 cp build-core/out/libqemu-system-aarch64.dylib "$APP/Frameworks/"
 cp build-core/out/edk2-aarch64-code.fd "$APP/"
+
+codesign --force --sign - --timestamp=none \
+  "$APP/Frameworks/libqemu-system-aarch64.dylib"
 
 codesign --force --sign - --timestamp=none \
   --entitlements ePhone/Support/ePhone.entitlements "$APP"
