@@ -177,5 +177,5 @@ jobs:
             echo "- Artifact: \`ePhone-adhoc-ipa\`"
             echo "- The app is ad-hoc signed with \`get-task-allow\`. The entitlements are printed in the signing step."
             echo "- Re-sign the IPA with AltStore, SideStore or Sideloadly using a development certificate. Distribution certificates do not include get-task-allow."
-            echo "- The IPA includes the QEMU core when the build-core workflow has produced one. Otherwise Boot stops with a clear message."
+            echo "- The IPA always includes the QEMU core and UEFI firmware; the build fails without them."
           } >> "$GITHUB_STEP_SUMMARY"

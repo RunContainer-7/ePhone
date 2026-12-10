@@ -207,10 +207,14 @@ struct FirmwareInstaller {
         if let firmware = Bundle.main.url(forResource: "edk2-aarch64-code", withExtension: "fd") {
             let destination = directory.appendingPathComponent("edk2-aarch64-code.fd")
             if !FileManager.default.fileExists(atPath: destination.path) {
-                try? FileManager.default.copyItem(at: firmware, to: destination)
+                try FileManager.default.copyItem(at: firmware, to: destination)
             }
-            biosName = "edk2-aarch64-code.fd"
-            log("Attached the UEFI firmware.")
+            if FileManager.default.fileExists(atPath: destination.path) {
+                biosName = "edk2-aarch64-code.fd"
+                log("Attached the UEFI firmware.")
+            } else {
+                log("The UEFI firmware copy failed.")
+            }
         }
 
         let userDataURL = directory.appendingPathComponent("userdata.qcow2")
@@ -230,8 +234,8 @@ struct FirmwareInstaller {
                               ramdisk: nil,
                               bios: biosName,
                               bootArguments: nil,
-                              machine: "virt",
-                              cpu: "cortex-a57",
+                              machine: instance.brand.qemuMachine,
+                              cpu: instance.brand.architecture.defaultCPU,
                               extraQEMUArgs: catalogItem?.qemuArgs ?? [],
                               displayWidth: 720,
                               displayHeight: 1280,
