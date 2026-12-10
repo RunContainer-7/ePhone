@@ -1,0 +1,556 @@
+//
+//  QEMUEngineManager.swift
+//  ePhone
+//
+//  Owns the QEMU core for one virtual phone: JIT probing, argument building,
+//  boot control, touch / key injection, snapshots and live statistics.
+//
+
+import Foundation
+import UIKit
+import CoreGraphics
+
+/// Hardware keys drawn by the bezels.
+enum HardwareButton: String, CaseIterable {
+    case home
+    case back
+    case recents
+    case search
+    case power
+    case volumeUp
+    case volumeDown
+    case camera
+
+    /// Linux input-event key code passed to the QEMU core.
+    var linuxKeyCode: Int32 {
+        switch self {
+        case .home: return 102
+        case .back: return 158
+        case .recents: return 580
+        case .search: return 217
+        case .power: return 116
+        case .volumeUp: return 115
+        case .volumeDown: return 114
+        case .camera: return 212
+        }
+    }
+
+    /// Title used by the HUD and the bezel hints.
+    var title: String {
+        switch self {
+        case .home: return "Home"
+        case .back: return "Back"
+        case .recents: return "Recents"
+        case .search: return "Search"
+        case .power: return "Power"
+        case .volumeUp: return "Volume Up"
+        case .volumeDown: return "Volume Down"
+        case .camera: return "Camera"
+        }
+    }
+}
+
+/// A touch phase sent from the display view.
+enum TouchPhase {
+    case began
+    case moved
+    case ended
+}
+
+final class QEMUEngineManager: ObservableObject {
+
+    enum EngineState: Equatable {
+        case idle
+        case preparing
+        case booting
+        case running
+        case stopping
+        case stopped
+        case failed(String)
+
+        var label: String {
+            switch self {
+            case .idle: return "Idle"
+            case .preparing: return "Preparing"
+            case .booting: return "Booting"
+            case .running: return "Running"
+            case .stopping: return "Stopping"
+            case .stopped: return "Stopped"
+            case .failed: return "Stopped"
+            }
+        }
+
+        var isActive: Bool {
+            switch self {
+            case .preparing, .booting, .running, .stopping:
+                return true
+            default:
+                return false
+            }
+        }
+
+        var errorText: String? {
+            if case let .failed(message) = self {
+                return message
+            }
+            return nil
+        }
+    }
+
+    // MARK: - Published state
+
+    @Published private(set) var state: EngineState = .idle
+    @Published private(set) var jitStatus: JITStatus = JITDetector.current()
+    @Published private(set) var fps: Double = 0
+    @Published private(set) var ramUsageMB: Int = SystemMetrics.residentMemoryMB()
+    @Published private(set) var displaySize: CGSize
+    @Published private(set) var hasFramebuffer = false
+    @Published private(set) var snapshotMessage: String?
+    @Published private(set) var logLines: [String] = []
+    @Published private(set) var coreReport: QEMUCoreReport
+    @Published var isHUDVisible = true
+
+    let instance: VirtualPhoneInstance
+    let manifest: DeviceManifest
+
+    private var frameCounter = 0
+    private var statsDate = Date()
+    private var statsTimer: Timer?
+    private var bootWatchdog: DispatchWorkItem?
+    private var lastLoggedFrameSize: CGSize = .zero
+
+    // MARK: - Init
+
+    init(instance: VirtualPhoneInstance) {
+        self.instance = instance
+        self.manifest = DeviceManifest.load(from: instance.directoryURL) ?? DeviceManifest.placeholder(for: instance.brand)
+        self.displaySize = instance.brand.defaultDisplaySize
+        self.jitStatus = JITDetector.current()
+        self.coreReport = QEMUCoreSupport.report(for: instance.brand)
+
+        self.statsTimer = Timer.scheduledTimer(withTimeInterval: 2.0, repeats: true) { [weak self] _ in
+            guard let self = self else { return }
+            self.ramUsageMB = SystemMetrics.residentMemoryMB()
+        }
+        appendLog("JIT probe: \(jitStatus.summary)")
+    }
+
+    deinit {
+        statsTimer?.invalidate()
+        bootWatchdog?.cancel()
+    }
+
+    // MARK: - Boot control
+
+    /// Loads the matching QEMU core and starts the machine.
+    func boot() {
+        guard !state.isActive else { return }
+
+        state = .preparing
+        jitStatus = JITDetector.current()
+        coreReport = QEMUCoreSupport.report(for: instance.brand)
+        appendLog("Preparing \(instance.brand.displayName) · \(manifest.machine) · \(instance.ramMB) MB RAM")
+
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            self?.prepareAndStart()
+        }
+    }
+
+    private func prepareAndStart() {
+        let directory = instance.directoryURL
+        let diskURL = instance.diskURL
+
+        do {
+            try AppPaths.ensureDirectory(directory)
+            guard FileManager.default.fileExists(atPath: diskURL.path) else {
+                throw EngineError.missingDisk(diskURL.lastPathComponent)
+            }
+
+            let binaryName = instance.brand.architecture.qemuBinaryName
+            let coreResult = QEMUCoreSupport.loadCore(for: instance.brand)
+            guard coreResult.success else {
+                throw EngineError.coreMissing(coreResult.message)
+            }
+
+            let corePath = String(cString: ephone_qemu_core_path())
+            appendLog("Loaded \(corePath.isEmpty ? binaryName : (corePath as NSString).lastPathComponent)")
+
+            let framebufferAvailable = ephone_qemu_has_framebuffer() == 1
+            DispatchQueue.main.async { [weak self] in
+                self?.hasFramebuffer = framebufferAvailable
+            }
+            let arguments = buildArguments()
+            appendLog("QEMU \(arguments.joined(separator: " "))")
+
+            let result = startCore(with: arguments)
+            guard result == 0 else {
+                throw EngineError.startFailed(result, String(cString: ephone_qemu_last_error()))
+            }
+
+            DispatchQueue.main.async { [weak self] in
+                self?.state = .booting
+                self?.scheduleBootWatchdog()
+            }
+            appendLog("QEMU core started.")
+        } catch {
+            let message = error.localizedDescription
+            DispatchQueue.main.async { [weak self] in
+                self?.state = .failed(message)
+            }
+            appendLog("Boot failed: \(message)")
+        }
+    }
+
+    private func startCore(with arguments: [String]) -> Int32 {
+        let commandLine = arguments.joined(separator: "\n")
+        return commandLine.withCString { ephone_qemu_start_lines($0) }
+    }
+
+    private func scheduleBootWatchdog() {
+        bootWatchdog?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            guard let self = self else { return }
+            if ephone_qemu_is_running() == 1 {
+                if self.state == .booting {
+                    self.state = .running
+                    self.appendLog("Guest is running.")
+                }
+            } else if self.state.isActive {
+                let message = String(cString: ephone_qemu_last_error())
+                self.state = .failed(message.isEmpty ? "The QEMU core stopped during boot." : message)
+                self.appendLog("QEMU stopped: \(message)")
+            }
+        }
+        bootWatchdog = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5, execute: work)
+    }
+
+    /// Asks QEMU to quit.
+    func powerOff() {
+        guard state.isActive else {
+            state = .stopped
+            return
+        }
+        state = .stopping
+        appendLog("Powering off...")
+
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            ephone_qemu_stop()
+            DispatchQueue.main.async {
+                self?.state = .stopped
+                self?.fps = 0
+            }
+        }
+    }
+
+    // MARK: - Argument builder
+
+    /// Builds the full QEMU command line for this device.
+    func buildArguments() -> [String] {
+        let directory = instance.directoryURL
+        var arguments: [String] = []
+
+        arguments += ["-name", "ePhone-\(instance.name)"]
+        arguments += ["-M", manifest.machine]
+        arguments += ["-cpu", manifest.cpu]
+        arguments += ["-m", "\(instance.ramMB)"]
+        let cpuCount = instance.brand == .linux ? 1 : (instance.brand.architecture == .aarch64 ? 4 : 1)
+        arguments += ["-smp", "\(cpuCount)"]
+        // The interpreter core has no JIT backend, so multi-threaded TCG is not
+        // available. Ask for it only when a JIT-capable core is loaded.
+        let interpreterCore = ephone_qemu_interpreter_core() == 1
+        if interpreterCore || !jitStatus.isActive {
+            arguments += ["-accel", "tcg,thread=single"]
+        } else {
+            arguments += ["-accel", "tcg,thread=multi,tb-size=128"]
+        }
+        arguments += ["-display", "none"]
+        arguments += ["-rtc", "base=utc"]
+        arguments += ["-audiodev", "none,id=audio0"]
+
+        if instance.brand != .iphone {
+            let serialLog = directory.appendingPathComponent("serial.log").path
+            arguments += ["-serial", "file:\(serialLog)"]
+        }
+
+        if let bios = manifest.url(for: manifest.bios, directory: directory) {
+            arguments += ["-bios", bios.path]
+        }
+        if let kernel = manifest.url(for: manifest.kernel, directory: directory) {
+            arguments += ["-kernel", kernel.path]
+        }
+        if let ramdisk = manifest.url(for: manifest.ramdisk, directory: directory) {
+            arguments += ["-initrd", ramdisk.path]
+        }
+
+        let extra = sanitizedExtraArguments(manifest.extraQEMUArgs)
+        arguments += extra
+
+        let extraHasAppend = extra.contains("-append")
+        if !extraHasAppend, let bootArguments = manifest.bootArguments, !bootArguments.isEmpty {
+            arguments += ["-append", bootArguments]
+        }
+
+        // UEFI guests (Linux, Windows Phone) need a PCI disk for the firmware's
+        // virtio driver. Android and the Apple guests keep the simpler MMIO disk.
+        let diskDevice = manifest.bios == nil ? "virtio-blk-device" : "virtio-blk-pci"
+
+        let primary = manifest.url(for: manifest.primaryDisk, directory: directory)
+        if let primary = primary {
+            let format = diskFormat(for: primary)
+            arguments += ["-drive", "file=\(primary.path),format=\(format),if=none,id=primary,media=disk"]
+            arguments += ["-device", "\(diskDevice),drive=primary,bootindex=0"]
+        }
+
+        if let userData = manifest.url(for: manifest.userDataDisk, directory: directory) {
+            arguments += ["-drive", "file=\(userData.path),format=qcow2,if=none,id=userdata,media=disk"]
+            arguments += ["-device", "\(diskDevice),drive=userdata,bootindex=1"]
+        }
+
+        if !extra.contains("virtio-gpu-pci") && instance.brand != .iphone {
+            arguments += ["-device", "virtio-gpu-pci"]
+        }
+        if !extra.contains("virtio-tablet") {
+            arguments += ["-device", "virtio-tablet"]
+        }
+        if !extra.contains("virtio-keyboard") {
+            arguments += ["-device", "virtio-keyboard"]
+        }
+
+        return arguments
+    }
+
+    /// Removes flags that the builder owns, so the catalogue extras cannot
+    /// override the manifest or add a second display.
+    private func sanitizedExtraArguments(_ extras: [String]) -> [String] {
+        let blockedFlags: Set<String> = [
+            "-M", "-machine", "-cpu", "-m", "-smp", "-accel", "-display",
+            "-append", "-kernel", "-initrd", "-bios", "-drive", "-serial",
+            "-audiodev", "-netdev", "-rtc", "-name", "-device"
+        ]
+        let blockedDevices: Set<String> = ["virtio-gpu-pci", "virtio-tablet", "virtio-keyboard"]
+
+        var result: [String] = []
+        var index = 0
+        while index < extras.count {
+            let token = extras[index]
+            if token == "-device", index + 1 < extras.count {
+                let value = extras[index + 1]
+                let deviceName = value.split(separator: ",").first.map(String.init) ?? value
+                if !blockedDevices.contains(deviceName) {
+                    result.append(token)
+                    result.append(value)
+                }
+                index += 2
+                continue
+            }
+            if blockedFlags.contains(token) {
+                index += (index + 1 < extras.count) ? 2 : 1
+                continue
+            }
+            result.append(token)
+            index += 1
+        }
+        return result
+    }
+
+    private func diskFormat(for url: URL) -> String {
+        switch url.pathExtension.lowercased() {
+        case "qcow2": return "qcow2"
+        case "vhd", "vhdx": return "vpc"
+        default: return "raw"
+        }
+    }
+
+    // MARK: - Input
+
+    /// Sends a key down or up event.
+    func send(button: HardwareButton, isDown: Bool) {
+        guard state == .running else { return }
+        ephone_qemu_send_key(button.linuxKeyCode, isDown ? 1 : 0)
+    }
+
+    /// Sends a full press (down + up) for a button.
+    func tap(button: HardwareButton) {
+        guard state == .running else { return }
+        ephone_qemu_send_key(button.linuxKeyCode, 1)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.09) {
+            ephone_qemu_send_key(button.linuxKeyCode, 0)
+        }
+    }
+
+    /// Sends one contact of a multi-touch gesture.
+    func sendTouch(slot: Int, phase: TouchPhase, normalizedPoint: CGPoint) {
+        guard state == .running else { return }
+        let width = max(1, Int(displaySize.width))
+        let height = max(1, Int(displaySize.height))
+        let clampedX = min(max(normalizedPoint.x, 0), 1)
+        let clampedY = min(max(normalizedPoint.y, 0), 1)
+        let x = Int32((clampedX * CGFloat(width)).rounded())
+        let y = Int32((clampedY * CGFloat(height)).rounded())
+        let down: Int32 = phase == .ended ? 0 : 1
+        ephone_qemu_send_touch(Int32(slot), down, x, y)
+    }
+
+    // MARK: - Framebuffer
+
+    /// Reads the newest frame from the core, when one is available.
+    func currentFrame() -> EPhoneFrame? {
+        var frame = EPhoneFrame(bytes: nil,
+                                width: 0,
+                                height: 0,
+                                bytesPerRow: 0,
+                                pixelFormat: 0,
+                                frameIndex: 0)
+        guard ephone_qemu_get_frame(&frame) == 1 else { return nil }
+        return frame
+    }
+
+    /// Called by the Metal view after a frame is drawn.
+    func recordRenderedFrame(displayWidth: Int, displayHeight: Int) {
+        let newSize = CGSize(width: displayWidth, height: displayHeight)
+        if displaySize != newSize && displayWidth > 0 && displayHeight > 0 {
+            displaySize = newSize
+            if lastLoggedFrameSize != newSize {
+                lastLoggedFrameSize = newSize
+                appendLog("Guest display: \(displayWidth)×\(displayHeight)")
+            }
+        }
+
+        frameCounter += 1
+        let now = Date()
+        let elapsed = now.timeIntervalSince(statsDate)
+        if elapsed >= 1.0 {
+            fps = Double(frameCounter) / elapsed
+            frameCounter = 0
+            statsDate = now
+            ramUsageMB = SystemMetrics.residentMemoryMB()
+        }
+    }
+
+    /// Updates the JIT badge without changing the running machine.
+    func refreshJITStatus() {
+        jitStatus = JITDetector.current()
+        coreReport = QEMUCoreSupport.report(for: instance.brand)
+        appendLog("JIT probe: \(jitStatus.summary)")
+    }
+
+    /// Re-reads the core search result after a core is imported or installed.
+    func refreshCoreStatus() {
+        coreReport = QEMUCoreSupport.report(for: instance.brand)
+    }
+
+    // MARK: - Snapshots
+
+    /// Saves a QEMU VM snapshot and writes the library thumbnail.
+    func saveSnapshot() {
+        guard state == .running else {
+            snapshotMessage = "Boot the device before saving a snapshot."
+            return
+        }
+        guard ephone_qemu_send_hmp("savevm ephone-snapshot") == 1 else {
+            snapshotMessage = "The QEMU core did not accept savevm. Snapshot support needs a monitor hook."
+            return
+        }
+
+        var wroteThumbnail = false
+        if let frame = currentFrame() {
+            wroteThumbnail = SnapshotThumbnail.write(frame: frame, to: instance.snapshotThumbnailURL)
+        }
+        snapshotMessage = wroteThumbnail ? "Snapshot saved." : "Snapshot saved (no thumbnail yet)."
+        appendLog("savevm ephone-snapshot")
+    }
+
+    /// Restores the last QEMU VM snapshot.
+    func loadSnapshot() {
+        guard state == .running else {
+            snapshotMessage = "Boot the device before loading a snapshot."
+            return
+        }
+        guard ephone_qemu_send_hmp("loadvm ephone-snapshot") == 1 else {
+            snapshotMessage = "The QEMU core did not accept loadvm. Snapshot support needs a monitor hook."
+            return
+        }
+        snapshotMessage = "Snapshot restored."
+        appendLog("loadvm ephone-snapshot")
+    }
+
+    // MARK: - Logging
+
+    private func appendLog(_ message: String) {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "HH:mm:ss"
+        let line = "[\(formatter.string(from: Date()))] \(message)"
+
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }
+            self.logLines.append(line)
+            if self.logLines.count > 300 {
+                self.logLines.removeFirst(self.logLines.count - 300)
+            }
+        }
+    }
+
+    /// Text used by the boot log sheet.
+    var logText: String {
+        logLines.joined(separator: "\n")
+    }
+}
+
+// MARK: - Errors
+
+private enum EngineError: LocalizedError {
+    case missingDisk(String)
+    case coreMissing(String)
+    case startFailed(Int32, String)
+
+    var errorDescription: String? {
+        switch self {
+        case .missingDisk(let name):
+            return "The disk image \(name) is missing. Re-create the ePhone or import a firmware file."
+        case .coreMissing(let detail):
+            return "QEMU core not linked. \(detail)\n\nThis IPA has the app only. Add the core to the app's Frameworks folder and rebuild."
+        case .startFailed(let code, let detail):
+            return "QEMU did not start (code \(code)). \(detail)"
+        }
+    }
+}
+
+// MARK: - Thumbnail writer
+
+enum SnapshotThumbnail {
+    /// Converts one BGRA/RGBA guest frame to a PNG thumbnail.
+    @discardableResult
+    static func write(frame: EPhoneFrame, to url: URL) -> Bool {
+        guard let base = frame.bytes, frame.width > 0, frame.height > 0 else { return false }
+
+        let width = Int(frame.width)
+        let height = Int(frame.height)
+        let bytesPerRow = Int(frame.bytesPerRow)
+        guard bytesPerRow >= width * 4 else { return false }
+
+        let alphaInfo: CGImageAlphaInfo = frame.pixelFormat == 1 ? .premultipliedLast : .premultipliedFirst
+        let byteOrder: CGBitmapInfo = frame.pixelFormat == 1 ? CGBitmapInfo.byteOrder32Big : CGBitmapInfo.byteOrder32Little
+        let bitmapInfo = CGBitmapInfo(rawValue: alphaInfo.rawValue).union(byteOrder)
+
+        guard let context = CGContext(data: base,
+                                      width: width,
+                                      height: height,
+                                      bitsPerComponent: 8,
+                                      bytesPerRow: bytesPerRow,
+                                      space: CGColorSpaceCreateDeviceRGB(),
+                                      bitmapInfo: bitmapInfo.rawValue),
+              let image = context.makeImage() else {
+            return false
+        }
+
+        guard let data = UIImage(cgImage: image).pngData() else { return false }
+        do {
+            try AppPaths.ensureDirectory(url.deletingLastPathComponent())
+            try data.write(to: url, options: .atomic)
+            return true
+        } catch {
+            return false
+        }
+    }
+}

@@ -1,0 +1,25 @@
+//
+//  ZipInflate.h
+//  ePhone
+//
+//  Streaming raw-DEFLATE decoder backed by the system zlib. Used by the ZIP
+//  extractor so multi-gigabyte firmware archives never sit in memory.
+//
+
+#import <Foundation/Foundation.h>
+#include <stdint.h>
+
+NS_ASSUME_NONNULL_BEGIN
+
+/// Inflates `compressedSize` bytes of raw DEFLATE data starting at
+/// `sourceOffset` of `sourcePath` into a new file at `destinationPath`.
+/// Returns the number of bytes written, or -1 on failure.
+int64_t ephone_inflate_raw(const char *sourcePath,
+                           uint64_t sourceOffset,
+                           uint64_t compressedSize,
+                           const char *destinationPath,
+                           uint64_t expectedSize,
+                           char * _Nullable errorBuffer,
+                           size_t errorBufferSize);
+
+NS_ASSUME_NONNULL_END

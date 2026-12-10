@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ePhone Docs — a real phone, a real QEMU engine</title>
+  <meta name="description" content="ePhone creates virtual phones and ships a real QEMU core. Install the IPA, try Debian 12 ARM64, and read how the engine works.">
+  <link rel="icon" type="image/png" href="assets/icon.png">
+  <link rel="apple-touch-icon" href="assets/icon.png">
+  <link rel="stylesheet" href="assets/style.css">
+  <meta name="theme-color" content="#06080b">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="ePhone Docs">
+  <meta property="og:title" content="ePhone Docs — a real phone, a real QEMU engine">
+  <meta property="og:description" content="A real QEMU core, a Debian 12 Linux phone, and the IPA to install it.">
+  <meta property="og:image" content="https://runcontainer-7.github.io/ePhone/assets/icon.png">
+  <meta property="og:url" content="https://runcontainer-7.github.io/ePhone/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="ePhone Docs">
+  <meta name="twitter:description" content="A real QEMU core and a Debian 12 Linux phone on iOS.">
+  <link rel="canonical" href="https://runcontainer-7.github.io/ePhone/">
+  <script src="assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+
+<header class="topbar">
+  <a class="brand" href="index.html">
+    <img src="assets/icon.png" alt="">
+    <span>ePhone</span>
+    <span class="docs-badge">Docs</span>
+  </a>
+  <button class="search-button" type="button" data-search-open aria-label="Search the docs">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+    <span class="search-label">Search docs</span>
+    <kbd>⌘ K</kbd>
+  </button>
+  <nav class="top-actions" aria-label="Top links">
+    <a class="top-download" href="download.html">Download</a>
+    <a href="https://github.com/RunContainer-7/ePhone">GitHub</a>
+    <button class="icon-button" type="button" data-theme-toggle aria-label="Switch theme">☾</button>
+    <button class="menu-button" type="button" data-menu-toggle aria-label="Open menu" aria-expanded="false">☰</button>
+  </nav>
+</header>
+
+<div class="layout">
+  <aside class="sidebar" aria-label="Docs navigation">
+    <p class="side-label">Start</p>
+    <a href="index.html">Overview</a>
+    <a href="getting-started.html">Getting started</a>
+    <a href="installation.html">Installation</a>
+    <a href="download.html">Download the IPA</a>
+    <p class="side-label">Use ePhone</p>
+    <a href="linux.html">Linux phone</a>
+    <a href="brands.html">Supported brands</a>
+    <a href="data.html">Data and backup</a>
+    <a href="troubleshooting.html">Troubleshooting</a>
+    <a href="faq.html">FAQ</a>
+    <p class="side-label">Engine</p>
+    <a href="core.html">QEMU core</a>
+    <a href="build.html">Build from source</a>
+    <p class="side-label">Project</p>
+    <a href="credits.html">Credits and licenses</a>
+    <a href="https://github.com/RunContainer-7/ePhone/actions" class="side-external">Build runs</a>
+    <div class="side-meta">v1.1.1 · build 3<br>iOS 15.0 or later</div>
+  </aside>
+  <div class="nav-overlay"></div>
+
+  <main class="content" id="content">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="dot"></span> Docs · v1.1.1</p>
+        <h1>A real phone.<br><span class="grad">A real engine.</span></h1>
+        <p class="lead">ePhone creates virtual smartphones and ships a real QEMU core. The first complete guest path is a Linux phone: Debian 12 on ARM64.</p>
+        <div class="hero-actions">
+          <a class="btn primary" href="download.html">Download the IPA <span class="btn-note">8.7 MB</span></a>
+          <a class="btn ghost" href="linux.html">Boot Linux</a>
+        </div>
+        <p class="hero-meta">iOS 15.0 or later · Ad-hoc IPA · Core and UEFI firmware inside</p>
+      </div>
+      <div class="hero-visual">
+        <div class="phone" aria-hidden="true">
+          <div class="screen">
+            <div class="screen-top"><span>ePhone</span><span class="live">● core ready</span></div>
+            <div class="term">
+              <div><span class="cmd">$</span> ephone status</div>
+              <div><span class="key">engine</span> qemu 10.0.12</div>
+              <div><span class="key">target</span> aarch64 · virt</div>
+              <div><span class="key">backend</span> TCG interpreter</div>
+              <div><span class="key">framebuf</span> BGRA · 32-bit</div>
+              <div><span class="key">firmware</span> edk2 · 64 MB</div>
+              <div><span class="ok">ready</span> · no JIT needed</div>
+            </div>
+            <div class="screen-foot"><span>libqemu-system-aarch64</span><span class="badge">real</span></div>
+          </div>
+        </div>
+        <span class="hero-caption">Engine card · values from the build</span>
+      </div>
+    </section>
+
+    <div class="callout ok">
+      <strong>The engine is inside the IPA.</strong>
+      <p>QEMU 10.0.12, built for arm64 iOS, plus the UEFI firmware. You do not need StikDebug for the shipped core. The catch is speed: it is an interpreter, not a JIT build.</p>
+    </div>
+
+    <h2 id="start-here">Start here</h2>
+    <div class="card-grid">
+      <a class="card" href="installation.html">
+        <span class="card-kicker">Step 1</span>
+        <h3>Install the IPA</h3>
+        <p>Sign the ad-hoc build with a development certificate. Keep <code>get-task-allow</code>.</p>
+        <span class="card-go">Installation →</span>
+      </a>
+      <a class="card" href="linux.html">
+        <span class="card-kicker">Step 2</span>
+        <h3>Boot the Linux phone</h3>
+        <p>One tap downloads Debian 12 ARM64, prepares the disks and starts the core.</p>
+        <span class="card-go">Linux guide →</span>
+      </a>
+      <a class="card" href="core.html">
+        <span class="card-kicker">Under the screen</span>
+        <h3>Read the engine notes</h3>
+        <p>How the QEMU dylib is built, why it uses TCI, and what it does not do yet.</p>
+        <span class="card-go">QEMU core →</span>
+      </a>
+    </div>
+
+    <h2 id="status">Status, without hype</h2>
+    <p>This is a working engine, not a finished phone store. Here is what is built today.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Brand</th><th>Image</th><th>Status</th><th>What it means</th></tr></thead>
+        <tbody>
+          <tr>
+            <td><strong>Linux</strong></td>
+            <td>Debian 12 ARM64</td>
+            <td><span class="pill warn">Ready to test</span></td>
+            <td>Core and firmware are in the IPA. Debian is a server image; a physical-device boot is still the test to run.</td>
+          </tr>
+          <tr>
+            <td><strong>iPhone 2G</strong></td>
+            <td>iPhone OS 3.1.3</td>
+            <td><span class="pill warn">Not yet</span></td>
+            <td>Needs a separate <code>qemu-ios</code> core. The ARM64 core cannot run it.</td>
+          </tr>
+          <tr>
+            <td><strong>Android family</strong></td>
+            <td>Pixel, Xiaomi, Samsung, Huawei, Amazon</td>
+            <td><span class="pill info">Bring an image</span></td>
+            <td>The catalogue GSI is not a full bootable phone. You need a matching boot image and kernel.</td>
+          </tr>
+          <tr>
+            <td><strong>Windows Phone</strong></td>
+            <td>Lumia</td>
+            <td><span class="pill info">Bring an image</span></td>
+            <td>A bootable VHD is needed. The current catalogue entry is a search page, not a download.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">No fake boots. If the core or the firmware is missing, the app shows an error and stops. It never draws a pretend phone. The Linux path is built; a physical-device boot is not yet in the test record.</p>
+
+    <h2 id="inside">What is inside the IPA</h2>
+    <p>The build is not a shell. The QEMU library, the UEFI firmware and the app are all in the signed bundle.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Part</th><th>Size</th><th>Purpose</th></tr></thead>
+        <tbody>
+          <tr><td><code>libqemu-system-aarch64.dylib</code></td><td>33.5 MB</td><td>The QEMU engine. arm64 iOS, minimum iOS 15.0.</td></tr>
+          <tr><td><code>edk2-aarch64-code.fd</code></td><td>64 MB</td><td>UEFI firmware for the Debian <code>virt</code> machine.</td></tr>
+          <tr><td><code>ePhone</code></td><td>1.7 MB</td><td>The SwiftUI executable and its bridge.</td></tr>
+          <tr><td>The IPA itself</td><td>8.7 MB</td><td>Compressed download. About 98 MB after install.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout warn">
+      <strong>Known limit: the Linux screen is a preview.</strong>
+      <p>Debian is the official cloud server image. It prints its boot to the serial console, and the app has no on-screen keyboard yet. You may see the firmware and then a login you cannot type into. The engine is real. The first physical-device boot is still the next test; a Linux user interface is the next piece of work. <a href="linux.html#limits">Read the Linux limits</a>.</p>
+    </div>
+
+    <h2 id="next">Where to go next</h2>
+    <div class="card-grid">
+      <a class="card" href="download.html">
+        <span class="card-kicker">Download</span>
+        <h3>Get the current IPA</h3>
+        <p>Version 1.1.1, build 3. SHA-256 and install notes on one page.</p>
+        <span class="card-go">Download →</span>
+      </a>
+      <a class="card" href="brands.html">
+        <span class="card-kicker">Honest list</span>
+        <h3>What each brand needs</h3>
+        <p>Which guest is real, which needs a core, and which needs a bootable image.</p>
+        <span class="card-go">Supported brands →</span>
+      </a>
+      <a class="card" href="build.html">
+        <span class="card-kicker">Source</span>
+        <h3>Build it yourself</h3>
+        <p>Two GitHub Actions workflows: one for the app, one for the QEMU core.</p>
+        <span class="card-go">Build notes →</span>
+      </a>
+    </div>
+
+    <div class="pager">
+      <a href="getting-started.html">
+        <span class="pager-label">Next</span>
+        <span class="pager-title">Getting started →</span>
+      </a>
+      <a class="next" href="download.html">
+        <span class="pager-label">Jump to</span>
+        <span class="pager-title">Download the IPA →</span>
+      </a>
+    </div>
+  </main>
+
+  <aside class="toc" data-toc aria-label="On this page"><p>On this page</p></aside>
+</div>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <p>ePhone docs. QEMU and the core are GPL-2.0-or-later. <a href="credits.html">Credits and licenses</a>.</p>
+    <div class="footer-links">
+      <a href="https://github.com/RunContainer-7/ePhone">Source</a>
+      <a href="https://github.com/RunContainer-7/ePhone/actions">Build runs</a>
+      <a href="download.html">Download</a>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,23 @@
+# Generated Xcode project
+*.xcodeproj
+*.xcworkspace
+ePhone/Support/Info.plist
+ePhone/Support/ePhone.entitlements
+
+# Build output
+build/
+__pycache__/
+*.pyc
+DerivedData/
+*.ipa
+*.xcarchive
+
+# The docs site hosts the current IPA download
+!docs/download/*.ipa
+
+# macOS
+.DS_Store
+
+# Swift package cache
+.swiftpm/
+.build/

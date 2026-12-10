@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Supported brands · ePhone Docs</title>
+  <meta name="description" content="All eight ePhone brands, the guest architecture each needs, and which ones have a complete boot path with the shipped core.">
+  <link rel="icon" type="image/png" href="assets/icon.png">
+  <link rel="apple-touch-icon" href="assets/icon.png">
+  <link rel="stylesheet" href="assets/style.css">
+  <meta name="theme-color" content="#06080b">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Supported brands · ePhone Docs">
+  <meta property="og:description" content="Linux has a complete boot path. The other seven brands need a core, boot files or a bootable image.">
+  <meta property="og:image" content="https://runcontainer-7.github.io/ePhone/assets/icon.png">
+  <meta property="og:url" content="https://runcontainer-7.github.io/ePhone/brands.html">
+  <link rel="canonical" href="https://runcontainer-7.github.io/ePhone/brands.html">
+  <script src="assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+
+<header class="topbar">
+  <a class="brand" href="index.html"><img src="assets/icon.png" alt=""><span>ePhone</span><span class="docs-badge">Docs</span></a>
+  <button class="search-button" type="button" data-search-open aria-label="Search the docs">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+    <span class="search-label">Search docs</span><kbd>⌘ K</kbd>
+  </button>
+  <nav class="top-actions" aria-label="Top links">
+    <a class="top-download" href="download.html">Download</a>
+    <a href="https://github.com/RunContainer-7/ePhone">GitHub</a>
+    <button class="icon-button" type="button" data-theme-toggle aria-label="Switch theme">☾</button>
+    <button class="menu-button" type="button" data-menu-toggle aria-label="Open menu" aria-expanded="false">☰</button>
+  </nav>
+</header>
+
+<div class="layout">
+  <aside class="sidebar" aria-label="Docs navigation">
+    <p class="side-label">Start</p>
+    <a href="index.html">Overview</a>
+    <a href="getting-started.html">Getting started</a>
+    <a href="installation.html">Installation</a>
+    <a href="download.html">Download the IPA</a>
+    <p class="side-label">Use ePhone</p>
+    <a href="linux.html">Linux phone</a>
+    <a href="brands.html">Supported brands</a>
+    <a href="data.html">Data and backup</a>
+    <a href="troubleshooting.html">Troubleshooting</a>
+    <a href="faq.html">FAQ</a>
+    <p class="side-label">Engine</p>
+    <a href="core.html">QEMU core</a>
+    <a href="build.html">Build from source</a>
+    <p class="side-label">Project</p>
+    <a href="credits.html">Credits and licenses</a>
+    <a href="https://github.com/RunContainer-7/ePhone/actions" class="side-external">Build runs</a>
+    <div class="side-meta">v1.1.1 · build 3<br>iOS 15.0 or later</div>
+  </aside>
+  <div class="nav-overlay"></div>
+
+  <main class="content" id="content">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Docs</a><span class="sep">/</span><span>Supported brands</span></nav>
+    <h1>Supported brands</h1>
+    <p class="lead">“Supported” means the app has a bezel, a catalogue entry, an installer and QEMU arguments for the brand. It does <strong>not</strong> mean every brand boots today. This page gives the real state of each one.</p>
+
+    <h2 id="matrix">The honest matrix</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Brand</th><th>Guest</th><th>Arch</th><th>Firmware</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Linux</strong></td><td>Debian 12</td><td>ARM64</td><td><code>.qcow2</code></td><td><span class="pill warn">Ready to test</span></td></tr>
+          <tr><td><strong>iPhone</strong></td><td>iPhone OS 3.1.3 (2G)</td><td>ARM (qemu-ios)</td><td><code>.ipsw</code></td><td><span class="pill warn">Needs ARM core</span></td></tr>
+          <tr><td><strong>Android</strong></td><td>Pixel / LineageOS 21</td><td>ARM64</td><td><code>.img</code></td><td><span class="pill info">Needs boot files</span></td></tr>
+          <tr><td><strong>Xiaomi</strong></td><td>HyperOS 3</td><td>ARM64</td><td><code>.img</code></td><td><span class="pill info">Needs boot files</span></td></tr>
+          <tr><td><strong>Samsung</strong></td><td>One UI 6</td><td>ARM64</td><td><code>.img</code></td><td><span class="pill info">Needs boot files</span></td></tr>
+          <tr><td><strong>Huawei</strong></td><td>OpenHarmony 5.0</td><td>ARM64</td><td><code>.img</code> / <code>.xz</code></td><td><span class="pill info">Needs image</span></td></tr>
+          <tr><td><strong>Amazon</strong></td><td>Fire OS 8</td><td>ARM64</td><td><code>.bin</code></td><td><span class="pill info">Needs image</span></td></tr>
+          <tr><td><strong>Windows Phone</strong></td><td>Windows 10 Mobile</td><td>ARM32</td><td><code>.vhd</code></td><td><span class="pill info">Needs image</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="small">“Needs image” means the catalogue points at a source page, not a direct file. You must bring a bootable image. “Needs boot files” means a GSI is not enough; the installer also needs a matching kernel and ramdisk.</p>
+
+    <h2 id="linux">Linux · Debian 12</h2>
+    <p><span class="pill warn">Boot path built · device test pending</span></p>
+    <p>Debian 12 genericcloud ARM64 is the only guest with a complete boot path in the shipped core. It downloads 326 MB, is set up to boot through UEFI on the <code>virt</code> machine, and writes its output to <code>serial.log</code>. The IPA and core build are checked; a physical-device boot is not in the test record yet. It is a server image, so there is no desktop, and there is no on-screen keyboard for the login prompt.</p>
+    <p><a href="linux.html">Linux phone guide →</a></p>
+
+    <h2 id="iphone">iPhone · iPhone OS 3.1.3</h2>
+    <p><span class="pill warn">Needs a different core</span></p>
+    <p>The iPhone 2G entry uses the <code>iPhone</code> machine, an <code>arm1176</code> CPU and an IPSW. That is 32-bit ARM, so it needs a <code>qemu-system-arm</code> core built with the <code>qemu-ios</code> machine. This IPA ships only the ARM64 <code>qemu-system-aarch64</code> core. Booting an iPhone is not possible with it.</p>
+    <p>The installer reads <code>BuildManifest.plist</code>, records the LLB, iBoot, kernelcache and root filesystem paths in <code>restore-plan.json</code>, and creates a blank <code>nand.img</code>. That is a restore plan, not a restored phone. Keep the IPSW; do not expect a boot from this build.</p>
+
+    <h2 id="android">Android · Pixel / LineageOS 21</h2>
+    <p><span class="pill info">GSI plus boot files</span></p>
+    <p>The catalogue entry is an ARM64 AOSP GSI (about 1.9 GB). A GSI is a system image, not a complete phone: the installer copies the largest system image, extracts <code>boot.img</code> into a kernel and ramdisk when one is present, and creates a data disk. Without a matching Treble boot image, QEMU boots the disk directly and the guest will not come up.</p>
+    <p>The Android path uses 4 GB of RAM and 32 GB of data by default. That is a lot for an iPhone under an interpreter, so start smaller if you try it.</p>
+
+    <h2 id="xiaomi">Xiaomi · HyperOS</h2>
+    <p><span class="pill info">Source page, not a direct file</span></p>
+    <p>HyperOS entries are ported GSIs. The catalogue link opens Xiaomi Firmware Updater instead of a direct archive, so the app asks for a local file or a direct link. Even with the image, the same Android boot-chain rule applies: a system image alone is not enough.</p>
+
+    <h2 id="samsung">Samsung · One UI</h2>
+    <p><span class="pill info">Source page, not a direct file</span></p>
+    <p>The One UI entry is a ported GSI with the same limits as Xiaomi. The catalogue link is a firmware index, not a downloadable image, and the boot-chain rule applies. Treat it as an import path, not a one-tap install.</p>
+
+    <h2 id="huawei">Huawei · OpenHarmony</h2>
+    <p><span class="pill info">Bring a bootable image</span></p>
+    <p>The OpenHarmony 5.0 entry is an ARM64 QEMU build. The catalogue link is a repository directory, not a file, so it cannot start from one tap. The installer accepts an <code>.img</code> or <code>.bin</code> and adds the common <code>virt</code> GPU, tablet and keyboard devices. A bootable OpenHarmony image may need its own UEFI or kernel; this path is untested.</p>
+
+    <h2 id="amazon">Amazon · Fire OS</h2>
+    <p><span class="pill info">Bring a bootable image</span></p>
+    <p>Fire OS 8 expects a <code>.bin</code> system image. The catalogue link is Amazon's developer page, not a firmware file. The installer handles it through the Android path, so a system image without a kernel and ramdisk will not boot.</p>
+
+    <h2 id="windows">Windows Phone · Lumia</h2>
+    <p><span class="pill info">Bring a bootable VHD</span></p>
+    <p>Windows 10 Mobile uses the 32-bit <code>virt</code> machine with a <code>cortex-a15</code> CPU and a <code>.vhd</code> disk. The catalogue link is an archive.org search, so you must supply the VHD. The installer attaches it as <code>os.vhd</code> and uses a UEFI firmware file from the archive when it finds one. No Lumia image has been verified with the shipped core.</p>
+
+    <h2 id="why">Why not hide the unfinished ones?</h2>
+    <p>Because the catalogue is also the import surface. If you have a bootable image, the brand entry, bezel, display size and QEMU arguments are already there. The status column tells you what is missing before you spend a download on it. A hidden entry would not make the image boot.</p>
+
+    <div class="callout note">
+      <strong>One QEMU detail that matters</strong>
+      <p>UEFI guests get a PCI virtio disk; Android and the Apple guests get an MMIO virtio disk. The manifest's <code>bios</code> field decides this. The core also adds <code>virtio-gpu-pci</code>, <code>virtio-tablet</code> and <code>virtio-keyboard</code> when the catalogue does not provide them.</p>
+    </div>
+
+    <div class="pager">
+      <a href="linux.html"><span class="pager-label">Previous</span><span class="pager-title">← Linux phone</span></a>
+      <a class="next" href="data.html"><span class="pager-label">Next</span><span class="pager-title">Data and backup →</span></a>
+    </div>
+  </main>
+
+  <aside class="toc" data-toc aria-label="On this page"><p>On this page</p></aside>
+</div>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <p>ePhone docs. QEMU and the core are GPL-2.0-or-later. <a href="credits.html">Credits and licenses</a>.</p>
+    <div class="footer-links"><a href="https://github.com/RunContainer-7/ePhone">Source</a><a href="https://github.com/RunContainer-7/ePhone/actions">Build runs</a><a href="download.html">Download</a></div>
+  </div>
+</footer>
+</body>
+</html>

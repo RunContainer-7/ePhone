@@ -1,0 +1,181 @@
+name: Build ePhone IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - "freebuff/**"
+    paths:
+      - "ePhone/**"
+      - "project.yml"
+      - ".github/workflows/build-ipa.yml"
+
+concurrency:
+  group: ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build ad-hoc IPA
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show toolchain
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Resolve Swift packages
+        run: |
+          xcodebuild -resolvePackageDependencies \
+            -project ePhone.xcodeproj \
+            -scheme ePhone
+
+      - name: Download the QEMU core
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p CoreArtifact
+          # build-core.yml lives on this feature branch, so list runs by branch
+          # name instead of asking for a workflow that exists only on main.
+          RUN_ID="$(gh run list --repo "$GITHUB_REPOSITORY" --branch "$GITHUB_REF_NAME" --limit 40 --json databaseId,workflowName,conclusion --jq '[.[] | select(.workflowName == "Build QEMU core" and .conclusion == "success")][0].databaseId' 2>/dev/null || true)"
+          if [ -z "$RUN_ID" ] || [ "$RUN_ID" = "null" ]; then
+            echo "No successful Build QEMU core run on $GITHUB_REF_NAME." >&2
+            exit 1
+          fi
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name qemu-ios-core --dir CoreArtifact
+          test -f CoreArtifact/libqemu-system-aarch64.dylib
+          if [ ! -f CoreArtifact/edk2-aarch64-code.fd ]; then
+            FW_DIR="$RUNNER_TEMP/ephone-firmware"
+            mkdir -p "$FW_DIR"
+            curl -fL --retry 3 -o "$FW_DIR/fw.deb" "https://deb.debian.org/debian/pool/main/e/edk2/qemu-efi-aarch64_2022.11-6+deb12u2_all.deb"
+            ( cd "$FW_DIR" && ar x fw.deb && tar -xf data.tar.xz ./usr/share/AAVMF/AAVMF_CODE.fd )
+            cp "$FW_DIR/usr/share/AAVMF/AAVMF_CODE.fd" CoreArtifact/edk2-aarch64-code.fd
+          fi
+          ls -lh CoreArtifact
+
+      - name: Archive the app
+        id: archive
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xcodebuild archive \
+            -project ePhone.xcodeproj \
+            -scheme ePhone \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/ePhone.xcarchive \
+            -derivedDataPath build/DerivedData \
+            -quiet \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            ONLY_ACTIVE_ARCH=NO 2>&1 | tee build/xcodebuild.log
+
+      - name: Show compiler errors
+        if: failure()
+        run: |
+          echo "### Compiler errors" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          grep -E "error:" build/xcodebuild.log | sort -u | head -80 | tee -a "$GITHUB_STEP_SUMMARY" || true
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Embed the QEMU core
+        run: |
+          set -euo pipefail
+          APP_PATH="build/ePhone.xcarchive/Products/Applications/ePhone.app"
+          test -d "$APP_PATH"
+          if [ -f CoreArtifact/libqemu-system-aarch64.dylib ]; then
+            mkdir -p "$APP_PATH/Frameworks"
+            cp CoreArtifact/libqemu-system-aarch64.dylib "$APP_PATH/Frameworks/"
+            /usr/bin/codesign --force --sign - --timestamp=none "$APP_PATH/Frameworks/libqemu-system-aarch64.dylib"
+            echo "QEMU core embedded."
+          else
+            echo "No QEMU core artifact; building the app only."
+          fi
+          if [ -f CoreArtifact/edk2-aarch64-code.fd ]; then
+            cp CoreArtifact/edk2-aarch64-code.fd "$APP_PATH/"
+            echo "UEFI firmware embedded."
+          fi
+
+      - name: Ad-hoc sign with get-task-allow
+        run: |
+          set -euo pipefail
+          APP_PATH="build/ePhone.xcarchive/Products/Applications/ePhone.app"
+          ENTITLEMENTS="ePhone/Support/ePhone.entitlements"
+          test -d "$APP_PATH"
+          if [ ! -f "$ENTITLEMENTS" ]; then
+            mkdir -p "$(dirname "$ENTITLEMENTS")"
+            cat > "$ENTITLEMENTS" <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>get-task-allow</key>
+            <true/>
+          </dict>
+          </plist>
+          PLIST
+          fi
+          /usr/bin/codesign --force --sign - --timestamp=none --entitlements "$ENTITLEMENTS" "$APP_PATH"
+          /usr/bin/codesign -d --entitlements :- "$APP_PATH" > build/entitlements.plist 2>/dev/null
+          echo "Entitlements in the signed app:"
+          cat build/entitlements.plist
+          grep -q "get-task-allow" build/entitlements.plist
+
+      - name: Package the IPA
+        run: |
+          APP_PATH="build/ePhone.xcarchive/Products/Applications/ePhone.app"
+          test -d "$APP_PATH"
+          rm -rf build/Payload
+          mkdir -p build/Payload
+          cp -R "$APP_PATH" build/Payload/
+          cd build
+          rm -f ePhone-adhoc.ipa
+          zip -qry ePhone-adhoc.ipa Payload
+          ls -lh ePhone-adhoc.ipa
+
+      - name: Verify the IPA payload
+        run: |
+          set -euo pipefail
+          unzip -l build/ePhone-adhoc.ipa | grep -q "Payload/ePhone.app/ePhone"
+          unzip -l build/ePhone-adhoc.ipa | grep -q "Payload/ePhone.app/Info.plist"
+          unzip -l build/ePhone-adhoc.ipa | grep -q "Payload/ePhone.app/_CodeSignature/CodeResources"
+          unzip -l build/ePhone-adhoc.ipa | grep -q "Payload/ePhone.app/Frameworks/libqemu-system-aarch64.dylib"
+          unzip -l build/ePhone-adhoc.ipa | grep -q "Payload/ePhone.app/edk2-aarch64-code.fd"
+          echo "The IPA contains the QEMU core and UEFI firmware."
+
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: ePhone-adhoc-ipa
+          path: build/ePhone-adhoc.ipa
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Job summary
+        run: |
+          APP_SIZE=$(du -sh build/Payload/ePhone.app | cut -f1)
+          IPA_SIZE=$(du -h build/ePhone-adhoc.ipa | cut -f1)
+          {
+            echo "### ePhone IPA built"
+            echo ""
+            echo "- App bundle: $APP_SIZE"
+            echo "- Ad-hoc IPA: $IPA_SIZE"
+            echo "- Artifact: \`ePhone-adhoc-ipa\`"
+            echo "- The app is ad-hoc signed with \`get-task-allow\`. The entitlements are printed in the signing step."
+            echo "- Re-sign the IPA with AltStore, SideStore or Sideloadly using a development certificate. Distribution certificates do not include get-task-allow."
+            echo "- The IPA always includes the QEMU core and UEFI firmware; the build fails without them."
+          } >> "$GITHUB_STEP_SUMMARY"

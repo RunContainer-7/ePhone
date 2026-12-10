@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Data and backup · ePhone Docs</title>
+  <meta name="description" content="Where ePhone stores virtual phones, how to back them up with the Files app, and what clone and delete do.">
+  <link rel="icon" type="image/png" href="assets/icon.png">
+  <link rel="apple-touch-icon" href="assets/icon.png">
+  <link rel="stylesheet" href="assets/style.css">
+  <meta name="theme-color" content="#06080b">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Data and backup · ePhone Docs">
+  <meta property="og:description" content="Every phone is a folder. Here is how to keep it safe.">
+  <meta property="og:image" content="https://runcontainer-7.github.io/ePhone/assets/icon.png">
+  <meta property="og:url" content="https://runcontainer-7.github.io/ePhone/data.html">
+  <link rel="canonical" href="https://runcontainer-7.github.io/ePhone/data.html">
+  <script src="assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+
+<header class="topbar">
+  <a class="brand" href="index.html"><img src="assets/icon.png" alt=""><span>ePhone</span><span class="docs-badge">Docs</span></a>
+  <button class="search-button" type="button" data-search-open aria-label="Search the docs">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+    <span class="search-label">Search docs</span><kbd>⌘ K</kbd>
+  </button>
+  <nav class="top-actions" aria-label="Top links">
+    <a class="top-download" href="download.html">Download</a>
+    <a href="https://github.com/RunContainer-7/ePhone">GitHub</a>
+    <button class="icon-button" type="button" data-theme-toggle aria-label="Switch theme">☾</button>
+    <button class="menu-button" type="button" data-menu-toggle aria-label="Open menu" aria-expanded="false">☰</button>
+  </nav>
+</header>
+
+<div class="layout">
+  <aside class="sidebar" aria-label="Docs navigation">
+    <p class="side-label">Start</p>
+    <a href="index.html">Overview</a>
+    <a href="getting-started.html">Getting started</a>
+    <a href="installation.html">Installation</a>
+    <a href="download.html">Download the IPA</a>
+    <p class="side-label">Use ePhone</p>
+    <a href="linux.html">Linux phone</a>
+    <a href="brands.html">Supported brands</a>
+    <a href="data.html">Data and backup</a>
+    <a href="troubleshooting.html">Troubleshooting</a>
+    <a href="faq.html">FAQ</a>
+    <p class="side-label">Engine</p>
+    <a href="core.html">QEMU core</a>
+    <a href="build.html">Build from source</a>
+    <p class="side-label">Project</p>
+    <a href="credits.html">Credits and licenses</a>
+    <a href="https://github.com/RunContainer-7/ePhone/actions" class="side-external">Build runs</a>
+    <div class="side-meta">v1.1.1 · build 3<br>iOS 15.0 or later</div>
+  </aside>
+  <div class="nav-overlay"></div>
+
+  <main class="content" id="content">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Docs</a><span class="sep">/</span><span>Data and backup</span></nav>
+    <h1>Data and backup</h1>
+    <p class="lead">Every virtual phone is a folder in the app's Documents directory. Nothing is hidden in a database, so the Files app and a normal backup can see it.</p>
+
+    <h2 id="layout">Where a phone lives</h2>
+    <p>The app stores phones under <code>Documents/ePhones/&lt;UUID&gt;/</code>. The UUID is the phone's identity and appears in the saved paths. Do not rename these folders.</p>
+    <pre><code>Documents/ePhones/&lt;UUID&gt;/
+├── instance.json       <span class="c"># name, brand, RAM, storage, paths</span>
+├── manifest.json       <span class="c"># disks, kernel, firmware, QEMU args</span>
+├── system.qcow2        <span class="c"># Linux base disk</span>
+├── userdata.qcow2      <span class="c"># Linux data disk</span>
+├── serial.log          <span class="c"># guest serial output</span>
+├── nand.img            <span class="c"># iPhone path, not bootable</span>
+├── restore-plan.json   <span class="c"># iPhone path, IPSW plan</span>
+├── system.img          <span class="c"># Android path</span>
+├── kernel              <span class="c"># Android boot image, if found</span>
+├── ramdisk.img         <span class="c"># Android boot image, if found</span>
+├── os.vhd              <span class="c"># Windows Phone disk</span>
+├── uefi.fd             <span class="c"># Windows Phone firmware, if found</span>
+└── snapshot.png        <span class="c"># library thumbnail, when saved</span></code></pre>
+    <p>Only the files for that brand exist. A Linux phone does not have <code>system.img</code>; an Android phone does not have <code>system.qcow2</code>.</p>
+
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>File</th><th>What it is</th><th>Safe to delete?</th></tr></thead>
+        <tbody>
+          <tr><td><code>instance.json</code></td><td>The phone's identity and settings.</td><td>No. The library needs it.</td></tr>
+          <tr><td><code>manifest.json</code></td><td>The boot recipe written by the installer.</td><td>No.</td></tr>
+          <tr><td><code>system.qcow2</code></td><td>The downloaded Linux base disk.</td><td>Only by deleting the phone.</td></tr>
+          <tr><td><code>userdata.qcow2</code></td><td>The Linux data disk.</td><td>This is your data. Back it up first.</td></tr>
+          <tr><td><code>serial.log</code></td><td>Guest console output.</td><td>Yes; it is a log, not state.</td></tr>
+          <tr><td><code>snapshot.png</code></td><td>The library thumbnail.</td><td>Yes; it is only a picture.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 id="files">Open the folder in Files</h2>
+    <p>The app enables file sharing. On the iPhone, open <strong>Files → Browse → On My iPhone → ePhone</strong>. You should see the <code>ePhones</code> folder.</p>
+    <ol class="steps">
+      <li>
+        <h3>Find the phone</h3>
+        <p>Open <code>ePhones</code>. Each folder is named with a UUID, not the phone name. To match a folder to a phone, open <code>instance.json</code> and read the <code>name</code> field.</p>
+      </li>
+      <li>
+        <h3>Copy, do not move</h3>
+        <p>For a backup, copy the folder to iCloud Drive or another location. Moving it out of <code>ePhones</code> removes the phone from the library.</p>
+      </li>
+      <li>
+        <h3>Keep the app closed for a restore</h3>
+        <p>Copy a backed-up folder back while ePhone is not running, then open the app. It scans <code>ePhones</code> and loads every valid <code>instance.json</code>.</p>
+      </li>
+    </ol>
+
+    <h2 id="backup">Back up a phone</h2>
+    <div class="callout note">
+      <strong>The simple backup is the whole folder.</strong>
+      <p>A phone is only portable when <code>instance.json</code>, <code>manifest.json</code> and its disks stay together. Copy the UUID folder, not just the disk image. A bare <code>userdata.qcow2</code> is not enough to restore the phone in the library.</p>
+    </div>
+    <ul>
+      <li><strong>Before an app update:</strong> copy the folder to iCloud Drive. Installing over the old app usually keeps the container, but a backup is cheap.</li>
+      <li><strong>Before a risky boot:</strong> copy the folder. A guest crash can corrupt a qcow2 disk; QEMU's own snapshot support is not available in this core.</li>
+      <li><strong>Before deleting the app:</strong> copy the folder first. Deleting the app deletes its Documents directory, and the phones go with it.</li>
+    </ul>
+    <p>iCloud device backups may include the app's Documents directory, but do not rely on that as your only copy. A manual folder copy is predictable.</p>
+
+    <h2 id="clone">Clone a phone</h2>
+    <p><strong>Clone</strong> in the library copies the whole folder to a new UUID and gives the copy a new name. The copy has its own disks, so changes in one phone do not reach the other. A clone takes about as much space as the original. Use it before testing a different kernel or a risky guest change.</p>
+
+    <h2 id="delete">Delete a phone</h2>
+    <div class="callout warn">
+      <strong>Delete is permanent.</strong>
+      <p>The app removes the entire UUID folder, including <code>instance.json</code> and every disk. There is no trash and no undo. Copy the folder first if you may want the phone again.</p>
+    </div>
+    <p>Deleting a phone does not delete the IPA, the core, or the Debian image in another phone's folder. Each phone keeps its own copy of the firmware it installed.</p>
+
+    <h2 id="space">Disk space</h2>
+    <p>Debian is about 326 MB compressed and grows after install. A Linux phone starts with a 1 GB data disk; Android uses 32 GB of virtual data by default, though a qcow2 disk only uses what the guest writes. Keep at least 2 GB free before creating a Linux phone, and more for Android.</p>
+    <p>Check free space in <strong>iOS Settings → General → iPhone Storage</strong> before you create a phone. If the download or disk creation fails, free space is the first thing to check.</p>
+
+    <h2 id="privacy">What leaves the device</h2>
+    <p>The app downloads firmware from the URLs in its catalogue and does not upload your disks or logs. This QEMU configuration adds no network device, so the guest has no network access. The docs site is static and does not track you. Treat guest data as data on a virtual machine, not as data protected by iOS.</p>
+
+    <div class="pager">
+      <a href="brands.html"><span class="pager-label">Previous</span><span class="pager-title">← Supported brands</span></a>
+      <a class="next" href="troubleshooting.html"><span class="pager-label">Next</span><span class="pager-title">Troubleshooting →</span></a>
+    </div>
+  </main>
+
+  <aside class="toc" data-toc aria-label="On this page"><p>On this page</p></aside>
+</div>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <p>ePhone docs. QEMU and the core are GPL-2.0-or-later. <a href="credits.html">Credits and licenses</a>.</p>
+    <div class="footer-links"><a href="https://github.com/RunContainer-7/ePhone">Source</a><a href="https://github.com/RunContainer-7/ePhone/actions">Build runs</a><a href="download.html">Download</a></div>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,529 @@
+//
+//  HomeLibraryView.swift
+//  ePhone
+//
+//  The dark device library: grid of created phones, live JIT badge, boot and
+//  manage actions.
+//
+
+import SwiftUI
+import UIKit
+
+struct HomeLibraryView: View {
+    @ObservedObject var store: LibraryStore
+
+    @State private var activeSheet: LibrarySheet?
+    @State private var bootTarget: VirtualPhoneInstance?
+    @State private var pendingDelete: VirtualPhoneInstance?
+    @State private var cloneAlert: LibraryAlert?
+    @State private var jitStatus = JITDetector.current()
+    @State private var coreInstalled = false
+    @State private var coreFileFound = false
+    @State private var coreSetupBrand: PhoneBrand = .android
+
+    private let columns = [GridItem(.adaptive(minimum: 162), spacing: 14)]
+
+    init(store: LibraryStore) {
+        _store = ObservedObject(wrappedValue: store)
+    }
+
+    var body: some View {
+        NavigationView {
+            ZStack {
+                background
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 20) {
+                        header
+                        jitBanner
+                        if !coreInstalled {
+                            coreBanner
+                        }
+
+                        HStack(spacing: 8) {
+                            Text("DEVICES")
+                                .font(.system(size: 10, weight: .bold, design: .rounded))
+                                .tracking(1.8)
+                                .foregroundColor(.white.opacity(0.4))
+                            Text("\(store.instances.count)")
+                                .font(.system(size: 10, weight: .bold, design: .rounded))
+                                .foregroundColor(.white.opacity(0.25))
+                            Spacer()
+                            if !store.instances.isEmpty {
+                                Button(action: { activeSheet = .create }) {
+                                    Label("New", systemImage: "plus")
+                                        .font(.system(size: 11, weight: .bold, design: .rounded))
+                                        .foregroundColor(BrandTheme.accent(.android))
+                                }
+                                .buttonStyle(PlainButtonStyle())
+                            }
+                        }
+
+                        if store.instances.isEmpty {
+                            emptyState
+                        } else {
+                            LazyVGrid(columns: columns, spacing: 14) {
+                                ForEach(store.instances) { instance in
+                                    DeviceLibraryCard(instance: instance,
+                                                      onBoot: { bootTarget = instance },
+                                                      onClone: { clone(instance) },
+                                                      onDelete: { pendingDelete = instance })
+                                }
+                            }
+                        }
+
+                        Text("ePhone ships no vendor firmware and no emulator core. A direct file or a local import is needed for firmware, and Boot needs a signed core.")
+                            .font(.system(size: 9, weight: .medium, design: .rounded))
+                            .foregroundColor(.white.opacity(0.28))
+                            .padding(.top, 8)
+                    }
+                    .padding(.horizontal, 18)
+                    .padding(.top, 10)
+                    .padding(.bottom, 28)
+                }
+            }
+            .navigationBarHidden(true)
+        }
+        .navigationViewStyle(StackNavigationViewStyle())
+        .sheet(item: $activeSheet, onDismiss: { store.reload(); refreshRuntimeState() }) { sheet in
+            switch sheet {
+            case .create:
+                CreatePhoneSheetView(store: store)
+            case .jit:
+                JITStatusSheet(status: jitStatus, onChange: { jitStatus = $0 })
+            case .core:
+                CoreSetupSheet(brand: coreSetupBrand) {
+                    refreshRuntimeState()
+                }
+            }
+        }
+        .fullScreenCover(item: $bootTarget, onDismiss: { store.reload(); refreshRuntimeState() }) { instance in
+            EmulatorScreenView(instance: instance)
+        }
+        .alert(item: $pendingDelete) { instance in
+            Alert(title: Text("Delete \(instance.name)?"),
+                  message: Text("This removes the device folder, its disks and snapshots."),
+                  primaryButton: .destructive(Text("Delete")) {
+                      store.delete(instance)
+                  },
+                  secondaryButton: .cancel())
+        }
+        .alert(item: $cloneAlert) { alert in
+            Alert(title: Text("Clone failed"),
+                  message: Text(alert.message),
+                  dismissButton: .default(Text("OK")))
+        }
+        .onAppear {
+            store.reload()
+            refreshRuntimeState()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            refreshRuntimeState()
+        }
+    }
+
+    private var background: some View {
+        ZStack {
+            Color(hex: "07090C")
+            RadialGradient(colors: [Color(hex: "173A5E").opacity(0.55), Color.clear],
+                           center: .topLeading, startRadius: 10, endRadius: 620)
+            RadialGradient(colors: [Color(hex: "3C1B5E").opacity(0.28), Color.clear],
+                           center: .bottomTrailing, startRadius: 10, endRadius: 520)
+        }
+        .ignoresSafeArea()
+    }
+
+    private var header: some View {
+        HStack(alignment: .center, spacing: 10) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text("ePhone")
+                    .font(.system(size: 34, weight: .heavy, design: .rounded))
+                    .foregroundStyle(LinearGradient(colors: [.white, Color(hex: "9CC4F0")],
+                                                    startPoint: .topLeading,
+                                                    endPoint: .bottomTrailing))
+                Text("Seven platforms. Create in one tap.")
+                    .font(.system(size: 12, weight: .medium, design: .rounded))
+                    .foregroundColor(.white.opacity(0.45))
+            }
+            Spacer()
+            Button(action: { activeSheet = .create }) {
+                HStack(spacing: 6) {
+                    Image(systemName: "plus")
+                        .font(.system(size: 12, weight: .heavy))
+                    Text("Create")
+                        .font(.system(size: 12, weight: .bold, design: .rounded))
+                }
+                .foregroundColor(.black)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .background(
+                    Capsule().fill(LinearGradient(colors: [Color(hex: "7FE0B0"), Color(hex: "3DDC84")],
+                                                  startPoint: .topLeading,
+                                                  endPoint: .bottomTrailing))
+                )
+                .shadow(color: Color(hex: "3DDC84").opacity(0.35), radius: 12, x: 0, y: 4)
+            }
+            .buttonStyle(PlainButtonStyle())
+        }
+    }
+
+    private var coreBanner: some View {
+        Button(action: {
+            coreSetupBrand = store.instances.first?.brand ?? .android
+            activeSheet = .core
+        }) {
+            HStack(spacing: 10) {
+                ZStack {
+                    Circle()
+                        .fill(Color.orange.opacity(0.15))
+                        .frame(width: 30, height: 30)
+                    Image(systemName: "cpu")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundColor(.orange)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(coreFileFound ? "Core file found — not loaded" : "Emulator core missing")
+                        .font(.system(size: 12, weight: .bold, design: .rounded))
+                        .foregroundColor(.white.opacity(0.9))
+                        .lineLimit(1)
+                    Text(coreFileFound
+                         ? "Tap to test it. An unsigned file will not load."
+                         : "Boot cannot start. Tap to add or test a core.")
+                        .font(.system(size: 9, weight: .medium, design: .rounded))
+                        .foregroundColor(.white.opacity(0.4))
+                        .lineLimit(1)
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundColor(.white.opacity(0.25))
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .background(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(Color.orange.opacity(0.06))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .stroke(Color.orange.opacity(0.18), lineWidth: 0.7)
+                    )
+            )
+        }
+        .buttonStyle(PlainButtonStyle())
+    }
+
+    private var jitBanner: some View {
+        Button(action: { activeSheet = .jit }) {
+            HStack(spacing: 10) {
+                ZStack {
+                    Circle()
+                        .fill((jitStatus.isActive ? Color.green : Color.orange).opacity(0.15))
+                        .frame(width: 30, height: 30)
+                    Image(systemName: jitStatus.isActive ? "bolt.fill" : "tortoise.fill")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundColor(jitStatus.isActive ? .green : .orange)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(jitStatus.badgeText)
+                        .font(.system(size: 12, weight: .bold, design: .rounded))
+                        .foregroundColor(.white.opacity(0.9))
+                        .lineLimit(1)
+                    Text(jitStatus.isActive
+                         ? "Debugger attached. Fast translation."
+                         : (jitStatus.signing.isDevelopmentSigned
+                            ? "Tap to attach StikDebug and turn JIT on."
+                            : "No get-task-allow. Tap for signing help."))
+                        .font(.system(size: 9, weight: .medium, design: .rounded))
+                        .foregroundColor(.white.opacity(0.4))
+                        .lineLimit(1)
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundColor(.white.opacity(0.25))
+            }
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .background(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(Color.white.opacity(0.045))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .stroke(Color.white.opacity(0.07), lineWidth: 0.7)
+                    )
+            )
+        }
+        .buttonStyle(PlainButtonStyle())
+    }
+
+    private var emptyState: some View {
+        VStack(spacing: 16) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 26, style: .continuous)
+                    .fill(BrandTheme.wallpaper(.android))
+                    .frame(width: 96, height: 168)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 26, style: .continuous)
+                            .stroke(Color.white.opacity(0.15), lineWidth: 1)
+                    )
+                Image(systemName: "iphone")
+                    .font(.system(size: 34, weight: .light))
+                    .foregroundColor(.white.opacity(0.8))
+            }
+            .padding(.top, 6)
+
+            VStack(spacing: 5) {
+                Text("No ePhones yet")
+                    .font(.system(size: 18, weight: .bold, design: .rounded))
+                    .foregroundColor(.white)
+                Text("Create an iPhone, Pixel, HyperOS, One UI,\nOpenHarmony, Fire OS or Lumia in one tap.")
+                    .font(.system(size: 11, weight: .medium, design: .rounded))
+                    .foregroundColor(.white.opacity(0.45))
+                    .multilineTextAlignment(.center)
+            }
+
+            Button(action: { activeSheet = .create }) {
+                Label("Create your first ePhone", systemImage: "plus.circle.fill")
+                    .font(.system(size: 12, weight: .bold, design: .rounded))
+                    .foregroundColor(.black)
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 11)
+                    .background(Capsule().fill(BrandTheme.accent(.android)))
+            }
+            .buttonStyle(PlainButtonStyle())
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 30)
+        .background(
+            RoundedRectangle(cornerRadius: 22, style: .continuous)
+                .fill(Color.white.opacity(0.035))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 22, style: .continuous)
+                        .stroke(Color.white.opacity(0.08), lineWidth: 0.8)
+                )
+        )
+    }
+
+    private func refreshRuntimeState() {
+        jitStatus = JITDetector.current()
+        if let first = store.instances.first {
+            coreSetupBrand = first.brand
+        }
+        let report = QEMUCoreSupport.report(for: coreSetupBrand)
+        coreInstalled = report.isAvailable
+        coreFileFound = report.isFileFound
+    }
+
+    private func clone(_ instance: VirtualPhoneInstance) {
+        do {
+            _ = try store.clone(instance)
+        } catch {
+            cloneAlert = LibraryAlert(message: error.localizedDescription)
+        }
+    }
+}
+
+struct LibraryAlert: Identifiable {
+    let id = UUID()
+    let message: String
+}
+
+private enum LibrarySheet: String, Identifiable {
+    case create
+    case jit
+    case core
+
+    var id: String { rawValue }
+}
+
+// MARK: - Device card
+
+struct DeviceLibraryCard: View {
+    let instance: VirtualPhoneInstance
+    let onBoot: () -> Void
+    let onClone: () -> Void
+    let onDelete: () -> Void
+
+    @State private var thumbnail: UIImage?
+
+    init(instance: VirtualPhoneInstance,
+         onBoot: @escaping () -> Void,
+         onClone: @escaping () -> Void,
+         onDelete: @escaping () -> Void) {
+        self.instance = instance
+        self.onBoot = onBoot
+        self.onClone = onClone
+        self.onDelete = onDelete
+    }
+
+    private var brand: PhoneBrand { instance.brand }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            ZStack(alignment: .top) {
+                RoundedRectangle(cornerRadius: 17, style: .continuous)
+                    .fill(BrandTheme.wallpaper(brand))
+
+                MiniDevicePreview(instance: instance, thumbnail: thumbnail)
+                    .padding(.top, 14)
+
+                HStack(alignment: .top) {
+                    brandBadge
+                    Spacer()
+                    Menu {
+                        Button(action: onBoot) {
+                            Label("Boot", systemImage: "play.fill")
+                        }
+                        Button(action: onClone) {
+                            Label("Clone", systemImage: "plus.square.on.square")
+                        }
+                        Button(role: .destructive, action: onDelete) {
+                            Label("Delete", systemImage: "trash")
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundColor(.white.opacity(0.75))
+                            .frame(width: 24, height: 24)
+                            .background(Circle().fill(Color.black.opacity(0.35)))
+                    }
+                }
+                .padding(8)
+            }
+            .frame(height: 178)
+            .clipShape(RoundedRectangle(cornerRadius: 17, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 17, style: .continuous)
+                    .stroke(Color.white.opacity(0.08), lineWidth: 0.8)
+            )
+
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 5) {
+                    Text(instance.name)
+                        .font(.system(size: 13, weight: .bold, design: .rounded))
+                        .foregroundColor(.white)
+                        .lineLimit(1)
+                    if !instance.isProvisioned {
+                        Text("SETUP")
+                            .font(.system(size: 6.5, weight: .heavy, design: .rounded))
+                            .foregroundColor(.orange)
+                            .padding(.horizontal, 4)
+                            .padding(.vertical, 2)
+                            .background(Capsule().fill(Color.orange.opacity(0.14)))
+                    }
+                }
+                Text(instance.presetName)
+                    .font(.system(size: 9, weight: .medium, design: .rounded))
+                    .foregroundColor(.white.opacity(0.4))
+                    .lineLimit(1)
+                Text(instance.resourceSummary)
+                    .font(.system(size: 9, weight: .semibold, design: .rounded))
+                    .foregroundColor(.white.opacity(0.55))
+                    .lineLimit(1)
+            }
+
+            Button(action: onBoot) {
+                HStack(spacing: 5) {
+                    Image(systemName: "play.fill")
+                        .font(.system(size: 9, weight: .heavy))
+                    Text("Boot")
+                        .font(.system(size: 11, weight: .bold, design: .rounded))
+                }
+                .foregroundColor(.black)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 8)
+                .background(Capsule().fill(BrandTheme.accent(brand)))
+            }
+            .buttonStyle(PlainButtonStyle())
+        }
+        .padding(9)
+        .background(
+            RoundedRectangle(cornerRadius: 21, style: .continuous)
+                .fill(Color.white.opacity(0.045))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 21, style: .continuous)
+                        .stroke(Color.white.opacity(0.075), lineWidth: 0.8)
+                )
+        )
+        .contextMenu {
+            Button(action: onClone) {
+                Label("Clone", systemImage: "plus.square.on.square")
+            }
+            Button(role: .destructive, action: onDelete) {
+                Label("Delete", systemImage: "trash")
+            }
+        }
+        .onAppear {
+            thumbnail = UIImage(contentsOfFile: instance.snapshotThumbnailURL.path)
+        }
+    }
+
+    private var brandBadge: some View {
+        HStack(spacing: 4) {
+            Image(systemName: brand.symbolName)
+                .font(.system(size: 8, weight: .bold))
+            Text(brand.displayName)
+                .font(.system(size: 8, weight: .bold, design: .rounded))
+        }
+        .foregroundColor(.white)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 4)
+        .background(Capsule().fill(BrandTheme.accent(brand).opacity(0.85)))
+    }
+}
+
+private struct MiniDevicePreview: View {
+    let instance: VirtualPhoneInstance
+    let thumbnail: UIImage?
+
+    var body: some View {
+        GeometryReader { geometry in
+            let height = max(60, geometry.size.height - 4)
+            let width = min(geometry.size.width - 24, height * instance.brand.screenAspect + 12)
+            ZStack {
+                RoundedRectangle(cornerRadius: 15, style: .continuous)
+                    .fill(Color.black)
+                    .frame(width: width + 8, height: height)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 15, style: .continuous)
+                            .stroke(Color.white.opacity(0.22), lineWidth: 1)
+                    )
+
+                Group {
+                    if let thumbnail = thumbnail {
+                        Image(uiImage: thumbnail)
+                            .resizable()
+                            .scaledToFill()
+                    } else {
+                        ZStack {
+                            BrandTheme.wallpaper(instance.brand)
+                            VStack(spacing: 5) {
+                                Image(systemName: instance.brand.symbolName)
+                                    .font(.system(size: 18, weight: .light))
+                                    .foregroundColor(.white.opacity(0.85))
+                                Text(instance.brand.displayName)
+                                    .font(.system(size: 7, weight: .bold, design: .rounded))
+                                    .foregroundColor(.white.opacity(0.6))
+                            }
+                        }
+                    }
+                }
+                .frame(width: width, height: height - 12)
+                .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+
+                if instance.brand.usesAndroidNavigationBar {
+                    Circle()
+                        .fill(Color.black)
+                        .frame(width: 4, height: 4)
+                        .offset(y: -(height / 2) + 10)
+                } else {
+                    Capsule()
+                        .fill(Color.black.opacity(0.8))
+                        .frame(width: width * 0.24, height: 3)
+                        .offset(y: -(height / 2) + 9)
+                }
+            }
+            .frame(width: geometry.size.width, height: height)
+        }
+        .frame(height: 140)
+    }
+}

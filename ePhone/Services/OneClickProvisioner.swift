@@ -1,0 +1,440 @@
+//
+//  OneClickProvisioner.swift
+//  ePhone
+//
+//  Runs the five-step one-click pipeline:
+//    1. create the device folder
+//    2. download the firmware with live progress
+//    3. extract the archive and create virtual disks
+//    4. install the brand specific boot files
+//    5. write instance.json and mark the device provisioned
+//
+
+import Foundation
+
+final class OneClickProvisioner: NSObject, ObservableObject {
+
+    enum Phase: String, Equatable {
+        case idle
+        case preparing
+        case downloading
+        case extracting
+        case installing
+        case finalizing
+        case completed
+        case failed
+
+        var stepNumber: Int {
+            switch self {
+            case .idle: return 0
+            case .preparing: return 1
+            case .downloading: return 2
+            case .extracting: return 3
+            case .installing: return 4
+            case .finalizing, .completed: return 5
+            case .failed: return 0
+            }
+        }
+
+        var title: String {
+            switch self {
+            case .idle: return "Ready"
+            case .preparing: return "Step 1 of 5 · Device folder"
+            case .downloading: return "Step 2 of 5 · Downloading firmware"
+            case .extracting: return "Step 3 of 5 · Extracting and building disks"
+            case .installing: return "Step 4 of 5 · Installing boot files"
+            case .finalizing: return "Step 5 of 5 · Finalizing"
+            case .completed: return "Setup finished"
+            case .failed: return "Setup failed"
+            }
+        }
+
+        var isBusy: Bool {
+            switch self {
+            case .preparing, .downloading, .extracting, .installing, .finalizing:
+                return true
+            default:
+                return false
+            }
+        }
+    }
+
+    @Published private(set) var phase: Phase = .idle
+    @Published private(set) var progress: Double = 0
+    @Published private(set) var statusText = "Choose a brand and preset to create an ePhone."
+    @Published private(set) var detailText = ""
+    @Published private(set) var speedText = ""
+    @Published private(set) var logLines: [String] = []
+    @Published private(set) var createdInstance: VirtualPhoneInstance?
+    @Published private(set) var errorMessage: String?
+
+    private let workQueue = DispatchQueue(label: "com.ephone.provisioner", qos: .userInitiated)
+    private let stateLock = NSLock()
+    private var cancelled = false
+    private var downloader: FirmwareDownloader?
+
+    var isBusy: Bool { phase.isBusy }
+
+    // MARK: - Public API
+
+    /// Starts the one-click pipeline for a new device.
+    func createPhone(name: String,
+                     brand: PhoneBrand,
+                     preset: FirmwareCatalogItem,
+                     ramMB: Int,
+                     storageGB: Int,
+                     overrideURL: String?) {
+        reset()
+        setCancelled(false)
+
+        var link = preset.downloadURL
+        if let override = overrideURL?.trimmingCharacters(in: .whitespacesAndNewlines), !override.isEmpty {
+            link = override
+        }
+
+        workQueue.async { [weak self] in
+            self?.runPipeline(name: name,
+                              brand: brand,
+                              preset: preset,
+                              ramMB: ramMB,
+                              storageGB: storageGB,
+                              downloadLink: link,
+                              localFile: nil)
+        }
+    }
+
+    /// Starts the pipeline with a local firmware file picked by the user.
+    func importLocalFile(_ sourceURL: URL,
+                         name: String,
+                         brand: PhoneBrand,
+                         preset: FirmwareCatalogItem,
+                         ramMB: Int,
+                         storageGB: Int) {
+        reset()
+        setCancelled(false)
+
+        workQueue.async { [weak self] in
+            self?.runPipeline(name: name,
+                              brand: brand,
+                              preset: preset,
+                              ramMB: ramMB,
+                              storageGB: storageGB,
+                              downloadLink: nil,
+                              localFile: sourceURL)
+        }
+    }
+
+    /// Cancels the running pipeline.
+    func cancel() {
+        setCancelled(true)
+        downloader?.cancel()
+        publish {
+            self.statusText = "Cancelling..."
+        }
+    }
+
+    /// Clears the result and returns the sheet to its initial state.
+    func reset() {
+        downloader?.cancel()
+        downloader = nil
+        setCancelled(false)
+        publish {
+            self.phase = .idle
+            self.progress = 0
+            self.statusText = "Choose a brand and preset to create an ePhone."
+            self.detailText = ""
+            self.speedText = ""
+            self.logLines = []
+            self.createdInstance = nil
+            self.errorMessage = nil
+        }
+    }
+
+    // MARK: - Pipeline
+
+    private func runPipeline(name: String,
+                             brand: PhoneBrand,
+                             preset: FirmwareCatalogItem,
+                             ramMB: Int,
+                             storageGB: Int,
+                             downloadLink: String?,
+                             localFile: URL?) {
+        let id = UUID()
+        let directory = AppPaths.directory(for: id)
+
+        do {
+            // Step 1: folder.
+            setPhase(.preparing, progress: 0.02,
+                     status: "Creating an isolated device folder",
+                     detail: "ePhones/\(id.uuidString)")
+            appendLog("Created device folder for \(name).")
+            try AppPaths.ensureDirectory(directory)
+            try checkCancelled()
+
+            var instance = VirtualPhoneInstance(id: id,
+                                                name: name,
+                                                brand: brand,
+                                                presetName: preset.title,
+                                                ramMB: ramMB,
+                                                storageGB: storageGB,
+                                                diskImagePath: AppPaths.relativePath(for: directory.appendingPathComponent("system.img")),
+                                                snapshotPath: AppPaths.relativePath(for: directory.appendingPathComponent("userdata.qcow2")),
+                                                isProvisioned: false,
+                                                createdAt: Date())
+
+            // Step 2: obtain the firmware.
+            let firmwareURL: URL
+            if let localFile = localFile {
+                setPhase(.downloading, progress: 0.10,
+                         status: "Copying the selected firmware file",
+                         detail: localFile.lastPathComponent)
+                firmwareURL = try copyLocalFirmware(localFile, into: directory)
+                setPhase(.downloading, progress: 0.55,
+                         status: "Firmware file ready",
+                         detail: firmwareURL.lastPathComponent)
+                appendLog("Imported \(firmwareURL.lastPathComponent).")
+            } else {
+                guard let link = downloadLink, let url = URL(string: link),
+                      let scheme = url.scheme?.lowercased(), scheme == "https" || scheme == "http" else {
+                    throw DownloadError.invalidURL(downloadLink ?? "empty")
+                }
+                let extensionName = Self.fileExtension(for: preset, url: url)
+                let destination = directory.appendingPathComponent("firmware.\(extensionName)")
+                setPhase(.downloading, progress: 0.04,
+                         status: "Contacting \(url.host ?? "the server")",
+                         detail: preset.displayLabel)
+                appendLog("Downloading \(preset.displayLabel) (\(preset.sizeText)).")
+                firmwareURL = try downloadFirmware(url: url,
+                                                   destination: destination,
+                                                   expectedBytes: Int64(preset.sizeMB) * 1_048_576)
+            }
+            try checkCancelled()
+
+            // Step 3: extract.
+            setPhase(.extracting, progress: 0.58,
+                     status: "Extracting \(firmwareURL.lastPathComponent)",
+                     detail: "Reading the archive with a streaming decoder")
+            appendLog("Extracting firmware archive...")
+            let extracted = try ArchiveExtractor.extract(archive: firmwareURL, to: directory) { [weak self] fraction in
+                let mapped = 0.58 + (fraction * 0.16)
+                self?.updateProgress(mapped, detail: "Extracted \(Int(fraction * 100))%")
+            }
+            appendLog("Extracted \(extracted.count) file(s).")
+            try checkCancelled()
+
+            // Step 4: brand specific installation.
+            setPhase(.installing, progress: 0.78,
+                     status: "Preparing the \(brand.displayName) boot chain",
+                     detail: "Creating virtual disks and boot arguments")
+            let manifest = try FirmwareInstaller.install(instance: instance,
+                                                         catalogItem: preset,
+                                                         directory: directory,
+                                                         extracted: extracted,
+                                                         log: { [weak self] message in
+                                                             self?.appendLog(message)
+                                                         })
+            try manifest.save(to: directory)
+
+            instance.diskImagePath = AppPaths.relativePath(for: directory.appendingPathComponent(manifest.primaryDisk))
+            if let snapshotDisk = manifest.snapshotDisk {
+                instance.snapshotPath = AppPaths.relativePath(for: directory.appendingPathComponent(snapshotDisk))
+            } else if let userData = manifest.userDataDisk {
+                instance.snapshotPath = AppPaths.relativePath(for: directory.appendingPathComponent(userData))
+            }
+            appendLog("Boot manifest written.")
+            try checkCancelled()
+
+            // Step 5: finalize.
+            setPhase(.finalizing, progress: 0.95,
+                     status: "Saving the device",
+                     detail: "Writing instance.json")
+            instance.isProvisioned = true
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+            let data = try encoder.encode(instance)
+            try data.write(to: directory.appendingPathComponent("instance.json"), options: .atomic)
+
+            try? FileManager.default.removeItem(at: firmwareURL)
+            appendLog("Setup finished. Boot needs a compatible QEMU core and a bootable image.")
+
+            publish {
+                self.phase = .completed
+                self.progress = 1.0
+                self.statusText = "\(instance.name) setup finished"
+                self.detailText = "Boot needs a compatible QEMU core and a bootable image."
+                self.speedText = ""
+                self.createdInstance = instance
+                self.downloader = nil
+            }
+        } catch {
+            downloader?.cancel()
+            downloader = nil
+            try? FileManager.default.removeItem(at: directory)
+
+            let message = error.localizedDescription
+            publish {
+                self.phase = .failed
+                self.progress = 0
+                self.statusText = "Setup stopped"
+                self.detailText = message
+                self.speedText = ""
+                self.errorMessage = message
+                self.logLines.append("Error: \(message)")
+            }
+        }
+    }
+
+    // MARK: - Download
+
+    private func downloadFirmware(url: URL,
+                                  destination: URL,
+                                  expectedBytes: Int64) throws -> URL {
+        try AppPaths.ensureDirectory(destination.deletingLastPathComponent())
+
+        let downloader = FirmwareDownloader()
+        self.downloader = downloader
+        let semaphore = DispatchSemaphore(value: 0)
+        var result: Result<URL, Error>?
+
+        downloader.download(from: url, to: destination, progress: { [weak self] received, expected, bytesPerSecond in
+            let total = expected > 0 ? expected : expectedBytes
+            let fraction = total > 0 ? min(1.0, Double(received) / Double(total)) : 0
+            let mapped = 0.04 + (fraction * 0.52)
+            let speed = bytesPerSecond > 0
+                ? String(format: "%.2f MB/s", bytesPerSecond / 1_048_576)
+                : "Receiving..."
+            let sizeText = "\(ByteCountFormatter.string(fromByteCount: received, countStyle: .file)) of \(total > 0 ? ByteCountFormatter.string(fromByteCount: total, countStyle: .file) : "unknown size")"
+            let status = "Downloading \(url.lastPathComponent)"
+            DispatchQueue.main.async {
+                guard let self = self else { return }
+                self.updateProgressLocked(mapped, status: status, detail: sizeText, speed: speed)
+            }
+        }, completion: { downloadResult in
+            result = downloadResult
+            semaphore.signal()
+        })
+
+        while semaphore.wait(timeout: .now() + 0.5) == .timedOut {
+            if isCancelled() {
+                downloader.cancel()
+                semaphore.wait()
+                break
+            }
+        }
+
+        self.downloader = nil
+
+        guard let finalResult = result else {
+            throw DownloadError.cancelled
+        }
+        switch finalResult {
+        case .success(let file):
+            let size = ArchiveExtractor.fileSize(file)
+            appendLog("Download finished (\(ByteCountFormatter.string(fromByteCount: size, countStyle: .file))).")
+            return file
+        case .failure(let error):
+            throw error
+        }
+    }
+
+    private func copyLocalFirmware(_ source: URL, into directory: URL) throws -> URL {
+        let didAccess = source.startAccessingSecurityScopedResource()
+        defer {
+            if didAccess {
+                source.stopAccessingSecurityScopedResource()
+            }
+        }
+
+        let extensionName = source.pathExtension.isEmpty ? "img" : source.pathExtension.lowercased()
+        let destination = directory.appendingPathComponent("firmware.\(extensionName)")
+        if FileManager.default.fileExists(atPath: destination.path) {
+            try FileManager.default.removeItem(at: destination)
+        }
+        try FileManager.default.copyItem(at: source, to: destination)
+        return destination
+    }
+
+    private static func fileExtension(for preset: FirmwareCatalogItem, url: URL) -> String {
+        let extensionName = url.pathExtension.lowercased()
+        let known = ["zip", "ipsw", "xz", "img", "bin", "qcow2", "iso", "vhd", "vhdx", "tar", "gz"]
+        if known.contains(extensionName) {
+            return extensionName
+        }
+        switch preset.archiveType {
+        case .zip:
+            return "zip"
+        case .xz:
+            return "xz"
+        case .raw:
+            return preset.brand.firmwareFormat.rawValue
+        }
+    }
+
+    // MARK: - State helpers
+
+    private func publish(_ block: @escaping () -> Void) {
+        DispatchQueue.main.async(execute: block)
+    }
+
+    private func setPhase(_ phase: Phase,
+                          progress: Double,
+                          status: String,
+                          detail: String,
+                          speed: String = "") {
+        publish {
+            self.phase = phase
+            self.progress = progress
+            self.statusText = status
+            self.detailText = detail
+            self.speedText = speed
+        }
+    }
+
+    private func updateProgress(_ progress: Double, detail: String) {
+        publish {
+            self.progress = min(1.0, max(0.0, progress))
+            self.detailText = detail
+        }
+    }
+
+    private func updateProgressLocked(_ progress: Double,
+                                      status: String,
+                                      detail: String,
+                                      speed: String) {
+        self.progress = min(1.0, max(0.0, progress))
+        self.statusText = status
+        self.detailText = detail
+        self.speedText = speed
+    }
+
+    private func appendLog(_ message: String) {
+        let formatter = DateFormatter()
+        formatter.dateFormat = "HH:mm:ss"
+        let line = "[\(formatter.string(from: Date()))] \(message)"
+        publish {
+            self.logLines.append(line)
+            if self.logLines.count > 250 {
+                self.logLines.removeFirst(self.logLines.count - 250)
+            }
+        }
+    }
+
+    private func setCancelled(_ value: Bool) {
+        stateLock.lock()
+        cancelled = value
+        stateLock.unlock()
+    }
+
+    private func isCancelled() -> Bool {
+        stateLock.lock()
+        let value = cancelled
+        stateLock.unlock()
+        return value
+    }
+
+    private func checkCancelled() throws {
+        if isCancelled() {
+            throw DownloadError.cancelled
+        }
+    }
+}

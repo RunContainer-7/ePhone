@@ -1,0 +1,316 @@
+//
+//  CoreSetupView.swift
+//  ePhone
+//
+//  Shows why this build has no QEMU engine, where the app looks for one, and
+//  lets the user import and test a core file.
+//
+
+import SwiftUI
+import UIKit
+
+struct CoreSetupSheet: View {
+    private enum Sheet: String, Identifiable {
+        case picker
+        case jit
+
+        var id: String { rawValue }
+    }
+
+    let brand: PhoneBrand
+    var onCoreLoaded: (() -> Void)?
+
+    @Environment(\.presentationMode) private var presentationMode
+    @State private var report: QEMUCoreReport
+    @State private var activeSheet: Sheet?
+    @State private var showPaths = false
+    @State private var message: String?
+    @State private var messageIsError = false
+
+    init(brand: PhoneBrand, onCoreLoaded: (() -> Void)? = nil) {
+        self.brand = brand
+        self.onCoreLoaded = onCoreLoaded
+        _report = State(initialValue: QEMUCoreSupport.report(for: brand))
+    }
+
+    var body: some View {
+        NavigationView {
+            ZStack {
+                Color(hex: "07090C").ignoresSafeArea()
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 18) {
+                        header
+                        if let message = message {
+                            messageBanner(message)
+                        }
+                        explanation
+                        expectedFiles
+                        actions
+                        searchPaths
+                        notes
+                    }
+                    .padding(20)
+                }
+            }
+            .navigationTitle("Emulator Core")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button("Done") { presentationMode.wrappedValue.dismiss() }
+                }
+            }
+        }
+        .navigationViewStyle(StackNavigationViewStyle())
+        .preferredColorScheme(.dark)
+        .sheet(item: $activeSheet) { sheet in
+            switch sheet {
+            case .picker:
+                DocumentPicker { url in
+                    activeSheet = nil
+                    importCore(url)
+                }
+            case .jit:
+                JITStatusSheet(status: JITDetector.current())
+            }
+        }
+        .onAppear { refresh() }
+    }
+
+    // MARK: - Header
+
+    private var header: some View {
+        HStack(spacing: 12) {
+            ZStack {
+                Circle()
+                    .fill((report.isAvailable ? Color.green : Color.orange).opacity(0.16))
+                    .frame(width: 52, height: 52)
+                Image(systemName: report.isAvailable ? "checkmark.seal.fill" : "cpu")
+                    .font(.system(size: 21, weight: .bold))
+                    .foregroundColor(report.isAvailable ? .green : .orange)
+            }
+            VStack(alignment: .leading, spacing: 3) {
+                Text(report.statusTitle)
+                    .font(.system(size: 20, weight: .heavy, design: .rounded))
+                    .foregroundColor(.white)
+                Text(report.isFileFound
+                     ? (report.foundFileName ?? "Core file found")
+                     : (report.bridgeReportsCore
+                        ? "A core for another mode is loaded"
+                        : "This IPA has no QEMU engine"))
+                    .font(.system(size: 11, weight: .semibold, design: .rounded))
+                    .foregroundColor(report.isAvailable ? .green.opacity(0.85) : .orange.opacity(0.9))
+                    .lineLimit(2)
+            }
+        }
+    }
+
+    private func messageBanner(_ text: String) -> some View {
+        HStack(alignment: .top, spacing: 7) {
+            Image(systemName: messageIsError ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+                .font(.system(size: 11, weight: .bold))
+                .foregroundColor(messageIsError ? .orange : .green)
+            Text(text)
+                .font(.system(size: 11, weight: .medium, design: .rounded))
+                .foregroundColor(.white.opacity(0.8))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(11)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 12, style: .continuous)
+            .fill((messageIsError ? Color.orange : Color.green).opacity(0.10)))
+    }
+
+    private var explanation: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("WHY BOOT STOPS")
+                .font(.system(size: 9, weight: .bold, design: .rounded))
+                .tracking(1.4)
+                .foregroundColor(.white.opacity(0.35))
+            Text("ePhone needs a QEMU core to start a virtual phone. This build of the app does not contain one, so Boot stops with a core error.")
+                .font(.system(size: 12, weight: .regular, design: .rounded))
+                .foregroundColor(.white.opacity(0.68))
+                .fixedSize(horizontal: false, vertical: true)
+            Text("iOS does not let an app download new executable code and load it. A normal install needs the core inside the signed app. The import below only works on a device that allows unsigned code, for example TrollStore.")
+                .font(.system(size: 11, weight: .regular, design: .rounded))
+                .foregroundColor(.white.opacity(0.45))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var expectedFiles: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("FILES ePhone LOOKS FOR")
+                .font(.system(size: 9, weight: .bold, design: .rounded))
+                .tracking(1.4)
+                .foregroundColor(.white.opacity(0.35))
+            ForEach(Array(report.expectedFileNames.indices), id: \.self) { index in
+                expectedFileRow(name: report.expectedFileNames[index], index: index)
+            }
+            Text("The \(brand.displayName) build uses \(report.binaryName). JIT is \(report.jitEnabled ? "ON" : "OFF") right now.")
+                .font(.system(size: 9, weight: .medium, design: .rounded))
+                .foregroundColor(.white.opacity(0.35))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private func expectedFileRow(name: String, index: Int) -> some View {
+        HStack(spacing: 7) {
+            Text(name)
+                .font(.system(size: 10, weight: .regular, design: .monospaced))
+                .foregroundColor(.white.opacity(0.8))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+            Spacer(minLength: 4)
+            Text(index == 0 ? report.jitLabel : "fallback")
+                .font(.system(size: 7, weight: .heavy, design: .rounded))
+                .foregroundColor(.orange.opacity(0.9))
+                .padding(.horizontal, 5)
+                .padding(.vertical, 2)
+                .background(Capsule().fill(Color.orange.opacity(0.12)))
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
+            .fill(Color.white.opacity(0.04)))
+    }
+
+    private var actions: some View {
+        VStack(spacing: 9) {
+            Button(action: testCore) {
+                Label("Test the core", systemImage: "bolt.horizontal.circle")
+                    .font(.system(size: 12, weight: .bold, design: .rounded))
+                    .foregroundColor(.black)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+                    .background(Capsule().fill(Color.orange.opacity(0.9)))
+            }
+            .buttonStyle(PlainButtonStyle())
+
+            Button(action: { activeSheet = .picker }) {
+                Label("Add a core file (TrollStore only)", systemImage: "square.and.arrow.down")
+                    .font(.system(size: 11, weight: .bold, design: .rounded))
+                    .foregroundColor(.white)
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 12)
+                    .background(Capsule().fill(Color.white.opacity(0.08)))
+                    .overlay(Capsule().stroke(Color.white.opacity(0.12), lineWidth: 0.7))
+            }
+            .buttonStyle(PlainButtonStyle())
+
+            HStack(spacing: 9) {
+                Button(action: { refresh(); message = nil }) {
+                    Label("Check again", systemImage: "arrow.clockwise")
+                        .font(.system(size: 11, weight: .semibold, design: .rounded))
+                        .foregroundColor(.white.opacity(0.75))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 10)
+                        .background(Capsule().fill(Color.white.opacity(0.06)))
+                }
+                .buttonStyle(PlainButtonStyle())
+
+                Button(action: { activeSheet = .jit }) {
+                    Label("JIT & signing", systemImage: "bolt.fill")
+                        .font(.system(size: 11, weight: .semibold, design: .rounded))
+                        .foregroundColor(.white.opacity(0.75))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 10)
+                        .background(Capsule().fill(Color.white.opacity(0.06)))
+                }
+                .buttonStyle(PlainButtonStyle())
+            }
+        }
+    }
+
+    private var searchPaths: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Button(action: {
+                withAnimation(.easeInOut(duration: 0.2)) { showPaths.toggle() }
+            }) {
+                HStack(spacing: 5) {
+                    Text("FOLDERS ePhone SEARCHES")
+                        .font(.system(size: 9, weight: .bold, design: .rounded))
+                        .tracking(1.4)
+                        .foregroundColor(.white.opacity(0.35))
+                    Image(systemName: showPaths ? "chevron.up" : "chevron.down")
+                        .font(.system(size: 7, weight: .bold))
+                        .foregroundColor(.white.opacity(0.3))
+                }
+            }
+            .buttonStyle(PlainButtonStyle())
+
+            if showPaths {
+                ForEach(report.searchDirectories, id: \.absoluteString) { directory in
+                    Text(shortPath(directory.path))
+                        .font(.system(size: 9, weight: .regular, design: .monospaced))
+                        .foregroundColor(.white.opacity(0.45))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                }
+            }
+        }
+    }
+
+    private var notes: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Text("NOTES")
+                .font(.system(size: 9, weight: .bold, design: .rounded))
+                .tracking(1.4)
+                .foregroundColor(.white.opacity(0.35))
+            note("The core must be built for arm64 iOS, export qemu_main (or ephone_qemu_main) and ephone_qemu_framebuffer, and be signed with the same certificate as ePhone. A core without the framebuffer hook is unloaded.")
+            note("A stock qemu-ios build uses a different loader interface and library name. It will not load unless it is built with these hooks.")
+            note("A core is only the CPU emulator. A bootable firmware image is still required. The iPhone setup writes a restore-plan record and a blank NAND, not a bootable restore.")
+            note("JIT ON needs the -jit core. JIT OFF needs the -interp core. The plain name works for both.")
+        }
+    }
+
+    private func note(_ text: String) -> some View {
+        HStack(alignment: .top, spacing: 6) {
+            Circle()
+                .fill(Color.white.opacity(0.25))
+                .frame(width: 3, height: 3)
+                .padding(.top, 5)
+            Text(text)
+                .font(.system(size: 10, weight: .regular, design: .rounded))
+                .foregroundColor(.white.opacity(0.42))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    // MARK: - Actions
+
+    private func refresh() {
+        report = QEMUCoreSupport.report(for: brand)
+    }
+
+    private func importCore(_ url: URL) {
+        do {
+            let destination = try QEMUCoreSupport.importCore(from: url, for: brand)
+            message = "Added \(destination.lastPathComponent) to ePhone/cores. Tap Test the core."
+            messageIsError = false
+            refresh()
+        } catch {
+            message = error.localizedDescription
+            messageIsError = true
+        }
+    }
+
+    private func testCore() {
+        let result = QEMUCoreSupport.loadCore(for: brand)
+        message = result.message
+        messageIsError = !result.success
+        refresh()
+        if result.success {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                onCoreLoaded?()
+            }
+        }
+    }
+
+    private func shortPath(_ path: String) -> String {
+        let home = NSHomeDirectory()
+        if path.hasPrefix(home) {
+            return "~" + String(path.dropFirst(home.count))
+        }
+        return path
+    }
+}
