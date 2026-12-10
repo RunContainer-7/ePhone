@@ -71,6 +71,9 @@
     <h2 id="signing">Why must I re-sign the IPA?</h2>
     <p>Apple ties app signatures to a certificate and a provisioning profile. The download is ad-hoc signed because the project cannot sign with your certificate. AltStore, SideStore, Sideloadly or Xcode replace that signature with yours. A free Apple ID works for 7 days; a paid development certificate lasts a year.</p>
 
+    <h2 id="livecontainer">Can I run ePhone in LiveContainer?</h2>
+    <p>It should work after LiveContainer signs the app. Open ePhone's settings in LiveContainer and tap <strong>Force Sign</strong>. That signs the QEMU library inside <code>Frameworks</code> with LiveContainer's certificate. If the library stays ad-hoc signed, iOS blocks it. Build 5 shows the real error. See the <a href="troubleshooting.html#livecontainer">LiveContainer steps</a>. For the simplest path, install with SideStore or AltStore.</p>
+
     <h2 id="paid">Do I need a paid Apple Developer account?</h2>
     <p>No for the interpreter core. A free Apple ID certificate can install and run it. The trade-off is the 7-day expiry and the need to refresh. A paid account gives a longer certificate and is more convenient.</p>
 

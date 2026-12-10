@@ -90,6 +90,16 @@
       <p>Only Debian's login prompt is expected. If the app reports that the core did not load, read the detail. A common cause after sideloading is a re-sign tool that did not sign nested code. Check that <code>Frameworks/libqemu-system-aarch64.dylib</code> is inside the signed app.</p>
     </div>
 
+    <h2 id="livecontainer">ePhone in LiveContainer</h2>
+    <p>LiveContainer runs ePhone inside its own process. The QEMU library must be signed with LiveContainer's certificate before iOS will load it. Build 5 shows the real core state; older builds could say the app had no QEMU even when the library was present.</p>
+    <ol>
+      <li>Install build 5 from the <a href="download.html">download page</a>.</li>
+      <li>Open the ePhone settings in LiveContainer. Tap <strong>Force Sign</strong> and wait for it to finish.</li>
+      <li>If <strong>Don't Sign New Apps</strong> is on, turn it off. Install ePhone again, then repeat Force Sign.</li>
+      <li>Launch ePhone and open <strong>Emulator Core</strong>. <strong>Core in app bundle</strong> or <strong>Core loaded</strong> means the library is usable.</li>
+    </ol>
+    <p>LiveContainer's signer walks every Mach-O file in the bundle, including <code>Frameworks/libqemu-system-aarch64.dylib</code>. Force Sign is the step that applies it. If the core still does not load, send the exact Boot line. It now comes from iOS and names the cause. A normal install with SideStore or AltStore avoids this extra step.</p>
+
     <h2 id="framebuffer">“Core loaded, but it has no framebuffer hook”</h2>
     <p>The library is a QEMU build, but it was not built with the ePhone adapter. The app unloads it and refuses to boot, because it will not fake a screen. Use the core from the IPA or rebuild with <code>Core/ephone-adapter.c</code>. See the <a href="core.html#loader">loader contract</a>.</p>
 
