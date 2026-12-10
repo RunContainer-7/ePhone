@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Download the IPA · ePhone Docs</title>
-  <meta name="description" content="Download ePhone 1.1.1 build 3. An ad-hoc IPA with a real ARM64 iOS QEMU core and the UEFI firmware inside.">
+  <meta name="description" content="Download ePhone 1.1.1 build 4. An ad-hoc IPA with a real ARM64 iOS QEMU core and the UEFI firmware inside.">
   <link rel="icon" type="image/png" href="assets/icon.png">
   <link rel="apple-touch-icon" href="assets/icon.png">
   <link rel="stylesheet" href="assets/style.css">
@@ -54,7 +54,7 @@
     <p class="side-label">Project</p>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/RunContainer-7/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v1.1.1 · build 3<br>iOS 15.0 or later</div>
+    <div class="side-meta">v1.1.1 · build 4<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
@@ -67,9 +67,9 @@
       <img class="dl-icon" src="assets/icon.png" alt="ePhone app icon">
       <div class="dl-main">
         <h3>ePhone 1.1.1</h3>
-        <p class="dl-sub">Ad-hoc IPA for iPhone and iPad. Build 3.</p>
+        <p class="dl-sub">Ad-hoc IPA for iPhone and iPad. Build 4.</p>
         <div class="dl-meta"><span>iOS 15.0+</span><span>·</span><span>8.7 MB</span><span>·</span><span>arm64</span></div>
-        <div class="sha"><span class="sha-label">SHA-256</span><code id="sha-value">c4a589699995c6218152756d600be07f0ad8d8ac33e328871cba0ff20c9046bd</code><button type="button" data-copy="#sha-value">copy</button></div>
+        <div class="sha"><span class="sha-label">SHA-256</span><code id="sha-value">c3751ea2b956f572323117ef0943f96717f0a346a2bba1014e1acd5ab5b47c18</code><button type="button" data-copy="#sha-value">copy</button></div>
       </div>
       <div class="dl-actions">
         <a class="btn primary" href="download/ePhone-1.1.1-adhoc.ipa" download="ePhone-1.1.1-adhoc.ipa">Download IPA</a>
@@ -87,10 +87,11 @@
       <table>
         <thead><tr><th>Part</th><th>Value</th><th>Notes</th></tr></thead>
         <tbody>
-          <tr><td>App version</td><td><code>1.1.1</code> (build 3)</td><td>SwiftUI app, minimum iOS 15.0.</td></tr>
+          <tr><td>App version</td><td><code>1.1.1</code> (build 4)</td><td>SwiftUI app, minimum iOS 15.0.</td></tr>
+          <tr><td>Changes in build 4</td><td>Core status and loader error</td><td>The Emulator Core screen reports the real core state. If iOS refuses the dylib, Boot shows the loader error and a signing hint.</td></tr>
           <tr><td>QEMU core</td><td><code>libqemu-system-aarch64.dylib</code></td><td>33,522,448 bytes. UTM QEMU 10.0.12, arm64 iOS, TCG interpreter.</td></tr>
           <tr><td>UEFI firmware</td><td><code>edk2-aarch64-code.fd</code></td><td>67,108,864 bytes. Debian AArch64 AAVMF firmware.</td></tr>
-          <tr><td>IPA size</td><td>9,127,691 bytes</td><td>8.7 MB compressed; about 98 MB installed.</td></tr>
+          <tr><td>IPA size</td><td>9,128,129 bytes</td><td>8.7 MB compressed; about 98 MB installed.</td></tr>
           <tr><td>Signature</td><td>Ad-hoc</td><td>Contains <code>get-task-allow</code>. Re-sign before install.</td></tr>
         </tbody>
       </table>
@@ -118,20 +119,20 @@
 shasum -a 256 ePhone-1.1.1-adhoc.ipa
 
 <span class="c"># expected</span>
-c4a589699995c6218152756d600be07f0ad8d8ac33e328871cba0ff20c9046bd</code></pre>
+c3751ea2b956f572323117ef0943f96717f0a346a2bba1014e1acd5ab5b47c18</code></pre>
 
     <h2 id="record">Build record</h2>
     <div class="table-wrap">
       <table>
         <thead><tr><th>Field</th><th>Value</th></tr></thead>
         <tbody>
-          <tr><td>App</td><td>ePhone 1.1.1 (3)</td></tr>
+          <tr><td>App</td><td>ePhone 1.1.1 (4)</td></tr>
           <tr><td>Bundle ID</td><td><code>com.ephone.app</code></td></tr>
           <tr><td>Minimum iOS</td><td>15.0</td></tr>
           <tr><td>Core platform</td><td>Mach-O arm64, iOS, minimum 15.0.0</td></tr>
           <tr><td>Core backend</td><td>TCG interpreter (no JIT)</td></tr>
           <tr><td>Source</td><td><a href="https://github.com/RunContainer-7/ePhone">RunContainer-7/ePhone</a></td></tr>
-          <tr><td>IPA build</td><td><a href="https://github.com/RunContainer-7/ePhone/actions/runs/48654301732">Actions run 48654301732</a></td></tr>
+          <tr><td>IPA build</td><td><a href="https://github.com/RunContainer-7/ePhone/actions/runs/48674421128">Actions run 48674421128</a></td></tr>
           <tr><td>Core build</td><td><a href="https://github.com/RunContainer-7/ePhone/actions/runs/48431002319">Actions run 48431002319</a></td></tr>
         </tbody>
       </table>

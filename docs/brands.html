@@ -53,7 +53,7 @@
     <p class="side-label">Project</p>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/RunContainer-7/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v1.1.1 · build 3<br>iOS 15.0 or later</div>
+    <div class="side-meta">v1.1.1 · build 4<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
@@ -89,6 +89,10 @@
     <p><span class="pill warn">Needs a different core</span></p>
     <p>The iPhone 2G entry uses the <code>iPhone</code> machine, an <code>arm1176</code> CPU and an IPSW. That is 32-bit ARM, so it needs a <code>qemu-system-arm</code> core built with the <code>qemu-ios</code> machine. This IPA ships only the ARM64 <code>qemu-system-aarch64</code> core. Booting an iPhone is not possible with it.</p>
     <p>The installer reads <code>BuildManifest.plist</code>, records the LLB, iBoot, kernelcache and root filesystem paths in <code>restore-plan.json</code>, and creates a blank <code>nand.img</code>. That is a restore plan, not a restored phone. Keep the IPSW; do not expect a boot from this build.</p>
+    <div class="callout warn">
+      <strong>Why this IPA does not bring a qemu-ios core</strong>
+      <p>The maintained qemu-ios project is a separate emulator for 32-bit ARM iPhone hardware. Its library is built for macOS and does not export the loader hooks this app needs. The iPhone path also needs a restored NAND, not the blank disk this installer creates. A dropped-in core would still stop before iOS starts, so this build does not ship one.</p>
+    </div>
 
     <h2 id="android">Android · Pixel / LineageOS 21</h2>
     <p><span class="pill info">GSI plus boot files</span></p>

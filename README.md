@@ -17,8 +17,8 @@ realistic hardware bezels. It supports eight platforms:
 > **One tap creates a phone. Boot needs a QEMU core.** The source tree does not
 > commit an emulator binary. The IPA workflow downloads `qemu-ios-core` and
 > embeds `libqemu-system-aarch64.dylib` plus the UEFI firmware, so the IPA on the
-> docs site can boot Linux. An app-only build still stops with "QEMU core not
-> linked". See [QEMU core](#qemu-core).
+> docs site can boot Linux. An app-only build still stops with "The QEMU core
+> did not load". See [QEMU core](#qemu-core).
 
 The deployment target is iOS 15.0. The code uses `NavigationView`,
 `ObservableObject`, `@StateObject`, `URLSession`, `FileManager`, Metal and a
@@ -126,7 +126,7 @@ different library name. It will not load unless it is built with these hooks.
 
 See `ePhone/Services/QEMUBridge.h` for the frame layout and the loader order.
 Without a core the UI, library, provisioner, file manager and JIT detector still
-run; the screen shows a clear "QEMU core not linked" message instead of a fake
+run; the screen shows a clear "The QEMU core did not load" message instead of a fake
 guest. The shipped core has no HMP hook, so snapshots are not available, and the
 engine adds no network device and no audio backend.
 

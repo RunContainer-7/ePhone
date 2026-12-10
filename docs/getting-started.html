@@ -53,7 +53,7 @@
     <p class="side-label">Project</p>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/RunContainer-7/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v1.1.1 · build 3<br>iOS 15.0 or later</div>
+    <div class="side-meta">v1.1.1 · build 4<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
@@ -113,7 +113,7 @@
     </div>
 
     <h2 id="check">Check that the core is real</h2>
-    <p>Open the phone's <strong>Core Setup</strong> or the app log. A working build shows the library loaded and the engine started. If Boot says <strong>QEMU core not linked</strong>, you installed an app-only build. Get the IPA from the <a href="download.html">download page</a>; it has the core inside.</p>
+    <p>Open the phone's <strong>Core Setup</strong> or the app log. A working build shows the library loaded and the engine started. If Boot says <strong>The QEMU core did not load</strong>, open Emulator Core and read the detail. The IPA from the <a href="download.html">download page</a> has the core inside, so this is usually a signing problem, not a missing file.</p>
     <pre><code><span class="c"># from a Mac, check the IPA itself</span>
 unzip -l ePhone-1.1.1-adhoc.ipa | grep -E 'libqemu|edk2'</code></pre>
 

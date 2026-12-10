@@ -53,7 +53,7 @@
     <p class="side-label">Project</p>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/RunContainer-7/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v1.1.1 · build 3<br>iOS 15.0 or later</div>
+    <div class="side-meta">v1.1.1 · build 4<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
@@ -76,9 +76,9 @@
     </div>
     <p>The full signing notes are on the <a href="installation.html">installation page</a>.</p>
 
-    <h2 id="core">“QEMU core not linked”</h2>
-    <p>The app loaded, but it could not find a usable QEMU library. The current IPA from the <a href="download.html">download page</a> contains the core, so this usually means an app-only build or a core that iOS refused to load.</p>
-    <p class="small">The app adds “This IPA has the app only” to this message. That sentence is a generic fallback. It can be wrong when the library is in the bundle but the signature or load step failed.</p>
+    <h2 id="core">“The QEMU core did not load”</h2>
+    <p>The app loaded, but it could not load a usable QEMU library. The current IPA from the <a href="download.html">download page</a> contains the core, so this usually means an app-only build or a core that iOS refused to load.</p>
+    <p class="small">Build 4 shows the loader's own error. Earlier builds could add “This IPA has the app only” even when the core was inside. Do not read that sentence as a diagnosis.</p>
     <ul>
       <li>Open <strong>Core Setup</strong> and check the listed search folders and expected names.</li>
       <li>If the badge says <strong>Core in app bundle</strong> but not <strong>Core loaded</strong>, tap <strong>Test the core</strong> to see the loader error.</li>
@@ -87,7 +87,7 @@
     </ul>
     <div class="callout warn">
       <strong>A QEMU error is not expected.</strong>
-      <p>Only Debian's login prompt is expected. If the app reports “QEMU core not linked”, read the detail after that sentence. A common cause after sideloading is a re-sign tool that did not sign nested code. Check that <code>Frameworks/libqemu-system-aarch64.dylib</code> is inside the signed app.</p>
+      <p>Only Debian's login prompt is expected. If the app reports that the core did not load, read the detail. A common cause after sideloading is a re-sign tool that did not sign nested code. Check that <code>Frameworks/libqemu-system-aarch64.dylib</code> is inside the signed app.</p>
     </div>
 
     <h2 id="framebuffer">“Core loaded, but it has no framebuffer hook”</h2>
