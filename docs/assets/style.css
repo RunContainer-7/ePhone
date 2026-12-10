@@ -1050,6 +1050,11 @@ h2:hover .anchor-link, h3:hover .anchor-link { opacity: 1; }
 
 /* ---------------------------------------------------------------- responsive */
 
+@media (max-width: 1320px) {
+  .hero { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  .hero-visual { order: 2; min-height: 0; margin-top: 6px; }
+}
+
 @media (max-width: 1220px) {
   .layout { grid-template-columns: 230px minmax(0, 1fr); gap: 38px; }
   .toc { display: none; }
