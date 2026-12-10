@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Troubleshooting · ePhone Docs</title>
+  <meta name="description" content="Fix ePhone install, signing, core, boot, download and Linux screen problems with clear causes and checks.">
+  <link rel="icon" type="image/png" href="assets/icon.png">
+  <link rel="apple-touch-icon" href="assets/icon.png">
+  <link rel="stylesheet" href="assets/style.css">
+  <meta name="theme-color" content="#06080b">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Troubleshooting · ePhone Docs">
+  <meta property="og:description" content="Most failures are a signature, a missing core, or a slow interpreter boot.">
+  <meta property="og:image" content="https://runcontainer-7.github.io/ePhone/assets/icon.png">
+  <meta property="og:url" content="https://runcontainer-7.github.io/ePhone/troubleshooting.html">
+  <link rel="canonical" href="https://runcontainer-7.github.io/ePhone/troubleshooting.html">
+  <script src="assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+
+<header class="topbar">
+  <a class="brand" href="index.html"><img src="assets/icon.png" alt=""><span>ePhone</span><span class="docs-badge">Docs</span></a>
+  <button class="search-button" type="button" data-search-open aria-label="Search the docs">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+    <span class="search-label">Search docs</span><kbd>⌘ K</kbd>
+  </button>
+  <nav class="top-actions" aria-label="Top links">
+    <a class="top-download" href="download.html">Download</a>
+    <a href="https://github.com/RunContainer-7/ePhone">GitHub</a>
+    <button class="icon-button" type="button" data-theme-toggle aria-label="Switch theme">☾</button>
+    <button class="menu-button" type="button" data-menu-toggle aria-label="Open menu" aria-expanded="false">☰</button>
+  </nav>
+</header>
+
+<div class="layout">
+  <aside class="sidebar" aria-label="Docs navigation">
+    <p class="side-label">Start</p>
+    <a href="index.html">Overview</a>
+    <a href="getting-started.html">Getting started</a>
+    <a href="installation.html">Installation</a>
+    <a href="download.html">Download the IPA</a>
+    <p class="side-label">Use ePhone</p>
+    <a href="linux.html">Linux phone</a>
+    <a href="brands.html">Supported brands</a>
+    <a href="data.html">Data and backup</a>
+    <a href="troubleshooting.html">Troubleshooting</a>
+    <a href="faq.html">FAQ</a>
+    <p class="side-label">Engine</p>
+    <a href="core.html">QEMU core</a>
+    <a href="build.html">Build from source</a>
+    <p class="side-label">Project</p>
+    <a href="credits.html">Credits and licenses</a>
+    <a href="https://github.com/RunContainer-7/ePhone/actions" class="side-external">Build runs</a>
+    <div class="side-meta">v1.1.1 · build 3<br>iOS 15.0 or later</div>
+  </aside>
+  <div class="nav-overlay"></div>
+
+  <main class="content" id="content">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Docs</a><span class="sep">/</span><span>Troubleshooting</span></nav>
+    <h1>Troubleshooting</h1>
+    <p class="lead">Start with the exact message. ePhone uses plain errors on purpose: a missing core, a missing disk and a stopped engine each say what happened.</p>
+
+    <h2 id="install">The app will not install</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Symptom</th><th>Cause</th><th>Fix</th></tr></thead>
+        <tbody>
+          <tr><td>“Unable to Install”</td><td>The IPA is still ad-hoc, or the profile does not match <code>com.ephone.app</code>.</td><td>Re-sign with a development certificate. Do not change the bundle ID.</td></tr>
+          <tr><td>“App integrity could not be verified”</td><td>iOS has not trusted the developer certificate.</td><td>Settings → General → VPN &amp; Device Management → your Apple ID → Trust.</td></tr>
+          <tr><td>The app closes immediately</td><td>Expired certificate, or a profile without <code>get-task-allow</code>.</td><td>Re-sign and refresh the profile. Use a development certificate.</td></tr>
+          <tr><td>The tool rejects the file</td><td>A partial download, or the file was unzipped.</td><td>Download the IPA again. Keep the <code>.ipa</code> extension.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>The full signing notes are on the <a href="installation.html">installation page</a>.</p>
+
+    <h2 id="core">“QEMU core not linked”</h2>
+    <p>The app loaded, but it could not find a usable QEMU library. The current IPA from the <a href="download.html">download page</a> contains the core, so this usually means an app-only build or a custom core that failed to load.</p>
+    <ul>
+      <li>Open <strong>Core Setup</strong> and check the listed search folders and expected names.</li>
+      <li>If the badge says <strong>Core in app bundle</strong> but not <strong>Core loaded</strong>, tap <strong>Test the core</strong> to see the loader error.</li>
+      <li>If you imported a core from Files yourself, a normal install cannot execute it. Only builds that allow unsigned code can load a core from <code>Documents/cores</code>.</li>
+      <li>Reinstall the IPA from this site. Do not strip the <code>Frameworks</code> folder when you re-sign it.</li>
+    </ul>
+
+    <h2 id="framebuffer">“Core loaded, but it has no framebuffer hook”</h2>
+    <p>The library is a QEMU build, but it was not built with the ePhone adapter. The app unloads it and refuses to boot, because it will not fake a screen. Use the core from the IPA or rebuild with <code>Core/ephone-adapter.c</code>. See the <a href="core.html#loader">loader contract</a>.</p>
+
+    <h2 id="boot">Boot stops at Preparing or fails</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Message</th><th>What to do</th></tr></thead>
+        <tbody>
+          <tr><td>“The disk image … is missing”</td><td>The phone folder lost its disk. Delete the phone and create it again. Restore a backup if you have one.</td></tr>
+          <tr><td>“QEMU did not start (code …)”</td><td>Read the detail after the code. A bad <code>-bios</code> path or an unsupported argument is the usual cause. Reinstall the IPA if you did not edit the manifest.</td></tr>
+          <tr><td>“The QEMU core stopped during boot”</td><td>The engine started and exited. Open the app log, then check <code>serial.log</code> in the phone folder for the guest's last lines.</td></tr>
+          <tr><td>Stuck on Preparing</td><td>Loading a 33 MB dylib takes a moment. If it stays there, force-quit the app and try again; a failed load leaves an error in the log.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>The engine watchdog checks the QEMU thread 1.5 seconds after start. If the thread is gone, the app shows a failure instead of an endless spinner.</p>
+
+    <h2 id="black">Black screen</h2>
+    <ol>
+      <li><strong>Wait.</strong> UEFI can take a while before it draws anything on an interpreter. A first Debian boot is minutes, not seconds.</li>
+      <li><strong>Check the log.</strong> The app log should say the core loaded and QEMU started. The guest's serial output is in <code>serial.log</code>.</li>
+      <li><strong>Check the firmware.</strong> A Linux phone needs <code>edk2-aarch64-code.fd</code> in its folder. If the installer could not copy it, recreate the phone with the full IPA installed.</li>
+      <li><strong>Check the display device.</strong> The engine adds <code>virtio-gpu-pci</code>. A manifest with a different display device may never produce a frame.</li>
+    </ol>
+    <div class="callout note">
+      <strong>A black screen is not proof of a fake core.</strong>
+      <p>The app only draws frames that arrive from QEMU. If the guest has not produced a surface, the screen stays black. That is different from a placeholder phone, which this app does not draw.</p>
+    </div>
+
+    <h2 id="login">Linux stops at a login prompt</h2>
+    <p>This is expected. Debian genericcloud is a server image, and the app has no on-screen keyboard. Taps reach the guest as a pointer, but you cannot type a user name or password. The <a href="linux.html#limits">Linux limits</a> list what would fix it. Do not reinstall the IPA for this; it is not an install fault.</p>
+
+    <h2 id="download">The Debian download fails</h2>
+    <ul>
+      <li><strong>Free space:</strong> keep at least 2 GB free. The image is 326 MB, and the data disk is 1 GB by default.</li>
+      <li><strong>Connection:</strong> the download comes from <code>cloud.debian.org</code>. A captive portal or a VPN can interrupt it. Use Wi-Fi and try again.</li>
+      <li><strong>Keep the app open:</strong> iOS can suspend a background app and stop the transfer. Do not lock the screen for the whole download if you can avoid it.</li>
+      <li><strong>Start clean:</strong> a failed one-click run removes its partial phone folder. Create the phone again rather than editing a half-written folder.</li>
+    </ul>
+
+    <h2 id="slow">It is very slow</h2>
+    <p>The shipped core is a TCG interpreter. It is slower than a JIT, by design, because it needs no executable memory and no debugger. A first Debian boot can take several minutes. The HUD's FPS is the guest's frame rate, not the app's UI frame rate.</p>
+    <p>Things that help a little: close other apps, keep the phone on power, use 512 MB of guest RAM instead of more, and avoid interacting during the first boot. A JIT core would be faster, but this IPA does not contain one.</p>
+
+    <h2 id="snapshot">Snapshots do not work</h2>
+    <p>The core does not export an HMP hook. <code>savevm</code> and <code>loadvm</code> return an error, and the app says the core did not accept the command. Snapshots are not a setting you can turn on; they need a different core build. Back up the phone folder instead: <a href="data.html#backup">data and backup</a>.</p>
+
+    <h2 id="keys">Taps or hardware keys do nothing</h2>
+    <p>Input is only sent while the engine state is <strong>running</strong>. If the phone is still preparing or booting, taps are ignored. The adapter sends absolute pointer positions and only a small set of hardware keys (home, power, volume). Linux may not react to the iPhone-style buttons at all.</p>
+
+    <h2 id="simulator">The simulator does not boot</h2>
+    <p>The IPA contains an arm64 <em>iOS device</em> library. The iOS Simulator runs a different platform and cannot load it. Use a real iPhone or iPad to boot a guest. A Mac is useful for signing and building, not for running this core.</p>
+
+    <h2 id="logs">Where to look next</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Source</th><th>What it shows</th></tr></thead>
+        <tbody>
+          <tr><td>App boot log</td><td>Core path, QEMU arguments, start result and watchdog state.</td></tr>
+          <tr><td><code>serial.log</code></td><td>Guest firmware and kernel output. In the phone folder, visible in Files.</td></tr>
+          <tr><td>Core Setup</td><td>Which core file was found, whether it loaded, and which hook is missing.</td></tr>
+          <tr><td>GitHub Actions</td><td>Build logs for the app and the core, including the QEMU build tail.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p>If the message is not here, open an issue with the app version, iOS version, the exact error text and the last 30 lines of the app log. Do not paste your Apple ID or certificate.</p>
+
+    <div class="pager">
+      <a href="data.html"><span class="pager-label">Previous</span><span class="pager-title">← Data and backup</span></a>
+      <a class="next" href="faq.html"><span class="pager-label">Next</span><span class="pager-title">FAQ →</span></a>
+    </div>
+  </main>
+
+  <aside class="toc" data-toc aria-label="On this page"><p>On this page</p></aside>
+</div>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <p>ePhone docs. QEMU and the core are GPL-2.0-or-later. <a href="credits.html">Credits and licenses</a>.</p>
+    <div class="footer-links"><a href="https://github.com/RunContainer-7/ePhone">Source</a><a href="https://github.com/RunContainer-7/ePhone/actions">Build runs</a><a href="download.html">Download</a></div>
+  </div>
+</footer>
+</body>
+</html>

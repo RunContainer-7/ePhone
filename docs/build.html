@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Build from source · ePhone Docs</title>
+  <meta name="description" content="Build the ePhone app and the arm64 iOS QEMU core from source, or use the two GitHub Actions workflows.">
+  <link rel="icon" type="image/png" href="assets/icon.png">
+  <link rel="apple-touch-icon" href="assets/icon.png">
+  <link rel="stylesheet" href="assets/style.css">
+  <meta name="theme-color" content="#06080b">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Build from source · ePhone Docs">
+  <meta property="og:description" content="Two workflows: the app and the QEMU core.">
+  <meta property="og:image" content="https://runcontainer-7.github.io/ePhone/assets/icon.png">
+  <meta property="og:url" content="https://runcontainer-7.github.io/ePhone/build.html">
+  <link rel="canonical" href="https://runcontainer-7.github.io/ePhone/build.html">
+  <script src="assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+
+<header class="topbar">
+  <a class="brand" href="index.html"><img src="assets/icon.png" alt=""><span>ePhone</span><span class="docs-badge">Docs</span></a>
+  <button class="search-button" type="button" data-search-open aria-label="Search the docs">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+    <span class="search-label">Search docs</span><kbd>⌘ K</kbd>
+  </button>
+  <nav class="top-actions" aria-label="Top links">
+    <a class="top-download" href="download.html">Download</a>
+    <a href="https://github.com/RunContainer-7/ePhone">GitHub</a>
+    <button class="icon-button" type="button" data-theme-toggle aria-label="Switch theme">☾</button>
+    <button class="menu-button" type="button" data-menu-toggle aria-label="Open menu" aria-expanded="false">☰</button>
+  </nav>
+</header>
+
+<div class="layout">
+  <aside class="sidebar" aria-label="Docs navigation">
+    <p class="side-label">Start</p>
+    <a href="index.html">Overview</a>
+    <a href="getting-started.html">Getting started</a>
+    <a href="installation.html">Installation</a>
+    <a href="download.html">Download the IPA</a>
+    <p class="side-label">Use ePhone</p>
+    <a href="linux.html">Linux phone</a>
+    <a href="brands.html">Supported brands</a>
+    <a href="data.html">Data and backup</a>
+    <a href="troubleshooting.html">Troubleshooting</a>
+    <a href="faq.html">FAQ</a>
+    <p class="side-label">Engine</p>
+    <a href="core.html">QEMU core</a>
+    <a href="build.html">Build from source</a>
+    <p class="side-label">Project</p>
+    <a href="credits.html">Credits and licenses</a>
+    <a href="https://github.com/RunContainer-7/ePhone/actions" class="side-external">Build runs</a>
+    <div class="side-meta">v1.1.1 · build 3<br>iOS 15.0 or later</div>
+  </aside>
+  <div class="nav-overlay"></div>
+
+  <main class="content" id="content">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Docs</a><span class="sep">/</span><span>Build from source</span></nav>
+    <h1>Build from source</h1>
+    <p class="lead">There are two builds: the SwiftUI app and the QEMU core. You can run both in GitHub Actions, or build them on a Mac. The app alone cannot boot a guest.</p>
+
+    <h2 id="requirements">Requirements</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Build</th><th>Needs</th><th>Time</th></tr></thead>
+        <tbody>
+          <tr><td>App</td><td>macOS, Xcode 15 or newer, XcodeGen, an iOS 15+ device or simulator</td><td>Minutes</td></tr>
+          <tr><td>Core</td><td>macOS, Xcode command-line tools, Homebrew, Python 3, about 15 GB of disk</td><td>Long. The CI timeout is 240 minutes.</td></tr>
+          <tr><td>Docs</td><td>Any static file server. No build step.</td><td>Instant</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 id="app">Build the app</h2>
+    <p>The Xcode project is generated, not committed. XcodeGen reads <code>project.yml</code>.</p>
+    <pre><code>brew install xcodegen
+git clone https://github.com/RunContainer-7/ePhone.git
+cd ePhone
+xcodegen generate
+open ePhone.xcodeproj</code></pre>
+    <p>For a command-line build:</p>
+    <pre><code>xcodebuild -project ePhone.xcodeproj -scheme ePhone \
+  -sdk iphoneos -configuration Release build</code></pre>
+    <p>The deployment target is iOS 15.0 and the bundle ID is <code>com.ephone.app</code>. The app uses SwiftUI, Metal, URLSession, FileManager and an Objective-C bridge. It links no QEMU symbol at build time; the core is loaded at runtime.</p>
+
+    <h2 id="core">Build the core</h2>
+    <p>The core script is the only supported way to reproduce the shipped dylib. It pins Husk and QEMU, applies the shared-library patch, adds the adapter and builds the dependencies.</p>
+    <pre><code>bash Core/build-core-ios.sh build-core</code></pre>
+    <p>Output:</p>
+    <pre><code>build-core/out/
+├── libqemu-system-aarch64.dylib
+└── edk2-aarch64-code.fd</code></pre>
+    <p>The script refuses to finish if the library is missing or if <code>ephone_qemu_is_interpreter</code> is not exported. The firmware is taken from the QEMU tree when present, otherwise from Debian's <code>qemu-efi-aarch64</code> package.</p>
+    <div class="callout note">
+      <strong>The adapter is the contract.</strong>
+      <p><code>Core/ephone-adapter.c</code> is copied into <code>ui/</code> and integrated by <code>Core/integrate-ephone.py</code>. If you change the frame layout or a hook name, change <code>ePhone/Services/QEMUBridge.h</code> as well. A mismatch loads but fails the framebuffer check.</p>
+    </div>
+
+    <h2 id="ipa">Package an IPA by hand</h2>
+    <p>After an unsigned archive, put the core and firmware inside the app bundle, sign the app, and zip the <code>Payload</code> folder. This is what <code>build-ipa.yml</code> does.</p>
+    <pre><code>APP=build/ePhone.xcarchive/Products/Applications/ePhone.app
+mkdir -p "$APP/Frameworks"
+cp build-core/out/libqemu-system-aarch64.dylib "$APP/Frameworks/"
+cp build-core/out/edk2-aarch64-code.fd "$APP/"
+
+codesign --force --sign - --timestamp=none \
+  --entitlements ePhone/Support/ePhone.entitlements "$APP"
+
+rm -rf build/Payload
+mkdir -p build/Payload
+cp -R "$APP" build/Payload/
+cd build &amp;&amp; zip -qry ePhone-adhoc.ipa Payload</code></pre>
+    <p>The ad-hoc signature is not installable by itself. Re-sign the IPA with your development certificate before you put it on a device.</p>
+
+    <h2 id="ci">The GitHub Actions workflows</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Workflow</th><th>Trigger</th><th>Result</th></tr></thead>
+        <tbody>
+          <tr><td><code>build-core.yml</code></td><td>Changes under <code>Core/</code> or the workflow file, or manual dispatch</td><td><code>qemu-ios-core</code> artifact with the dylib and firmware. 30-day retention.</td></tr>
+          <tr><td><code>build-ipa.yml</code></td><td>Changes under <code>ePhone/</code>, <code>project.yml</code> or the workflow, or manual dispatch</td><td><code>ePhone-adhoc-ipa</code> artifact. It downloads the latest successful core run on the same branch.</td></tr>
+          <tr><td><code>pages.yml</code></td><td>Changes under <code>docs/</code> or manual dispatch</td><td>Publishes this site to GitHub Pages.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>The IPA workflow fails if there is no successful core run on its branch, and it verifies that the zipped payload contains the core, the firmware, the app binary, <code>Info.plist</code> and <code>_CodeSignature/CodeResources</code>. It is designed to fail rather than upload an app-only IPA.</p>
+
+    <h2 id="docs">Build and preview the docs</h2>
+    <p>The docs are plain HTML, CSS and JavaScript. There is no generator and no Node dependency. Serve the folder and open it:</p>
+    <pre><code>python3 -m http.server 8123 --directory docs
+<span class="c"># http://127.0.0.1:8123/</span></code></pre>
+    <p>The site uses relative paths, so it also works from a subdirectory such as <code>https://runcontainer-7.github.io/ePhone/</code>. Search loads <code>assets/search-index.json</code>; regenerate that file if you add a page or a section.</p>
+
+    <h2 id="publish">Publish the docs</h2>
+    <p><code>.github/workflows/pages.yml</code> uploads the <code>docs</code> folder as a Pages artifact. In the repository, set <strong>Settings → Pages → Build and deployment → Source</strong> to <strong>GitHub Actions</strong>. After that, every push to the configured branch publishes the site. The IPA and <code>SHA256.txt</code> are part of the same artifact.</p>
+
+    <div class="pager">
+      <a href="core.html"><span class="pager-label">Previous</span><span class="pager-title">← QEMU core</span></a>
+      <a class="next" href="troubleshooting.html"><span class="pager-label">Next</span><span class="pager-title">Troubleshooting →</span></a>
+    </div>
+  </main>
+
+  <aside class="toc" data-toc aria-label="On this page"><p>On this page</p></aside>
+</div>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <p>ePhone docs. QEMU and the core are GPL-2.0-or-later. <a href="credits.html">Credits and licenses</a>.</p>
+    <div class="footer-links"><a href="https://github.com/RunContainer-7/ePhone">Source</a><a href="https://github.com/RunContainer-7/ePhone/actions">Build runs</a><a href="download.html">Download</a></div>
+  </div>
+</footer>
+</body>
+</html>

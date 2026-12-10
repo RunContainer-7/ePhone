@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Download the IPA · ePhone Docs</title>
+  <meta name="description" content="Download ePhone 1.1.1 build 3. An ad-hoc IPA with a real ARM64 iOS QEMU core and the UEFI firmware inside.">
+  <link rel="icon" type="image/png" href="assets/icon.png">
+  <link rel="apple-touch-icon" href="assets/icon.png">
+  <link rel="stylesheet" href="assets/style.css">
+  <meta name="theme-color" content="#06080b">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Download ePhone 1.1.1 · ePhone Docs">
+  <meta property="og:description" content="The IPA has the QEMU core and UEFI firmware inside. 8.7 MB, iOS 15.0 or later.">
+  <meta property="og:image" content="https://runcontainer-7.github.io/ePhone/assets/icon.png">
+  <meta property="og:url" content="https://runcontainer-7.github.io/ePhone/download.html">
+  <meta name="twitter:card" content="summary">
+  <link rel="canonical" href="https://runcontainer-7.github.io/ePhone/download.html">
+  <script src="assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+
+<header class="topbar">
+  <a class="brand" href="index.html"><img src="assets/icon.png" alt=""><span>ePhone</span><span class="docs-badge">Docs</span></a>
+  <button class="search-button" type="button" data-search-open aria-label="Search the docs">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+    <span class="search-label">Search docs</span><kbd>⌘ K</kbd>
+  </button>
+  <nav class="top-actions" aria-label="Top links">
+    <a class="top-download" href="download.html">Download</a>
+    <a href="https://github.com/RunContainer-7/ePhone">GitHub</a>
+    <button class="icon-button" type="button" data-theme-toggle aria-label="Switch theme">☾</button>
+    <button class="menu-button" type="button" data-menu-toggle aria-label="Open menu" aria-expanded="false">☰</button>
+  </nav>
+</header>
+
+<div class="layout">
+  <aside class="sidebar" aria-label="Docs navigation">
+    <p class="side-label">Start</p>
+    <a href="index.html">Overview</a>
+    <a href="getting-started.html">Getting started</a>
+    <a href="installation.html">Installation</a>
+    <a href="download.html">Download the IPA</a>
+    <p class="side-label">Use ePhone</p>
+    <a href="linux.html">Linux phone</a>
+    <a href="brands.html">Supported brands</a>
+    <a href="data.html">Data and backup</a>
+    <a href="troubleshooting.html">Troubleshooting</a>
+    <a href="faq.html">FAQ</a>
+    <p class="side-label">Engine</p>
+    <a href="core.html">QEMU core</a>
+    <a href="build.html">Build from source</a>
+    <p class="side-label">Project</p>
+    <a href="credits.html">Credits and licenses</a>
+    <a href="https://github.com/RunContainer-7/ePhone/actions" class="side-external">Build runs</a>
+    <div class="side-meta">v1.1.1 · build 3<br>iOS 15.0 or later</div>
+  </aside>
+  <div class="nav-overlay"></div>
+
+  <main class="content" id="content">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Docs</a><span class="sep">/</span><span>Download</span></nav>
+    <h1>Download ePhone</h1>
+    <p class="lead">One IPA. The app, the ARM64 QEMU core and the UEFI firmware are already inside. Sign it with your development certificate before you install it.</p>
+
+    <div class="download-card">
+      <img class="dl-icon" src="assets/icon.png" alt="ePhone app icon">
+      <div class="dl-main">
+        <h3>ePhone 1.1.1</h3>
+        <p class="dl-sub">Ad-hoc IPA for iPhone and iPad. Build 3.</p>
+        <div class="dl-meta"><span>iOS 15.0+</span><span>·</span><span>8.7 MB</span><span>·</span><span>arm64</span></div>
+        <div class="sha"><span class="sha-label">SHA-256</span><code id="sha-value">c4a589699995c6218152756d600be07f0ad8d8ac33e328871cba0ff20c9046bd</code><button type="button" data-copy="#sha-value">copy</button></div>
+      </div>
+      <div class="dl-actions">
+        <a class="btn primary" href="download/ePhone-1.1.1-adhoc.ipa" download="ePhone-1.1.1-adhoc.ipa">Download IPA</a>
+        <a class="btn ghost small" href="download/SHA256.txt" download>SHA file</a>
+      </div>
+    </div>
+
+    <div class="callout warn">
+      <strong>This is not a one-tap install from a browser.</strong>
+      <p>Apple does not allow an ad-hoc IPA to install by itself. Re-sign it with AltStore, SideStore or Sideloadly, using a <strong>development certificate</strong>. A free Apple ID certificate expires after 7 days. A distribution certificate removes <code>get-task-allow</code>, so the JIT panel stays off, and sideload tools expect a development certificate. The shipped core does not need JIT.</p>
+    </div>
+
+    <h2 id="inside">What is in this build</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Part</th><th>Value</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td>App version</td><td><code>1.1.1</code> (build 3)</td><td>SwiftUI app, minimum iOS 15.0.</td></tr>
+          <tr><td>QEMU core</td><td><code>libqemu-system-aarch64.dylib</code></td><td>33,522,448 bytes. UTM QEMU 10.0.12, arm64 iOS, TCG interpreter.</td></tr>
+          <tr><td>UEFI firmware</td><td><code>edk2-aarch64-code.fd</code></td><td>67,108,864 bytes. Debian AArch64 AAVMF firmware.</td></tr>
+          <tr><td>IPA size</td><td>9,127,691 bytes</td><td>8.7 MB compressed; about 98 MB installed.</td></tr>
+          <tr><td>Signature</td><td>Ad-hoc</td><td>Contains <code>get-task-allow</code>. Re-sign before install.</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2 id="install">Install in three steps</h2>
+    <ol class="steps">
+      <li>
+        <h3>Download the IPA</h3>
+        <p>Use the button above. Keep the file name. Do not unzip it.</p>
+      </li>
+      <li>
+        <h3>Sign it with your certificate</h3>
+        <p>Add the IPA to AltStore, SideStore or Sideloadly. Use your Apple ID or a paid development certificate. Keep the <code>get-task-allow</code> entitlement. Detailed steps are on the <a href="installation.html">installation page</a>.</p>
+      </li>
+      <li>
+        <h3>Open ePhone and create a Linux phone</h3>
+        <p>Trust the developer in Settings if iOS asks. Tap <strong>+</strong>, choose <strong>Linux</strong>, then <strong>Create</strong>. The <a href="linux.html">Linux guide</a> covers the first boot.</p>
+      </li>
+    </ol>
+
+    <h2 id="verify">Verify the file</h2>
+    <p>Check the SHA-256 before you sign it. The value is also in <a href="download/SHA256.txt">SHA256.txt</a>.</p>
+    <pre><code><span class="c"># macOS / Linux</span>
+shasum -a 256 ePhone-1.1.1-adhoc.ipa
+
+<span class="c"># expected</span>
+c4a589699995c6218152756d600be07f0ad8d8ac33e328871cba0ff20c9046bd</code></pre>
+
+    <h2 id="record">Build record</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Field</th><th>Value</th></tr></thead>
+        <tbody>
+          <tr><td>App</td><td>ePhone 1.1.1 (3)</td></tr>
+          <tr><td>Bundle ID</td><td><code>com.ephone.app</code></td></tr>
+          <tr><td>Minimum iOS</td><td>15.0</td></tr>
+          <tr><td>Core platform</td><td>Mach-O arm64, iOS, minimum 15.0.0</td></tr>
+          <tr><td>Core backend</td><td>TCG interpreter (no JIT)</td></tr>
+          <tr><td>Source</td><td><a href="https://github.com/RunContainer-7/ePhone">RunContainer-7/ePhone</a></td></tr>
+          <tr><td>IPA build</td><td><a href="https://github.com/RunContainer-7/ePhone/actions/runs/48654301732">Actions run 48654301732</a></td></tr>
+          <tr><td>Core build</td><td><a href="https://github.com/RunContainer-7/ePhone/actions/runs/48431002319">Actions run 48431002319</a></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout note">
+      <strong>Older builds</strong>
+      <p>GitHub Actions keeps build artifacts for 30 days. This page hosts the current IPA so the link stays stable. If you need an older build, rebuild it from the matching commit.</p>
+    </div>
+
+    <h2 id="next">Next</h2>
+    <p>Read the <a href="installation.html">installation notes</a> for signing details, or go straight to the <a href="linux.html">Linux phone guide</a>.</p>
+
+    <div class="pager">
+      <a href="installation.html"><span class="pager-label">Previous</span><span class="pager-title">← Installation</span></a>
+      <a class="next" href="linux.html"><span class="pager-label">Next</span><span class="pager-title">Linux phone →</span></a>
+    </div>
+  </main>
+
+  <aside class="toc" data-toc aria-label="On this page"><p>On this page</p></aside>
+</div>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <p>ePhone docs. QEMU and the core are GPL-2.0-or-later. <a href="credits.html">Credits and licenses</a>.</p>
+    <div class="footer-links"><a href="https://github.com/RunContainer-7/ePhone">Source</a><a href="https://github.com/RunContainer-7/ePhone/actions">Build runs</a><a href="download.html">Download</a></div>
+  </div>
+</footer>
+</body>
+</html>

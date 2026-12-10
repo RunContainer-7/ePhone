@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Credits and licenses · ePhone Docs</title>
+  <meta name="description" content="ePhone stands on QEMU, UTM, Husk, Debian, EDK2 and open-source Swift packages. Licenses and source links.">
+  <link rel="icon" type="image/png" href="assets/icon.png">
+  <link rel="apple-touch-icon" href="assets/icon.png">
+  <link rel="stylesheet" href="assets/style.css">
+  <meta name="theme-color" content="#06080b">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Credits and licenses · ePhone Docs">
+  <meta property="og:description" content="The projects that make a real phone engine possible on iOS.">
+  <meta property="og:image" content="https://runcontainer-7.github.io/ePhone/assets/icon.png">
+  <meta property="og:url" content="https://runcontainer-7.github.io/ePhone/credits.html">
+  <link rel="canonical" href="https://runcontainer-7.github.io/ePhone/credits.html">
+  <script src="assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+
+<header class="topbar">
+  <a class="brand" href="index.html"><img src="assets/icon.png" alt=""><span>ePhone</span><span class="docs-badge">Docs</span></a>
+  <button class="search-button" type="button" data-search-open aria-label="Search the docs">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+    <span class="search-label">Search docs</span><kbd>⌘ K</kbd>
+  </button>
+  <nav class="top-actions" aria-label="Top links">
+    <a class="top-download" href="download.html">Download</a>
+    <a href="https://github.com/RunContainer-7/ePhone">GitHub</a>
+    <button class="icon-button" type="button" data-theme-toggle aria-label="Switch theme">☾</button>
+    <button class="menu-button" type="button" data-menu-toggle aria-label="Open menu" aria-expanded="false">☰</button>
+  </nav>
+</header>
+
+<div class="layout">
+  <aside class="sidebar" aria-label="Docs navigation">
+    <p class="side-label">Start</p>
+    <a href="index.html">Overview</a>
+    <a href="getting-started.html">Getting started</a>
+    <a href="installation.html">Installation</a>
+    <a href="download.html">Download the IPA</a>
+    <p class="side-label">Use ePhone</p>
+    <a href="linux.html">Linux phone</a>
+    <a href="brands.html">Supported brands</a>
+    <a href="data.html">Data and backup</a>
+    <a href="troubleshooting.html">Troubleshooting</a>
+    <a href="faq.html">FAQ</a>
+    <p class="side-label">Engine</p>
+    <a href="core.html">QEMU core</a>
+    <a href="build.html">Build from source</a>
+    <p class="side-label">Project</p>
+    <a href="credits.html">Credits and licenses</a>
+    <a href="https://github.com/RunContainer-7/ePhone/actions" class="side-external">Build runs</a>
+    <div class="side-meta">v1.1.1 · build 3<br>iOS 15.0 or later</div>
+  </aside>
+  <div class="nav-overlay"></div>
+
+  <main class="content" id="content">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Docs</a><span class="sep">/</span><span>Credits and licenses</span></nav>
+    <h1>Credits and licenses</h1>
+    <p class="lead">ePhone is a small shell around a large amount of other people's work. This page names the projects and the licenses that matter.</p>
+
+    <h2 id="core-credits">The engine</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Project</th><th>Used for</th><th>License</th></tr></thead>
+        <tbody>
+          <tr><td><strong>QEMU</strong></td><td>The virtual CPU, memory, devices and disk emulation.</td><td>GPL-2.0-or-later</td></tr>
+          <tr><td><strong>UTM</strong></td><td>The QEMU 10.0.12 fork and the shared-library patch the build applies.</td><td>GPL-2.0-or-later</td></tr>
+          <tr><td><strong>Husk</strong></td><td>The iOS cross-compile recipe for QEMU and its dependencies.</td><td>See the Husk repository</td></tr>
+          <tr><td><strong>ePhone adapter</strong></td><td><code>Core/ephone-adapter.c</code>: entry point, framebuffer, touch, keys and quit.</td><td>GPL-2.0-or-later</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>The pin is deliberate: <code>Core/build-core-ios.sh</code> uses Husk commit <code>29abb512d81bf8cc08babcbe7f7007cb557208ef</code> and QEMU <code>10.0.12-utm</code>. If you redistribute the IPA, keep the GPL source and notices with it; the build scripts identify the exact upstream source.</p>
+    <ul>
+      <li><a href="https://www.qemu.org/">qemu.org</a></li>
+      <li><a href="https://github.com/utmapp/UTM">UTM on GitHub</a></li>
+      <li><a href="https://github.com/Leviidev/Husk">Husk on GitHub</a></li>
+    </ul>
+
+    <h2 id="firmware">Firmware and guests</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Project</th><th>Used for</th><th>License</th></tr></thead>
+        <tbody>
+          <tr><td><strong>EDK2 / AAVMF</strong></td><td>The AArch64 UEFI firmware (<code>edk2-aarch64-code.fd</code>).</td><td>BSD-2-Clause-Patent</td></tr>
+          <tr><td><strong>Debian</strong></td><td>The Debian 12 genericcloud ARM64 image.</td><td>Debian free software licenses</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>The firmware in the IPA comes from the QEMU tree when available, otherwise from Debian's <code>qemu-efi-aarch64</code> package. The Debian image is downloaded by the app from <code>cloud.debian.org</code>; it is not inside the IPA. No Apple IPSW and no vendor firmware is included with the app.</p>
+    <ul>
+      <li><a href="https://github.com/tianocore/edk2">EDK2 on GitHub</a></li>
+      <li><a href="https://cloud.debian.org/images/cloud/bookworm/latest/">Debian cloud images</a></li>
+    </ul>
+
+    <h2 id="swift">Swift packages</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Package</th><th>Used for</th><th>License</th></tr></thead>
+        <tbody>
+          <tr><td><strong>SWCompression</strong> 4.8.6</td><td>ZIP and XZ extraction for firmware archives.</td><td>MIT</td></tr>
+          <tr><td><strong>BitByteData</strong> 2.0.4</td><td>Bit-level reads used by SWCompression.</td><td>MIT</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Both are by Timofey Solomko. They are pinned in <code>project.yml</code> and resolved by Swift Package Manager.</p>
+
+    <h2 id="platform">Apple platform</h2>
+    <p>The app uses SwiftUI, UIKit, Metal, Foundation and URLSession from Apple's SDKs. The QEMU library is built for arm64 iOS with Xcode's toolchain and the iOS SDK. ePhone is not affiliated with Apple. iPhone, iPad, iOS and App Store are trademarks of Apple Inc.</p>
+
+    <h2 id="trademarks">Brand names</h2>
+    <p>The brand names in the catalogue belong to their owners: Apple, Google, Xiaomi, Samsung, Huawei, Amazon and Microsoft. They are used to describe the guest a user may install. ePhone is not affiliated with, endorsed by, or sponsored by any of them. The project does not distribute their firmware.</p>
+
+    <h2 id="docs">This documentation site</h2>
+    <p>The docs are plain HTML, CSS and JavaScript in the repository's <code>docs</code> folder. There is no tracking script, no external font and no analytics. The type stack uses system fonts, and the icon is the project's app icon. The site is published with GitHub Pages.</p>
+    <p>Structure and content were written for ePhone. The project looked at how mature emulator docs organise installation, engine notes and troubleshooting; it does not copy their text or assets.</p>
+
+    <h2 id="app-license">The app's own license</h2>
+    <div class="callout note">
+      <strong>No separate app license file is present.</strong>
+      <p>The QEMU core and the adapter are GPL-2.0-or-later. The repository does not include a separate <code>LICENSE</code> file for the Swift app, so do not assume it is MIT or public domain. If you need a license for the app code, ask the repository owner. The absence of a license is not a grant.</p>
+    </div>
+
+    <h2 id="thanks">Thanks</h2>
+    <p>To the QEMU maintainers, the UTM team, Husk's author, Debian's cloud team, the EDK2 contributors, and everyone who keeps emulators honest by testing real boots instead of drawing screenshots.</p>
+
+    <div class="pager">
+      <a href="build.html"><span class="pager-label">Previous</span><span class="pager-title">← Build from source</span></a>
+      <a class="next" href="index.html"><span class="pager-label">Back to</span><span class="pager-title">Overview →</span></a>
+    </div>
+  </main>
+
+  <aside class="toc" data-toc aria-label="On this page"><p>On this page</p></aside>
+</div>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <p>ePhone docs. QEMU and the core are GPL-2.0-or-later. <a href="credits.html">Credits and licenses</a>.</p>
+    <div class="footer-links"><a href="https://github.com/RunContainer-7/ePhone">Source</a><a href="https://github.com/RunContainer-7/ePhone/actions">Build runs</a><a href="download.html">Download</a></div>
+  </div>
+</footer>
+</body>
+</html>

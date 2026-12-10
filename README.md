@@ -1,22 +1,24 @@
 # ePhone
 
 ePhone is a SwiftUI iPhone app that creates and boots virtual smartphones inside
-realistic hardware bezels. It supports seven platforms:
+realistic hardware bezels. It supports eight platforms:
 
 | Brand | Platform | Guest architecture | Firmware |
 | --- | --- | --- | --- |
 | iPhone | iPhone OS / Classic iOS | ARM (qemu-ios) | `.ipsw` |
 | Android | Pixel / LineageOS | ARM64 | `.img` |
+| Linux | Debian / Alpine | ARM64 | `.qcow2` / `.img` |
 | Xiaomi | HyperOS | ARM64 | `.img` |
 | Samsung | One UI | ARM64 | `.img` |
 | Huawei | HarmonyOS / OpenHarmony | ARM64 | `.img` |
 | Amazon | Fire OS | ARM64 | `.bin` |
 | Windows Phone | Lumia | ARM32 | `.vhd` |
 
-> **One tap creates a phone. Boot needs a QEMU core.** This repository does not
-> include an emulator binary. The app runs the library, provisioning, file
-> manager and JIT detector, but Boot stops with "QEMU core not linked" until a
-> core is inside the signed app. See [QEMU core](#qemu-core).
+> **One tap creates a phone. Boot needs a QEMU core.** The source tree does not
+> commit an emulator binary. The IPA workflow downloads `qemu-ios-core` and
+> embeds `libqemu-system-aarch64.dylib` plus the UEFI firmware, so the IPA on the
+> docs site can boot Linux. An app-only build still stops with "QEMU core not
+> linked". See [QEMU core](#qemu-core).
 
 The deployment target is iOS 15.0. The code uses `NavigationView`,
 `ObservableObject`, `@StateObject`, `URLSession`, `FileManager`, Metal and a
@@ -42,8 +44,8 @@ toolchain used by xtool.
 - Core Setup: lists the exact core names and folders, imports a `.dylib`,
   tests it with `dlopen` and checks for the framebuffer hook. See
   [QEMU core](#qemu-core).
-- Dynamic QEMU loading. No QEMU symbol is linked at build time and no core is
-  bundled.
+- Dynamic QEMU loading. No QEMU symbol is linked at build time. The source tree
+  does not commit a core; the IPA workflow embeds one.
 - Live 60 fps Metal framebuffer, multi-touch injection, hardware keys,
   snapshot save/load and a floating HUD with FPS, app RAM and JIT state.
 - Brand bezels: classic iPhone home button, punch-hole Android frames with a
@@ -80,9 +82,17 @@ distribution or enterprise certificates do not include it.
 
 ## QEMU core
 
-The app loads a core with `dlopen`, but no QEMU binary is committed or bundled.
-**Boot cannot work in a build without one.** The in-app **Core Setup** sheet
+The app loads a core with `dlopen`. No QEMU binary is committed. The IPA
+workflow downloads the latest successful `qemu-ios-core` artifact and embeds
+`libqemu-system-aarch64.dylib` (33.5 MB, TCG interpreter) and
+`edk2-aarch64-code.fd` (64 MB) into `ePhone.app`. The IPA linked from the docs
+contains both. **An app-only build cannot boot.** The in-app **Core Setup** sheet
 lists the exact names and folders, imports a `.dylib` from Files and tests it.
+
+This is UTM's QEMU 10.0.12 fork, cross-compiled for arm64 iOS 15.0 by
+`Core/build-core-ios.sh` with the Husk recipe. It uses the shared fallback name
+(`libqemu-system-aarch64.dylib`) because it is an interpreter build, not a JIT
+build.
 A core picked from Files only loads on a device that allows unsigned code (for
 example TrollStore); a normal install needs the core inside the signed app
 bundle. Add a core built with these hooks to the app target's **Frameworks**
@@ -117,7 +127,8 @@ different library name. It will not load unless it is built with these hooks.
 See `ePhone/Services/QEMUBridge.h` for the frame layout and the loader order.
 Without a core the UI, library, provisioner, file manager and JIT detector still
 run; the screen shows a clear "QEMU core not linked" message instead of a fake
-guest.
+guest. The shipped core has no HMP hook, so snapshots are not available, and the
+engine adds no network device and no audio backend.
 
 The iPhone setup writes `restore-plan.json` and a blank `nand.img`. That is a
 record of the IPSW contents, not a bootable restore. A real IPSW restore is
@@ -160,6 +171,15 @@ Snapshots use the HMP `savevm` / `loadvm` commands, so the fork must provide the
 monitor hook. Audio uses `-audiodev none` because iOS has no CoreAudio backend
 for QEMU; the argument is present so a fork with a backend can replace it.
 
+## Documentation
+
+The docs are in `docs/` and publish to GitHub Pages with
+`.github/workflows/pages.yml`: <https://runcontainer-7.github.io/ePhone/>. The
+current IPA is `docs/download/ePhone-1.1.1-adhoc.ipa`, with its SHA-256 beside
+it. Preview locally with `python3 -m http.server 8123 --directory docs`. Rebuild
+the search index and check links with `python3 scripts/docs-tool.py index` and
+`python3 scripts/docs-tool.py check`.
+
 ## Firmware
 
 Firmware is not bundled. The catalogue in `PhoneBrandModel.swift` contains the
@@ -184,14 +204,23 @@ ePhone/
   Views/                   library, create sheet, bezels, display, HUD
   Utilities/               paths, metrics, colours
   Assets.xcassets          app icon and accent colour
+Core/                      QEMU build recipe, adapter and firmware extractor
+docs/                      static documentation site and IPA download
+scripts/docs-tool.py       docs search index and link/hash checks
 project.yml                XcodeGen spec
-.github/workflows/         IPA build
+.github/workflows/         core, IPA and Pages builds
 ```
 
 ## Limits
 
-- ePhone does not include an emulator binary or firmware. Both are external.
-  One-tap creation works; one-tap **boot** cannot work until a core is added.
+- The source tree does not commit an emulator binary or firmware. The IPA from
+  the workflow embeds both. A build without them can create a phone but cannot
+  boot it.
+- Only the Linux guest has a verified boot path. The iPhone needs an ARM32
+  qemu-ios core; Android-family guests need a matching boot image; Windows Phone
+  needs a bootable VHD.
+- The current engine has no network device, no audio, no HMP snapshots and no
+  on-screen keyboard.
 - JIT needs a debugger attach (StikDebug, Xcode or a sideload tool that lifts
   W^X). Without it the app must use the TCG interpreter core. JIT also needs a
   development signature with `get-task-allow`.

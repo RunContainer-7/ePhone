@@ -10,6 +10,9 @@ DerivedData/
 *.ipa
 *.xcarchive
 
+# The docs site hosts the current IPA download
+!docs/download/*.ipa
+
 # macOS
 .DS_Store
 

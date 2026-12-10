@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FAQ · ePhone Docs</title>
+  <meta name="description" content="Short answers about ePhone: the real QEMU core, JIT, signing, Linux, other brands, performance and updates.">
+  <link rel="icon" type="image/png" href="assets/icon.png">
+  <link rel="apple-touch-icon" href="assets/icon.png">
+  <link rel="stylesheet" href="assets/style.css">
+  <meta name="theme-color" content="#06080b">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="FAQ · ePhone Docs">
+  <meta property="og:description" content="The questions people ask before installing.">
+  <meta property="og:image" content="https://runcontainer-7.github.io/ePhone/assets/icon.png">
+  <meta property="og:url" content="https://runcontainer-7.github.io/ePhone/faq.html">
+  <link rel="canonical" href="https://runcontainer-7.github.io/ePhone/faq.html">
+  <script src="assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+
+<header class="topbar">
+  <a class="brand" href="index.html"><img src="assets/icon.png" alt=""><span>ePhone</span><span class="docs-badge">Docs</span></a>
+  <button class="search-button" type="button" data-search-open aria-label="Search the docs">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+    <span class="search-label">Search docs</span><kbd>⌘ K</kbd>
+  </button>
+  <nav class="top-actions" aria-label="Top links">
+    <a class="top-download" href="download.html">Download</a>
+    <a href="https://github.com/RunContainer-7/ePhone">GitHub</a>
+    <button class="icon-button" type="button" data-theme-toggle aria-label="Switch theme">☾</button>
+    <button class="menu-button" type="button" data-menu-toggle aria-label="Open menu" aria-expanded="false">☰</button>
+  </nav>
+</header>
+
+<div class="layout">
+  <aside class="sidebar" aria-label="Docs navigation">
+    <p class="side-label">Start</p>
+    <a href="index.html">Overview</a>
+    <a href="getting-started.html">Getting started</a>
+    <a href="installation.html">Installation</a>
+    <a href="download.html">Download the IPA</a>
+    <p class="side-label">Use ePhone</p>
+    <a href="linux.html">Linux phone</a>
+    <a href="brands.html">Supported brands</a>
+    <a href="data.html">Data and backup</a>
+    <a href="troubleshooting.html">Troubleshooting</a>
+    <a href="faq.html">FAQ</a>
+    <p class="side-label">Engine</p>
+    <a href="core.html">QEMU core</a>
+    <a href="build.html">Build from source</a>
+    <p class="side-label">Project</p>
+    <a href="credits.html">Credits and licenses</a>
+    <a href="https://github.com/RunContainer-7/ePhone/actions" class="side-external">Build runs</a>
+    <div class="side-meta">v1.1.1 · build 3<br>iOS 15.0 or later</div>
+  </aside>
+  <div class="nav-overlay"></div>
+
+  <main class="content" id="content">
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Docs</a><span class="sep">/</span><span>FAQ</span></nav>
+    <h1>FAQ</h1>
+    <p class="lead">Short answers. The long ones link to the page that has the detail.</p>
+
+    <h2 id="real">Does ePhone really run a phone?</h2>
+    <p>The Linux entry really boots a Debian 12 ARM64 kernel under QEMU. The app does not simulate a boot animation and it does not stream a remote phone. The other brands have bezels and install paths, but they need a different core or a bootable image. Read the <a href="brands.html">brand matrix</a> before you install one.</p>
+
+    <h2 id="jit">Do I need JIT or StikDebug?</h2>
+    <p>No, not for the shipped core. It is a TCG interpreter build and needs no executable memory. JIT is only useful for a JIT-enabled QEMU core, which this IPA does not contain. You still need to sign the app, because iOS will not install an ad-hoc IPA.</p>
+
+    <h2 id="signing">Why must I re-sign the IPA?</h2>
+    <p>Apple ties app signatures to a certificate and a provisioning profile. The download is ad-hoc signed because the project cannot sign with your certificate. AltStore, SideStore, Sideloadly or Xcode replace that signature with yours. A free Apple ID works for 7 days; a paid development certificate lasts a year.</p>
+
+    <h2 id="paid">Do I need a paid Apple Developer account?</h2>
+    <p>No for the interpreter core. A free Apple ID certificate can install and run it. The trade-off is the 7-day expiry and the need to refresh. A paid account gives a longer certificate and is more convenient.</p>
+
+    <h2 id="iphone">Can it boot an iPhone?</h2>
+    <p>Not with this IPA. The iPhone 2G needs a 32-bit ARM <code>qemu-ios</code> core. This build is ARM64 and targets the <code>virt</code> machine. The iPhone entry can read an IPSW and write a restore plan, but that is not a bootable phone. See <a href="brands.html#iphone">iPhone status</a>.</p>
+
+    <h2 id="linux-login">Why does Linux stop at a login?</h2>
+    <p>Debian genericcloud is a server image, and the app has no on-screen keyboard. Taps work as a pointer, but there is no way to type the password. This is a known gap, not a broken download. The <a href="linux.html#limits">Linux limits</a> explain it.</p>
+
+    <h2 id="speed">Why is it slow?</h2>
+    <p>The core interprets guest instructions instead of compiling them to native code. That is what makes it work without a JIT entitlement. It is correct but slow. A first Debian boot takes minutes, and the guest will not feel like a modern phone.</p>
+
+    <h2 id="ios">Which iOS versions work?</h2>
+    <p>The app targets iOS and iPadOS 15.0 or later, and the core is built with a 15.0 minimum. Current iOS versions should run it, but this build was not tested on every release or every device. The only proof is a device test.</p>
+
+    <h2 id="ipad">Does it run on iPad?</h2>
+    <p>Yes. The target supports iPhone and iPad, and the bundle is universal for the two device families. The layout adapts, but the virtual phone keeps its own aspect ratio.</p>
+
+    <h2 id="trollstore">Can I use TrollStore?</h2>
+    <p>TrollStore can install ad-hoc apps on iOS versions it supports. It is outside this guide, and the project does not depend on it. The important part is that the core stays inside the signed app bundle; a core dropped into Documents only loads on a device that allows unsigned code.</p>
+
+    <h2 id="images">Can I add my own firmware?</h2>
+    <p>Yes, through the import flow or the brand's one-click entry. The image must match the brand and architecture: an ARM64 Linux disk or GSI for the ARM64 brands, an IPSW for the iPhone entry, a VHD for Windows Phone. Android GSIs also need a matching boot image. The installer copies the largest payload and builds the manifest, but it cannot make an unbootable image boot.</p>
+
+    <h2 id="network">Does the guest have internet?</h2>
+    <p>No in this build. The engine adds no network device and removes <code>-netdev</code> from catalogue extras. Audio is also disabled. This keeps the first boot focused and avoids a network stack the app cannot configure yet.</p>
+
+    <h2 id="data">Does ePhone upload my data?</h2>
+    <p>No. The app downloads firmware from its catalogue and keeps phones in its Documents folder. The docs site is static. A guest image may have its own behaviour, but this QEMU configuration gives it no network device. See <a href="data.html#privacy">data and privacy</a>.</p>
+
+    <h2 id="size">Why is the IPA 8.7 MB when the core is 33 MB?</h2>
+    <p>The IPA is a zip. The 33.5 MB dylib and the 64 MB firmware compress well. After install, expect about 98 MB for the app bundle, plus the Debian disk and the data disk for each phone.</p>
+
+    <h2 id="snapshots">Can I save a snapshot?</h2>
+    <p>Not with this core. The app has snapshot buttons, but the core does not export the HMP hook they need. Copy the phone folder for a backup instead. See <a href="data.html#backup">backup</a>.</p>
+
+    <h2 id="updates">How do I update?</h2>
+    <p>Download the new IPA, re-sign it, and install it over the old app. Keep the same bundle ID. iOS normally keeps the container, but back up the phone folder first. Deleting the app deletes every virtual phone.</p>
+
+    <h2 id="source">Is it open source?</h2>
+    <p>The source is on <a href="https://github.com/RunContainer-7/ePhone">GitHub</a>. QEMU and the adapter are GPL-2.0-or-later; the repository has no separate license file for the app code, so do not assume a permissive license for it. See <a href="credits.html">credits and licenses</a>.</p>
+
+    <h2 id="images-legal">Can I use any IPSW or firmware?</h2>
+    <p>The app does not ship Apple IPSWs or vendor firmware. It links to official sources, and you are responsible for the images you download and for the vendor's terms. Use images you are allowed to use. The QEMU core itself is free software under the GPL.</p>
+
+    <h2 id="help">Where do I report a bug?</h2>
+    <p>Open an issue on the <a href="https://github.com/RunContainer-7/ePhone/issues">repository</a> with the app version, iOS version, device, the exact error and the app log. Do not include your Apple ID, certificate or provisioning profile.</p>
+
+    <div class="pager">
+      <a href="troubleshooting.html"><span class="pager-label">Previous</span><span class="pager-title">← Troubleshooting</span></a>
+      <a class="next" href="core.html"><span class="pager-label">Next</span><span class="pager-title">QEMU core →</span></a>
+    </div>
+  </main>
+
+  <aside class="toc" data-toc aria-label="On this page"><p>On this page</p></aside>
+</div>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <p>ePhone docs. QEMU and the core are GPL-2.0-or-later. <a href="credits.html">Credits and licenses</a>.</p>
+    <div class="footer-links"><a href="https://github.com/RunContainer-7/ePhone">Source</a><a href="https://github.com/RunContainer-7/ePhone/actions">Build runs</a><a href="download.html">Download</a></div>
+  </div>
+</footer>
+</body>
+</html>

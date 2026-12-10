@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://runcontainer-7.github.io/ePhone/sitemap.xml

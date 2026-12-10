@@ -1,0 +1,261 @@
+#!/usr/bin/env python3
+"""Tiny build tool for the static ePhone docs.
+
+Usage:
+  python3 scripts/docs-tool.py index
+  python3 scripts/docs-tool.py check
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import sys
+from html.parser import HTMLParser
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+DOCS = ROOT / "docs"
+IPA = DOCS / "download" / "ePhone-1.1.1-adhoc.ipa"
+IPA_SIZE = 9_127_691
+IPA_SHA256 = "c4a589699995c6218152756d600be07f0ad8d8ac33e328871cba0ff20c9046bd"
+
+PAGES = [
+    "index.html",
+    "getting-started.html",
+    "installation.html",
+    "download.html",
+    "linux.html",
+    "brands.html",
+    "data.html",
+    "troubleshooting.html",
+    "faq.html",
+    "core.html",
+    "build.html",
+    "credits.html",
+]
+
+# Elements whose text is not part of the readable page.
+SKIP_TEXT = {"script", "style", "nav", "aside", "footer", "button", "svg"}
+BLOCK_TAGS = {"p", "li", "td", "th", "pre", "div", "section", "h1", "h2", "h3", "br"}
+
+
+class PageParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.in_main = False
+        self.main_depth = 0
+        self.skip_depth = 0
+        self.page_title = ""
+        self.h1 = ""
+        self.h1_parts: list[str] = []
+        self.in_h1 = False
+        self.capture_section = False
+        self.section_parts: list[str] = []
+        self.section = ""
+        self.section_id = ""
+        self.buffer: list[str] = []
+        self.entries: list[dict[str, str]] = []
+        self.headings: list[tuple[str, str]] = []
+        self.first_section = True
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        attributes = dict(attrs)
+        if tag == "main":
+            self.in_main = True
+        if not self.in_main:
+            if tag == "title":
+                self.capture_section = True
+                self.section_parts = []
+            return
+        if tag in SKIP_TEXT:
+            self.skip_depth += 1
+        if tag == "h1":
+            self.in_h1 = True
+            self.h1_parts = []
+        if tag == "h2":
+            self.flush()
+            self.section = ""
+            self.section_parts = []
+            self.section_id = attributes.get("id") or ""
+            self.capture_section = True
+        if tag in BLOCK_TAGS and self.buffer:
+            self.buffer.append(" ")
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "main":
+            self.flush()
+            self.in_main = False
+        if not self.in_main and tag == "title" and self.capture_section:
+            self.capture_section = False
+            self.page_title = "".join(self.section_parts).strip()
+            return
+        if not self.in_main:
+            return
+        if tag in SKIP_TEXT and self.skip_depth > 0:
+            self.skip_depth -= 1
+        if tag == "h1" and self.in_h1:
+            self.in_h1 = False
+            self.h1 = " ".join("".join(self.h1_parts).split())
+        if tag == "h2" and self.capture_section:
+            self.capture_section = False
+            self.section = " ".join("".join(self.section_parts).split())
+            self.headings.append((tag, self.section_id))
+        if tag in BLOCK_TAGS and self.buffer:
+            self.buffer.append(" ")
+
+    def handle_data(self, data: str) -> None:
+        if not self.in_main:
+            if self.capture_section:
+                self.section_parts.append(data)
+            return
+        if self.skip_depth > 0:
+            return
+        if self.in_h1:
+            self.h1_parts.append(data)
+            return
+        if self.capture_section:
+            self.section_parts.append(data)
+            return
+        self.buffer.append(data)
+
+    def flush(self) -> None:
+        text = " ".join("".join(self.buffer).split())
+        self.buffer = []
+        if len(text) < 24:
+            return
+        if len(text) > 240:
+            text = text[:240].rsplit(" ", 1)[0] + "…"
+        page = self.page_title.split(" · ")[0].strip() or "ePhone Docs"
+        if page.startswith("ePhone Docs"):
+            page = "Overview"
+        if self.section:
+            title = self.section
+            url = self.current_file + ("#" + self.section_id if self.section_id else "")
+        else:
+            title = page
+            url = self.current_file
+        self.entries.append(
+            {
+                "title": title,
+                "section": page,
+                "text": text,
+                "url": url,
+            }
+        )
+
+
+class LinkParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.refs: list[tuple[str, str]] = []
+        self.ids: set[str] = set()
+        self.has_base = False
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        attributes = dict(attrs)
+        if attributes.get("id"):
+            self.ids.add(attributes["id"])
+        if tag == "base":
+            self.has_base = True
+        for name in ("href", "src"):
+            value = attributes.get(name)
+            if value:
+                self.refs.append((name, value))
+
+
+def parse_page(path: Path) -> PageParser:
+    parser = PageParser()
+    parser.current_file = path.name  # type: ignore[attr-defined]
+    parser.feed(path.read_text(encoding="utf-8"))
+    parser.close()
+    parser.flush()
+    return parser
+
+
+def build_index() -> None:
+    entries: list[dict[str, str]] = []
+    for name in PAGES:
+        path = DOCS / name
+        if not path.exists():
+            raise SystemExit(f"missing page: {name}")
+        parser = parse_page(path)
+        if not parser.h1:
+            raise SystemExit(f"missing h1: {name}")
+        entries.extend(parser.entries)
+
+    output = DOCS / "assets" / "search-index.json"
+    output.write_text(
+        json.dumps(entries, ensure_ascii=False, separators=(",", ":")) + "\n",
+        encoding="utf-8",
+    )
+    print(f"wrote {output.relative_to(ROOT)} ({len(entries)} entries)")
+
+
+def check_links() -> int:
+    problems: list[str] = []
+    files = [DOCS / name for name in PAGES] + [DOCS / "404.html"]
+    parsed: dict[Path, LinkParser] = {}
+    for path in files:
+        parser = LinkParser()
+        parser.feed(path.read_text(encoding="utf-8"))
+        parser.close()
+        parsed[path] = parser
+
+    for path, parser in parsed.items():
+        if path.name == "404.html":
+            continue
+        for attr, value in parser.refs:
+            if value.startswith(("http://", "https://", "mailto:", "data:", "tel:")):
+                continue
+            if value.startswith("#"):
+                if value[1:] and value[1:] not in parser.ids:
+                    problems.append(f"{path.name}: missing anchor {value}")
+                continue
+            target_name, _, anchor = value.partition("#")
+            target = (path.parent / target_name).resolve()
+            if not target.exists():
+                problems.append(f"{path.name}: missing {attr} target {value}")
+                continue
+            if anchor:
+                target_parser = parsed.get(target)
+                if target_parser is None:
+                    check = LinkParser()
+                    check.feed(target.read_text(encoding="utf-8"))
+                    check.close()
+                    target_parser = check
+                if anchor not in target_parser.ids:
+                    problems.append(f"{path.name}: missing anchor {value}")
+
+    if not IPA.exists():
+        problems.append(f"missing IPA: {IPA.relative_to(ROOT)}")
+    else:
+        size = IPA.stat().st_size
+        if size != IPA_SIZE:
+            problems.append(f"IPA size is {size}, expected {IPA_SIZE}")
+        digest = hashlib.sha256(IPA.read_bytes()).hexdigest()
+        if digest != IPA_SHA256:
+            problems.append(f"IPA SHA-256 is {digest}, expected {IPA_SHA256}")
+
+    if problems:
+        print("docs check failed:")
+        for problem in problems:
+            print("  -", problem)
+        return 1
+    print(f"docs check ok: {len(files)} pages, local links and IPA verified")
+    return 0
+
+
+def main() -> int:
+    if len(sys.argv) != 2 or sys.argv[1] not in {"index", "check"}:
+        print(__doc__.strip())
+        return 2
+    if sys.argv[1] == "index":
+        build_index()
+        return 0
+    return check_links()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
