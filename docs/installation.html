@@ -136,7 +136,7 @@
           <tr><td>“Unable to Install”</td><td>The certificate or profile does not match the bundle ID.</td><td>Re-sign with a development certificate. Do not edit the bundle ID.</td></tr>
           <tr><td>“App integrity could not be verified”</td><td>The app was not trusted yet.</td><td>Trust the developer in Settings, then open the app again.</td></tr>
           <tr><td>App closes on launch</td><td>Missing <code>get-task-allow</code>, or an expired certificate.</td><td>Re-sign with a development certificate and refresh the profile.</td></tr>
-          <tr><td>“QEMU core not linked”</td><td>You installed an app-only build.</td><td>Install the IPA from <a href="download.html">download</a>. It contains the core.</td></tr>
+          <tr><td>“QEMU core not linked”</td><td>iOS could not load the bundled core. The current IPA has it; a re-sign tool may have skipped the nested dylib.</td><td>Reinstall the IPA from <a href="download.html">download</a> and sign the whole app, including <code>Frameworks</code>. The second sentence in the app message is a generic fallback, not a diagnosis.</td></tr>
         </tbody>
       </table>
     </div>

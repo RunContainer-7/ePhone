@@ -77,13 +77,18 @@
     <p>The full signing notes are on the <a href="installation.html">installation page</a>.</p>
 
     <h2 id="core">“QEMU core not linked”</h2>
-    <p>The app loaded, but it could not find a usable QEMU library. The current IPA from the <a href="download.html">download page</a> contains the core, so this usually means an app-only build or a custom core that failed to load.</p>
+    <p>The app loaded, but it could not find a usable QEMU library. The current IPA from the <a href="download.html">download page</a> contains the core, so this usually means an app-only build or a core that iOS refused to load.</p>
+    <p class="small">The app adds “This IPA has the app only” to this message. That sentence is a generic fallback. It can be wrong when the library is in the bundle but the signature or load step failed.</p>
     <ul>
       <li>Open <strong>Core Setup</strong> and check the listed search folders and expected names.</li>
       <li>If the badge says <strong>Core in app bundle</strong> but not <strong>Core loaded</strong>, tap <strong>Test the core</strong> to see the loader error.</li>
       <li>If you imported a core from Files yourself, a normal install cannot execute it. Only builds that allow unsigned code can load a core from <code>Documents/cores</code>.</li>
       <li>Reinstall the IPA from this site. Do not strip the <code>Frameworks</code> folder when you re-sign it.</li>
     </ul>
+    <div class="callout warn">
+      <strong>A QEMU error is not expected.</strong>
+      <p>Only Debian's login prompt is expected. If the app reports “QEMU core not linked”, read the detail after that sentence. A common cause after sideloading is a re-sign tool that did not sign nested code. Check that <code>Frameworks/libqemu-system-aarch64.dylib</code> is inside the signed app.</p>
+    </div>
 
     <h2 id="framebuffer">“Core loaded, but it has no framebuffer hook”</h2>
     <p>The library is a QEMU build, but it was not built with the ePhone adapter. The app unloads it and refuses to boot, because it will not fake a screen. Use the core from the IPA or rebuild with <code>Core/ephone-adapter.c</code>. See the <a href="core.html#loader">loader contract</a>.</p>
@@ -104,7 +109,7 @@
 
     <h2 id="black">Black screen</h2>
     <ol>
-      <li><strong>Wait.</strong> UEFI can take a while before it draws anything on an interpreter. A first Debian boot is minutes, not seconds.</li>
+      <li><strong>Wait.</strong> UEFI can take a while before it draws anything on an interpreter. A first Debian boot can take minutes, not seconds.</li>
       <li><strong>Check the log.</strong> The app log should say the core loaded and QEMU started. The guest's serial output is in <code>serial.log</code>.</li>
       <li><strong>Check the firmware.</strong> A Linux phone needs <code>edk2-aarch64-code.fd</code> in its folder. If the installer could not copy it, recreate the phone with the full IPA installed.</li>
       <li><strong>Check the display device.</strong> The engine adds <code>virtio-gpu-pci</code>. A manifest with a different display device may never produce a frame.</li>
@@ -115,7 +120,7 @@
     </div>
 
     <h2 id="login">Linux stops at a login prompt</h2>
-    <p>This is expected. Debian genericcloud is a server image, and the app has no on-screen keyboard. Taps reach the guest as a pointer, but you cannot type a user name or password. The <a href="linux.html#limits">Linux limits</a> list what would fix it. Do not reinstall the IPA for this; it is not an install fault.</p>
+    <p>The login prompt is expected. A QEMU error is not. Debian genericcloud is a server image, and the app has no on-screen keyboard. Taps reach the guest as a pointer, but you cannot type a user name or password. The <a href="linux.html#limits">Linux limits</a> list what would fix it. Do not reinstall the IPA for this; it is not an install fault.</p>
 
     <h2 id="download">The Debian download fails</h2>
     <ul>

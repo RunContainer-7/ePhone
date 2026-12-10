@@ -79,7 +79,7 @@
 
     <div class="callout warn">
       <strong>This is not a one-tap install from a browser.</strong>
-      <p>Apple does not allow an ad-hoc IPA to install by itself. Re-sign it with AltStore, SideStore or Sideloadly, using a <strong>development certificate</strong>. A free Apple ID certificate expires after 7 days. A distribution certificate removes <code>get-task-allow</code>, so the JIT panel stays off, and sideload tools expect a development certificate. The shipped core does not need JIT.</p>
+      <p>Apple does not allow an ad-hoc IPA to install by itself. Re-sign it with AltStore, SideStore or Sideloadly, using a <strong>development certificate</strong>. Keep the <code>Frameworks</code> folder: the QEMU core is inside it. A free Apple ID certificate expires after 7 days. A distribution certificate removes <code>get-task-allow</code>, so the JIT panel stays off, and sideload tools expect a development certificate. The shipped core does not need JIT.</p>
     </div>
 
     <h2 id="inside">What is in this build</h2>
