@@ -145,6 +145,13 @@ final class QEMUEngineManager: ObservableObject {
     /// Loads the matching QEMU core and starts the machine.
     func boot() {
         guard !state.isActive else { return }
+        guard instance.brand.hasShippedCore else {
+            let reason = instance.brand.coreUnavailableReason
+                ?? "This build has no core for \(instance.brand.displayName)."
+            state = .failed(reason + " Create a Linux phone to use the shipped ARM64 core.")
+            appendLog("Boot blocked: \(reason)")
+            return
+        }
 
         state = .preparing
         jitStatus = JITDetector.current()

@@ -18,18 +18,20 @@ struct JITStatus: Equatable {
     let signing: SigningInfo
 
     /// Short badge shown in the library and the HUD.
+    /// The probe checks executable memory, not a user switch. Say "ready"
+    /// because the shipped core is an interpreter and does not use JIT.
     var badgeText: String {
-        isActive ? "JIT ON" : "JIT OFF"
+        isActive ? "JIT READY" : "JIT OFF"
     }
 
     /// Plain heading used by the JIT sheet.
     var titleText: String {
-        isActive ? "JIT is ON" : "JIT is OFF"
+        isActive ? "JIT is available" : "JIT is off"
     }
 
     var subtitleText: String {
         if isActive {
-            return "W^X lifted — full speed"
+            return "Executable memory is open. This core is an interpreter."
         }
         if isDebugged {
             return "Debugger attached — JIT still off"
@@ -40,7 +42,7 @@ struct JITStatus: Equatable {
     /// Longer explanation shown in the info panel.
     var detailText: String {
         if isActive {
-            return "The system allows executable memory for this process. A QEMU core can use its fast translator."
+            return "The process can allocate executable memory. This can come from LiveContainer or StikDebug. The shipped QEMU core is an interpreter, so it does not use JIT."
         }
         if isDebugged {
             return "A debugger is attached, but W^X is still enforced. In StikDebug, turn on JIT for ePhone, then tap Check again. Without JIT, use an interpreter core."

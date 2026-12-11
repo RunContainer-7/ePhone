@@ -107,7 +107,7 @@ struct EmulatorScreenView: View {
                 HStack(spacing: 4) {
                     Image(systemName: engine.jitStatus.isActive ? "bolt.fill" : "tortoise.fill")
                         .font(.system(size: 9, weight: .bold))
-                    Text(engine.jitStatus.isActive ? "JIT ON" : "JIT OFF")
+                    Text(engine.jitStatus.badgeText)
                         .font(.system(size: 8, weight: .bold, design: .rounded))
                 }
                 .foregroundColor(engine.jitStatus.isActive ? .green : .orange)
@@ -221,7 +221,7 @@ struct EmulatorScreenView: View {
                 .font(.system(size: 11, weight: .regular, design: .rounded))
                 .foregroundColor(.white.opacity(0.7))
                 .fixedSize(horizontal: false, vertical: true)
-            if message.localizedCaseInsensitiveContains("core") {
+            if engine.instance.brand.hasShippedCore && message.localizedCaseInsensitiveContains("core") {
                 Text("Needs \(engine.coreReport.expectedFileName)")
                     .font(.system(size: 9, weight: .regular, design: .monospaced))
                     .foregroundColor(.orange.opacity(0.9))
@@ -236,7 +236,9 @@ struct EmulatorScreenView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             HStack(spacing: 8) {
-                failureButton("Core setup", tint: .orange) { activeSheet = .core }
+                if engine.instance.brand.hasShippedCore {
+                    failureButton("Core setup", tint: .orange) { activeSheet = .core }
+                }
                 failureButton("JIT status", tint: .white.opacity(0.8)) { activeSheet = .jit }
                 failureButton("Log", tint: .white.opacity(0.8)) { activeSheet = .bootLog }
             }

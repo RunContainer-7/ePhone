@@ -447,7 +447,7 @@ struct EmulatorHUDPill: View {
                 Circle()
                     .fill(engine.jitStatus.isActive ? Color.green : Color.orange)
                     .frame(width: 6, height: 6)
-                Text(engine.jitStatus.isActive ? "JIT ON" : "JIT OFF")
+                Text(engine.jitStatus.badgeText)
                     .font(.system(size: 8, weight: .bold, design: .rounded))
                     .foregroundColor(.white.opacity(0.8))
             }

@@ -42,6 +42,9 @@ struct QEMUCoreReport: Equatable {
     }
 
     var statusTitle: String {
+        if !brand.hasShippedCore {
+            return "Core not in this build"
+        }
         if loadedMatchesBrand {
             return "Core loaded"
         }
@@ -58,6 +61,9 @@ struct QEMUCoreReport: Equatable {
     }
 
     var statusDetail: String {
+        if !brand.hasShippedCore {
+            return brand.coreUnavailableReason ?? "This build has no core for \(brand.displayName)."
+        }
         if loadedMatchesBrand {
             return foundPath ?? loadedCorePath
         }
@@ -74,10 +80,16 @@ struct QEMUCoreReport: Equatable {
     }
 
     var jitLabel: String {
-        if ephone_qemu_interpreter_core() == 1 {
-            return "interpreter build"
+        if !brand.hasShippedCore {
+            return "not shipped"
         }
-        return jitEnabled ? "JIT build" : "interpreter build"
+        if loadedMatchesBrand {
+            return ephone_qemu_interpreter_core() == 1 ? "interpreter build" : "JIT build"
+        }
+        if let foundFileName = foundFileName {
+            return foundFileName.contains("-jit") ? "JIT build" : "interpreter build"
+        }
+        return "not loaded"
     }
 }
 

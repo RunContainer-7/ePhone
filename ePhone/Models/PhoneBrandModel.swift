@@ -145,6 +145,25 @@ enum PhoneBrand: String, Codable, CaseIterable, Identifiable {
         }
     }
 
+    /// True when this build contains a QEMU core for the brand's guest CPU.
+    /// The IPA ships only the ARM64 core. iPhone and Windows Phone need a
+    /// 32-bit ARM core, which is not in this build.
+    var hasShippedCore: Bool {
+        architecture == .aarch64
+    }
+
+    /// Why the brand cannot boot in this build, when `hasShippedCore` is false.
+    var coreUnavailableReason: String? {
+        switch architecture {
+        case .aarch64:
+            return nil
+        case .armQemuIOS:
+            return "iPhone needs a separate qemu-ios core and a restored NAND. This build has neither."
+        case .arm32:
+            return "Windows Phone needs a 32-bit ARM core. This build has only the ARM64 core."
+        }
+    }
+
     var firmwareFormat: FirmwareFormat {
         switch self {
         case .iphone: return .ipsw

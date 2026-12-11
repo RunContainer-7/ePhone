@@ -15,11 +15,11 @@ struct CreatePhoneSheetView: View {
     @StateObject private var provisioner = OneClickProvisioner()
     @Environment(\.presentationMode) private var presentationMode
 
-    @State private var selectedBrand: PhoneBrand = .iphone
-    @State private var selectedPresetID: String = FirmwareCatalog.iphoneOS313.id
+    @State private var selectedBrand: PhoneBrand = .linux
+    @State private var selectedPresetID: String = FirmwareCatalog.linuxDebian.id
     @State private var deviceName = ""
-    @State private var ramMB = PhoneBrand.iphone.defaultRAMMB
-    @State private var storageGB = PhoneBrand.iphone.defaultStorageGB
+    @State private var ramMB = PhoneBrand.linux.defaultRAMMB
+    @State private var storageGB = PhoneBrand.linux.defaultStorageGB
     @State private var customURL = ""
     @State private var activeSheet: CreateSheet?
     @State private var pendingImportURL: URL?
@@ -36,7 +36,7 @@ struct CreatePhoneSheetView: View {
     private var preset: FirmwareCatalogItem {
         FirmwareCatalog.item(withID: selectedPresetID)
             ?? FirmwareCatalog.defaultItem(for: selectedBrand)
-            ?? FirmwareCatalog.iphoneOS313
+            ?? FirmwareCatalog.linuxDebian
     }
 
     private var brandPresets: [FirmwareCatalogItem] {
@@ -131,8 +131,9 @@ struct CreatePhoneSheetView: View {
 
     private func brandTile(brand: PhoneBrand) -> some View {
         let isSelected = brand == selectedBrand
+        let isAvailable = brand.hasShippedCore
         return Button(action: {
-            guard !provisioner.isBusy else { return }
+            guard !provisioner.isBusy, isAvailable else { return }
             selectedBrand = brand
         }) {
             HStack(spacing: 9) {
@@ -149,13 +150,17 @@ struct CreatePhoneSheetView: View {
                         .font(.system(size: 12, weight: .bold, design: .rounded))
                         .foregroundColor(.white)
                         .lineLimit(1)
-                    Text(brand.platformLine)
+                    Text(isAvailable ? brand.platformLine : "Core not in this build")
                         .font(.system(size: 8, weight: .medium, design: .rounded))
-                        .foregroundColor(.white.opacity(0.4))
+                        .foregroundColor(isAvailable ? .white.opacity(0.4) : .orange.opacity(0.85))
                         .lineLimit(1)
                 }
                 Spacer(minLength: 0)
-                if isSelected {
+                if !isAvailable {
+                    Image(systemName: "lock.fill")
+                        .font(.system(size: 9, weight: .bold))
+                        .foregroundColor(.orange.opacity(0.75))
+                } else if isSelected {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.system(size: 12, weight: .bold))
                         .foregroundColor(BrandTheme.accent(brand))
@@ -172,9 +177,10 @@ struct CreatePhoneSheetView: View {
                     .stroke(isSelected ? BrandTheme.accent(brand).opacity(0.9) : Color.white.opacity(0.07),
                             lineWidth: isSelected ? 1.3 : 0.7)
             )
+            .opacity(isAvailable ? 1 : 0.55)
         }
         .buttonStyle(PlainButtonStyle())
-        .disabled(provisioner.isBusy)
+        .disabled(provisioner.isBusy || !isAvailable)
     }
 
     private var presetSection: some View {
@@ -445,7 +451,7 @@ struct CreatePhoneSheetView: View {
                 }
             }
 
-            if !coreInstalled {
+            if selectedBrand.hasShippedCore && !coreInstalled {
                 Button(action: { activeSheet = .core }) {
                     HStack(spacing: 6) {
                         Image(systemName: "exclamationmark.triangle.fill")
@@ -586,27 +592,27 @@ struct CreatePhoneSheetView: View {
     private func prepareInitialState() {
         guard !didPrepare else { return }
         didPrepare = true
-        selectedBrand = .iphone
-        selectedPresetID = FirmwareCatalog.iphoneOS313.id
-        ramMB = PhoneBrand.iphone.defaultRAMMB
-        storageGB = PhoneBrand.iphone.defaultStorageGB
-        deviceName = store.uniqueName(for: "iPhone 1")
-        coreInstalled = QEMUCoreSupport.report(for: selectedBrand).isAvailable
+        selectedBrand = .linux
+        selectedPresetID = FirmwareCatalog.linuxDebian.id
+        ramMB = PhoneBrand.linux.defaultRAMMB
+        storageGB = PhoneBrand.linux.defaultStorageGB
+        deviceName = store.uniqueName(for: "Linux 1")
+        coreInstalled = QEMUCoreSupport.report(for: selectedBrand).isFileFound
     }
 
     private func applyBrandDefaults(_ brand: PhoneBrand) {
         ramMB = brand.defaultRAMMB
         storageGB = brand.defaultStorageGB
         let presetID = FirmwareCatalog.defaultItem(for: brand)?.id
-        selectedPresetID = presetID ?? FirmwareCatalog.iphoneOS313.id
+        selectedPresetID = presetID ?? FirmwareCatalog.linuxDebian.id
         deviceName = store.uniqueName(for: "\(brand.displayName) 1")
         customURL = ""
         pendingImportURL = nil
-        coreInstalled = QEMUCoreSupport.report(for: brand).isAvailable
+        coreInstalled = QEMUCoreSupport.report(for: brand).isFileFound
     }
 
     private func startCreation() {
-        guard !provisioner.isBusy else { return }
+        guard !provisioner.isBusy, selectedBrand.hasShippedCore else { return }
         let trimmed = deviceName.trimmingCharacters(in: .whitespacesAndNewlines)
         let finalName = store.uniqueName(for: trimmed.isEmpty ? "\(selectedBrand.displayName) 1" : trimmed)
 

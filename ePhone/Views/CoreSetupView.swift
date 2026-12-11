@@ -44,8 +44,10 @@ struct CoreSetupSheet: View {
                             messageBanner(message)
                         }
                         explanation
-                        expectedFiles
-                        actions
+                        if brand.hasShippedCore {
+                            expectedFiles
+                            actions
+                        }
                         searchPaths
                         notes
                     }
@@ -94,9 +96,11 @@ struct CoreSetupSheet: View {
                     .foregroundColor(.white)
                 Text(report.isFileFound
                      ? (report.foundFileName ?? "Core file found")
-                     : (report.bridgeReportsCore
-                        ? "A core for another mode is loaded"
-                        : "This IPA has no QEMU engine"))
+                     : (!brand.hasShippedCore
+                        ? "No \(brand.architecture.displayName) core in this build"
+                        : (report.bridgeReportsCore
+                           ? "A core for another mode is loaded"
+                           : "This IPA has no QEMU engine")))
                     .font(.system(size: 11, weight: .semibold, design: .rounded))
                     .foregroundColor(report.isAvailable ? .green.opacity(0.85) : .orange.opacity(0.9))
                     .lineLimit(2)
@@ -138,6 +142,9 @@ struct CoreSetupSheet: View {
     }
 
     private var coreExplanation: String {
+        if !brand.hasShippedCore {
+            return "This build does not include a core for \(brand.displayName). It has only the ARM64 core for Linux and Android."
+        }
         if report.isAvailable {
             return "The QEMU core is loaded. Boot can start this phone."
         }
@@ -154,6 +161,9 @@ struct CoreSetupSheet: View {
     }
 
     private var coreExplanationDetail: String {
+        if !brand.hasShippedCore {
+            return brand.coreUnavailableReason ?? "Create a Linux phone to use the shipped core."
+        }
         if report.isAvailable {
             return "The core is signed and loaded. Close this screen and tap Boot."
         }
@@ -175,7 +185,7 @@ struct CoreSetupSheet: View {
             ForEach(Array(report.expectedFileNames.indices), id: \.self) { index in
                 expectedFileRow(name: report.expectedFileNames[index], index: index)
             }
-            Text("The \(brand.displayName) build uses \(report.binaryName). JIT is \(report.jitEnabled ? "ON" : "OFF") right now.")
+            Text("The \(brand.displayName) build uses \(report.binaryName). JIT is \(report.jitEnabled ? "READY" : "OFF") right now.")
                 .font(.system(size: 9, weight: .medium, design: .rounded))
                 .foregroundColor(.white.opacity(0.35))
                 .fixedSize(horizontal: false, vertical: true)
@@ -288,7 +298,7 @@ struct CoreSetupSheet: View {
             note("The core must be built for arm64 iOS, export qemu_main (or ephone_qemu_main) and ephone_qemu_framebuffer, and be signed with the same certificate as ePhone. A core without the framebuffer hook is unloaded.")
             note("A stock qemu-ios build uses a different loader interface and library name. It will not load unless it is built with these hooks.")
             note("A core is only the CPU emulator. A bootable firmware image is still required. The iPhone setup writes a restore-plan record and a blank NAND, not a bootable restore.")
-            note("JIT ON needs the -jit core. JIT OFF needs the -interp core. The plain name works for both.")
+            note("JIT READY means executable memory is open. The shipped core is an interpreter and does not use it.")
         }
     }
 
