@@ -140,10 +140,10 @@ struct CreatePhoneSheetView: View {
                         Text("Want iPhone OS 3.1.3?")
                             .font(.system(size: 11, weight: .bold, design: .rounded))
                             .foregroundColor(.white.opacity(0.9))
-                        Text("S5LBox runs it on iOS. Free, open source, no jailbreak.")
+                        Text("Free and open source. Sideload the IPA with AltStore or SideStore. Experimental, can be slow.")
                             .font(.system(size: 9, weight: .medium, design: .rounded))
                             .foregroundColor(.white.opacity(0.45))
-                            .lineLimit(2)
+                            .lineLimit(3)
                     }
                     Spacer(minLength: 6)
                     Image(systemName: "arrow.up.forward.app")

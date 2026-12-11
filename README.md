@@ -142,7 +142,9 @@ still required before an iPhone can start.
 For real iPhone OS 3.1.3 on iOS today, use
 [S5LBox](https://github.com/j0shua-SYSON/S5LBox). It is a free, MIT-licensed
 iPhone 3G emulator for iOS 13 or later with no jailbreak. It is a separate app;
-ePhone does not embed it and cannot run another app inside itself.
+ePhone does not embed it and cannot run another app inside itself. The download
+is a sideload IPA, so sign it with AltStore, SideStore or Sideloadly first.
+S5LBox is experimental and can be slow.
 
 ## JIT and StikDebug
 
