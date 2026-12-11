@@ -16,11 +16,11 @@ Windows Phone stays locked because the build has no 32-bit ARM QEMU core:
 | Amazon | Fire OS | ARM64 | `.bin` |
 | Windows Phone | Lumia | ARM32 | `.vhd` |
 
-> **One tap creates a phone. Boot needs a QEMU core.** The source tree does not
-> commit an emulator binary. The IPA workflow downloads `qemu-ios-core` and
-> embeds `libqemu-system-aarch64.dylib` plus the UEFI firmware, so the IPA on the
-> docs site can boot Linux. An app-only build still stops with "The QEMU core
-> did not load". See [QEMU core](#qemu-core).
+> **One tap creates a phone.** The IPA embeds `libqemu-system-aarch64.dylib` and
+> the UEFI firmware, so it can boot Linux. The iPhone OS path uses the S5LBox
+> engine compiled into the app and does not need the QEMU core. An app-only
+> build can open iPhone OS, but Linux still stops with "The QEMU core did not
+> load". See [QEMU core](#qemu-core).
 
 The deployment target is iOS 15.0. The code uses `NavigationView`,
 `ObservableObject`, `@StateObject`, `URLSession`, `FileManager`, Metal and a
@@ -61,6 +61,8 @@ The repository uses [XcodeGen](https://github.com/yonaskolb/XcodeGen), so the
 
 ```sh
 brew install xcodegen
+mkdir -p S5LBox/Generated
+python3 S5LBox/tools/gen_a64_static.py S5LBox/Generated/a64_static_handlers.S
 xcodegen generate
 open ePhone.xcodeproj
 ```
@@ -68,6 +70,8 @@ open ePhone.xcodeproj
 Or from the command line:
 
 ```sh
+mkdir -p S5LBox/Generated
+python3 S5LBox/tools/gen_a64_static.py S5LBox/Generated/a64_static_handlers.S
 xcodegen generate
 xcodebuild -project ePhone.xcodeproj -scheme ePhone \
   -sdk iphoneos -configuration Release build
@@ -89,7 +93,8 @@ The app loads a core with `dlopen`. No QEMU binary is committed. The IPA
 workflow downloads the latest successful `qemu-ios-core` artifact and embeds
 `libqemu-system-aarch64.dylib` (33.5 MB, TCG interpreter) and
 `edk2-aarch64-code.fd` (64 MB) into `ePhone.app`. The IPA linked from the docs
-contains both. **An app-only build cannot boot.** The in-app **Core Setup** sheet
+contains both. **An app-only build cannot boot Linux.** The iPhone OS path uses
+the S5LBox engine compiled into the app. The in-app **Core Setup** sheet
 lists the exact names and folders, imports a `.dylib` from Files and tests it.
 
 This is UTM's QEMU 10.0.12 fork, cross-compiled for arm64 iOS 15.0 by
@@ -108,8 +113,9 @@ libqemu-system-arm-jit.dylib
 libqemu-system-arm-interp.dylib
 ```
 
-The `arm` names belong to the iPhone and Windows Phone path. This build has no
-32-bit ARM core, so the app locks both brands and never asks for those files.
+The `arm` QEMU names belong to the Windows Phone path. This build has no 32-bit
+ARM QEMU core, so Windows Phone stays locked. iPhone OS no longer uses these
+files: it runs on the S5LBox engine compiled into the app.
 
 The core must export one main entry and the framebuffer hook:
 

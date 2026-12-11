@@ -145,7 +145,7 @@ struct CreatePhoneSheetView: View {
                         Text("iPhone OS 3.1.3")
                             .font(.system(size: 11, weight: .bold, design: .rounded))
                             .foregroundColor(.white.opacity(0.9))
-                        Text("S5LBox engine, MIT. Now inside ePhone. No jailbreak. Experimental, can be slow.")
+                        Text("S5LBox, MIT. Inside ePhone now. No jailbreak. Experimental, not device-tested.")
                             .font(.system(size: 9, weight: .medium, design: .rounded))
                             .foregroundColor(.white.opacity(0.45))
                             .lineLimit(3)
