@@ -53,7 +53,7 @@
     <p class="side-label">Project</p>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/RunContainer-7/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v1.1.1 · build 7<br>iOS 15.0 or later</div>
+    <div class="side-meta">v1.1.1 · build 8<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
@@ -68,13 +68,13 @@
         <thead><tr><th>Brand</th><th>Guest</th><th>Arch</th><th>Firmware</th><th>Status</th></tr></thead>
         <tbody>
           <tr><td><strong>Linux</strong></td><td>Debian 12</td><td>ARM64</td><td><code>.qcow2</code></td><td><span class="pill warn">Ready to test</span></td></tr>
-          <tr><td><strong>iPhone</strong></td><td>iPhone OS 3.1.3 (2G)</td><td>ARM (qemu-ios)</td><td><code>.ipsw</code></td><td><span class="pill warn">Locked in build 7</span></td></tr>
+          <tr><td><strong>iPhone</strong></td><td>iPhone OS 3.1.3 (2G)</td><td>ARM (qemu-ios)</td><td><code>.ipsw</code></td><td><span class="pill warn">Locked in build 8</span></td></tr>
           <tr><td><strong>Android</strong></td><td>Pixel / LineageOS 21</td><td>ARM64</td><td><code>.img</code></td><td><span class="pill info">Needs boot files</span></td></tr>
           <tr><td><strong>Xiaomi</strong></td><td>HyperOS 3</td><td>ARM64</td><td><code>.img</code></td><td><span class="pill info">Needs boot files</span></td></tr>
           <tr><td><strong>Samsung</strong></td><td>One UI 6</td><td>ARM64</td><td><code>.img</code></td><td><span class="pill info">Needs boot files</span></td></tr>
           <tr><td><strong>Huawei</strong></td><td>OpenHarmony 5.0</td><td>ARM64</td><td><code>.img</code> / <code>.xz</code></td><td><span class="pill info">Needs image</span></td></tr>
           <tr><td><strong>Amazon</strong></td><td>Fire OS 8</td><td>ARM64</td><td><code>.bin</code></td><td><span class="pill info">Needs image</span></td></tr>
-          <tr><td><strong>Windows Phone</strong></td><td>Windows 10 Mobile</td><td>ARM32</td><td><code>.vhd</code></td><td><span class="pill warn">Locked in build 7</span></td></tr>
+          <tr><td><strong>Windows Phone</strong></td><td>Windows 10 Mobile</td><td>ARM32</td><td><code>.vhd</code></td><td><span class="pill warn">Locked in build 8</span></td></tr>
         </tbody>
       </table>
     </div>
@@ -89,7 +89,7 @@
     <p><span class="pill warn">Needs a different core</span></p>
     <p>The iPhone 2G entry uses the <code>iPhone</code> machine, an <code>arm1176</code> CPU and an IPSW. That is 32-bit ARM, so it needs a <code>qemu-system-arm</code> core built with the <code>qemu-ios</code> machine. This IPA ships only the ARM64 <code>qemu-system-aarch64</code> core. Booting an iPhone is not possible with it.</p>
     <p>The installer reads <code>BuildManifest.plist</code>, records the LLB, iBoot, kernelcache and root filesystem paths in <code>restore-plan.json</code>, and creates a blank <code>nand.img</code>. That is a restore plan, not a restored phone. Keep the IPSW; do not expect a boot from this build.</p>
-    <p>Build 7 locks the iPhone tile in the create sheet. No file you add can make this core run 32-bit ARM, so the app does not offer the path.</p>
+    <p>Build 8 locks the iPhone tile in the create sheet. No file you add can make this core run 32-bit ARM, so the app does not offer the path.</p>
     <div class="callout warn">
       <strong>Why this IPA does not bring a qemu-ios core</strong>
       <p>The maintained qemu-ios project is a separate emulator for 32-bit ARM iPhone hardware. Its library is built for macOS and does not export the loader hooks this app needs. The iPhone path also needs a restored NAND, not the blank disk this installer creates. A dropped-in core would still stop before iOS starts, so this build does not ship one.</p>
@@ -122,10 +122,10 @@
 
     <h2 id="windows">Windows Phone · Lumia</h2>
     <p><span class="pill info">Bring a bootable VHD</span></p>
-    <p>Windows 10 Mobile uses the 32-bit <code>virt</code> machine with a <code>cortex-a15</code> CPU and a <code>.vhd</code> disk. The catalogue link is an archive.org search, so you must supply the VHD. The installer attaches it as <code>os.vhd</code> and uses a UEFI firmware file from the archive when it finds one. No Lumia image has been verified with the shipped core. Build 7 locks the tile, because Windows Phone needs the same missing 32-bit ARM core.</p>
+    <p>Windows 10 Mobile uses the 32-bit <code>virt</code> machine with a <code>cortex-a15</code> CPU and a <code>.vhd</code> disk. The catalogue link is an archive.org search, so you must supply the VHD. The installer attaches it as <code>os.vhd</code> and uses a UEFI firmware file from the archive when it finds one. No Lumia image has been verified with the shipped core. Build 8 locks the tile, because Windows Phone needs the same missing 32-bit ARM core.</p>
 
     <h2 id="why">Why lock some entries and not others?</h2>
-    <p>iPhone and Windows Phone are locked because this build has no 32-bit ARM core. No image you add can fix that, so the create sheet does not offer them. Build 7 starts every new phone as Linux.</p>
+    <p>iPhone and Windows Phone are locked because this build has no 32-bit ARM core. No image you add can fix that, so the create sheet does not offer them. Build 8 starts every new phone as Linux.</p>
     <p>The Android-family entries stay selectable because the ARM64 core can run them once you supply a matching boot image and kernel. The status column tells you what is missing before you spend a download on it.</p>
 
     <div class="callout note">

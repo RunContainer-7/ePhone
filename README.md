@@ -1,7 +1,7 @@
 # ePhone
 
 ePhone is a SwiftUI iPhone app that creates and boots virtual smartphones inside
-realistic hardware bezels. It supports eight platforms. Build 7 ships only the
+realistic hardware bezels. It supports eight platforms. Build 8 ships only the
 ARM64 core, so iPhone and Windows Phone are locked in the create sheet:
 
 | Brand | Platform | Guest architecture | Firmware |
@@ -229,7 +229,7 @@ project.yml                XcodeGen spec
   the workflow embeds both. A build without them can create a phone but cannot
   boot it.
 - Only the Linux guest has a complete boot path. The 1.1.1 IPA has not been
-  booted on a physical device yet. Build 7 locks the iPhone and Windows Phone
+  booted on a physical device yet. Build 8 locks the iPhone and Windows Phone
   entries, because both need a 32-bit ARM core that is not in the build.
   Android-family guests need a matching boot image.
 - The current engine has no network device, no audio, no HMP snapshots and no
