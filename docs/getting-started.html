@@ -53,7 +53,7 @@
     <p class="side-label">Project</p>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/RunContainer-7/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v1.1.1 · build 5<br>iOS 15.0 or later</div>
+    <div class="side-meta">v1.1.1 · build 6<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
@@ -64,7 +64,7 @@
 
     <div class="callout note">
       <strong>Start with Linux.</strong>
-      <p>Linux is the one guest with a complete boot path in this IPA. The iPhone, Android and Windows Phone entries need extra pieces. See <a href="brands.html">supported brands</a>.</p>
+      <p>Linux is the one guest with a complete boot path in this IPA. This build has only the ARM64 core, so the iPhone and Windows Phone entries are locked. The Android entries need their own boot files. See <a href="brands.html">supported brands</a>.</p>
     </div>
 
     <h2 id="before">Before you start</h2>
@@ -88,7 +88,7 @@
       </li>
       <li>
         <h3>Open ePhone</h3>
-        <p>The library starts empty. The top badge shows <strong>JIT ON</strong> or <strong>JIT OFF</strong>. The shipped core does not need JIT, so either state is fine.</p>
+        <p>The library starts empty. The top badge shows <strong>JIT READY</strong> or <strong>JIT OFF</strong>. JIT READY means the app can use executable memory; it is not a switch you turned on. The shipped core is an interpreter, so either state is fine.</p>
       </li>
       <li>
         <h3>Create a Linux phone</h3>

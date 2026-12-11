@@ -1,7 +1,8 @@
 # ePhone
 
 ePhone is a SwiftUI iPhone app that creates and boots virtual smartphones inside
-realistic hardware bezels. It supports eight platforms:
+realistic hardware bezels. It supports eight platforms. Build 6 ships only the
+ARM64 core, so iPhone and Windows Phone are locked in the create sheet:
 
 | Brand | Platform | Guest architecture | Firmware |
 | --- | --- | --- | --- |
@@ -36,10 +37,10 @@ toolchain used by xtool.
   5. `instance.json` and `isProvisioned = true`
 - Manual import of `.ipsw`, `.img`, `.vhd`, `.iso`, `.zip` or `.xz` files.
 - JIT probe (`csops` CS_DEBUGGED plus a W^X executable-memory test) with an
-  automatic JIT / TCG-interpreter core choice. **JIT ON** means the W^X test
+  automatic JIT / TCG-interpreter core choice. **JIT READY** means the W^X test
   passed; a debugger alone still shows JIT OFF. The JIT panel also reads
   `get-task-allow` from the installed provisioning profile.
-- A JIT & Signing panel with plain **JIT ON** / **JIT OFF** status, StikDebug
+- A JIT & Signing panel with plain **JIT READY** / **JIT OFF** status, StikDebug
   steps and a re-check button.
 - Core Setup: lists the exact core names and folders, imports a `.dylib`,
   tests it with `dlopen` and checks for the framebuffer hook. See
@@ -105,6 +106,9 @@ libqemu-system-arm-jit.dylib
 libqemu-system-arm-interp.dylib
 ```
 
+The `arm` names belong to the iPhone and Windows Phone path. This build has no
+32-bit ARM core, so the app locks both brands and never asks for those files.
+
 The core must export one main entry and the framebuffer hook:
 
 ```c
@@ -136,7 +140,7 @@ still required before an iPhone can start.
 
 ## JIT and StikDebug
 
-ePhone shows **JIT ON** or **JIT OFF** in the library and in the emulator. Tap
+ePhone shows **JIT READY** or **JIT OFF** in the library and in the emulator. Tap
 the badge to open **JIT & Signing**. The panel reports:
 
 - whether a debugger is attached (`CS_DEBUGGED`);
@@ -145,8 +149,10 @@ the badge to open **JIT & Signing**. The panel reports:
 - the profile name, team and expiry date;
 - whether a QEMU core is loaded.
 
-**JIT ON** means executable memory is open. A debugger can be attached while
-JIT is still off; the panel shows the debugger and W^X rows separately.
+**JIT READY** means executable memory is open. It can come from LiveContainer or
+StikDebug, not from a switch in the app, and the shipped interpreter core does
+not use it. A debugger can be attached while JIT is still off; the panel shows
+the debugger and W^X rows separately.
 
 The app declares `get-task-allow` in `project.yml`, and the CI build ad-hoc
 signs the app with it. The entitlement only reaches the device when your
@@ -161,7 +167,7 @@ To enable JIT with [StikDebug](https://github.com/StikDebug/StikDebug):
 2. Install StikDebug and its pairing file, and turn on LocalDevVPN.
 3. In StikDebug, choose ePhone and attach the debugger. Keep StikDebug running.
 4. Return to ePhone and tap **Check again**. The badge turns to
-   **JIT is ON**.
+   **JIT READY**.
 
 StikDebug needs iOS 17.4 or later. On an older iOS version, use Xcode or another
 debugger to attach. JIT only speeds up a QEMU core; it cannot boot a machine
@@ -217,9 +223,9 @@ project.yml                XcodeGen spec
   the workflow embeds both. A build without them can create a phone but cannot
   boot it.
 - Only the Linux guest has a complete boot path. The 1.1.1 IPA has not been
-  booted on a physical device yet. The iPhone needs an ARM32 qemu-ios core;
-  Android-family guests need a matching boot image; Windows Phone needs a
-  bootable VHD.
+  booted on a physical device yet. Build 6 locks the iPhone and Windows Phone
+  entries, because both need a 32-bit ARM core that is not in the build.
+  Android-family guests need a matching boot image.
 - The current engine has no network device, no audio, no HMP snapshots and no
   on-screen keyboard.
 - JIT needs a debugger attach (StikDebug, Xcode or a sideload tool that lifts
