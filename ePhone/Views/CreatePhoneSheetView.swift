@@ -191,7 +191,7 @@ struct CreatePhoneSheetView: View {
                         .font(.system(size: 12, weight: .bold, design: .rounded))
                         .foregroundColor(.white)
                         .lineLimit(1)
-                    Text(isAvailable ? brand.platformLine : "Core not in this build")
+                    Text(isAvailable ? brand.platformLine : (brand == .iphone ? "Open the card below" : "Core not in this build"))
                         .font(.system(size: 8, weight: .medium, design: .rounded))
                         .foregroundColor(isAvailable ? .white.opacity(0.4) : .orange.opacity(0.85))
                         .lineLimit(1)
