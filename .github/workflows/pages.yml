@@ -41,6 +41,12 @@ jobs:
         with:
           path: docs
 
+      # deploy-pages fetches the artifact metadata once. Give the artifact
+      # API a moment to index the upload; without this it can report that no
+      # github-pages artifact exists and fail the deploy.
+      - name: Let the artifact settle
+        run: sleep 25
+
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4
