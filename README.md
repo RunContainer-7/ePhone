@@ -1,12 +1,13 @@
 # ePhone
 
 ePhone is a SwiftUI iPhone app that creates and boots virtual smartphones inside
-realistic hardware bezels. It supports eight platforms. Build 9 ships only the
-ARM64 core, so iPhone and Windows Phone are locked in the create sheet:
+realistic hardware bezels. It supports eight platforms. Build 13 includes an
+ARM64 QEMU core and the S5LBox iPhone 3G engine, so Linux and iPhone OS can run.
+Windows Phone stays locked because the build has no 32-bit ARM QEMU core:
 
 | Brand | Platform | Guest architecture | Firmware |
 | --- | --- | --- | --- |
-| iPhone | iPhone OS / Classic iOS | ARM (qemu-ios) | `.ipsw` |
+| iPhone | iPhone OS / Classic iOS | ARMv6 (S5LBox) | `.ipsw` |
 | Android | Pixel / LineageOS | ARM64 | `.img` |
 | Linux | Debian / Alpine | ARM64 | `.qcow2` / `.img` |
 | Xiaomi | HyperOS | ARM64 | `.img` |
@@ -139,12 +140,13 @@ The iPhone setup writes `restore-plan.json` and a blank `nand.img`. That is a
 record of the IPSW contents, not a bootable restore. A real IPSW restore is
 still required before an iPhone can start.
 
-For real iPhone OS 3.1.3 on iOS today, use
-[S5LBox](https://github.com/j0shua-SYSON/S5LBox). It is a free, MIT-licensed
-iPhone 3G emulator for iOS 13 or later with no jailbreak. It is a separate app;
-ePhone does not embed it and cannot run another app inside itself. The download
-is a sideload IPA, so sign it with AltStore, SideStore or Sideloadly first.
-S5LBox is experimental and can be slow.
+For iPhone OS 3.1.3, ePhone now includes
+[S5LBox](https://github.com/j0shua-SYSON/S5LBox), a free MIT-licensed iPhone 3G
+emulator for iOS with no jailbreak. Its engine and UI are compiled into the app;
+open **Create ePhone** and tap the **iPhone OS 3.1.3** card. S5LBox downloads
+Apple's firmware and boots it. It is experimental and slow, and this merged
+build is not yet device-tested. The iPhone brand tile remains locked because the
+normal provisioner still cannot create a bootable iPhone.
 
 ## JIT and StikDebug
 
@@ -230,18 +232,19 @@ project.yml                XcodeGen spec
 - The source tree does not commit an emulator binary or firmware. The IPA from
   the workflow embeds both. A build without them can create a phone but cannot
   boot it.
-- Only the Linux guest has a complete boot path. The 1.1.1 IPA has not been
-  booted on a physical device yet. Build 9 locks the iPhone and Windows Phone
-  entries, because both need a 32-bit ARM core that is not in the build.
-  Android-family guests need a matching boot image.
+- Linux and iPhone OS both have a boot path in the IPA. Neither has been
+  boot-tested on a physical device yet. The iPhone brand tile stays locked
+  because the normal provisioner cannot make a bootable iPhone; use the iPhone
+  OS 3.1.3 card. Windows Phone stays locked because the build has no 32-bit ARM
+  QEMU core. Android-family guests need a matching boot image.
 - The current engine has no network device, no audio, no HMP snapshots and no
   on-screen keyboard.
 - JIT needs a debugger attach (StikDebug, Xcode or a sideload tool that lifts
   W^X). Without it the app must use the TCG interpreter core. JIT also needs a
   development signature with `get-task-allow`.
-- iOS does not allow a real iOS guest to run in a sandboxed app. The qemu-ios
-  path prepares the IPSW restore files (LLB, iBoot, kernelcache, DMG) and
-  attaches a NAND image for the fork's restore loader; it does not bypass
-  Apple's hardware restrictions.
+- The iPhone OS path is S5LBox, a pure interpreter that needs no JIT and no
+  special entitlement. It runs Apple's iPhone OS 3.1.3 firmware in the app
+  sandbox. The old qemu-ios brand path only prepares restore files and is not
+  bootable, so that tile stays locked.
 - Always-on background emulation is not supported by iOS; the engine stops when
   the emulator view closes.

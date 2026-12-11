@@ -53,7 +53,7 @@
     <p class="side-label">Project</p>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/RunContainer-7/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v1.1.1 · build 9<br>iOS 15.0 or later</div>
+    <div class="side-meta">v1.1.1 · build 13<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
@@ -72,13 +72,13 @@
     <p>Apple ties app signatures to a certificate and a provisioning profile. The download is ad-hoc signed because the project cannot sign with your certificate. AltStore, SideStore, Sideloadly or Xcode replace that signature with yours. A free Apple ID works for 7 days; a paid development certificate lasts a year.</p>
 
     <h2 id="livecontainer">Can I run ePhone in LiveContainer?</h2>
-    <p>It should work after LiveContainer signs the app with a working certificate. Open ePhone's app settings in LiveContainer and tap <strong>Force Sign</strong>. That signs the QEMU library inside <code>Frameworks</code> with LiveContainer's certificate. If the library stays ad-hoc signed, iOS blocks it. Build 9 shows the real error. See the <a href="troubleshooting.html#livecontainer">LiveContainer steps</a>. For the simplest path, install with SideStore or AltStore.</p>
+    <p>It should work after LiveContainer signs the app with a working certificate. Open ePhone's app settings in LiveContainer and tap <strong>Force Sign</strong>. That signs the QEMU library inside <code>Frameworks</code> with LiveContainer's certificate. If the library stays ad-hoc signed, iOS blocks it. Build 13 shows the real error. See the <a href="troubleshooting.html#livecontainer">LiveContainer steps</a>. For the simplest path, install with SideStore or AltStore.</p>
 
     <h2 id="paid">Do I need a paid Apple Developer account?</h2>
     <p>No for the interpreter core. A free Apple ID certificate can install and run it. The trade-off is the 7-day expiry and the need to refresh. A paid account gives a longer certificate and is more convenient.</p>
 
     <h2 id="iphone">Can it boot an iPhone?</h2>
-    <p>Not with this IPA. The iPhone 2G needs a 32-bit ARM <code>qemu-ios</code> core. This build is ARM64 and targets the <code>virt</code> machine. Build 9 locks the iPhone tile in the create sheet, so you cannot start that dead path. The iPhone entry can read an IPSW and write a restore plan, but that is not a bootable phone. For real iPhone OS 3.1.3 on iOS today, use the free <a href="https://github.com/j0shua-SYSON/S5LBox/releases/latest">S5LBox</a> app. It runs on iOS 13 or later with no jailbreak, but you must sign its IPA with AltStore, SideStore or Sideloadly. It is experimental. See <a href="brands.html#iphone">iPhone status</a>.</p>
+    <p>Yes, through the <strong>iPhone OS 3.1.3</strong> card. ePhone includes the MIT-licensed <a href="https://github.com/j0shua-SYSON/S5LBox">S5LBox</a> engine, which emulates the iPhone 3G's S5L8900 chip. Open <strong>Create ePhone</strong>, tap the card, and let it download Apple's firmware. No jailbreak is needed. It is an interpreter, so it is slow, and this merged build has not been device-tested yet. The iPhone brand tile stays locked because the normal ePhone provisioner still cannot create an iPhone instance. See <a href="brands.html#iphone">iPhone status</a>.</p>
 
     <h2 id="linux-login">Why does Linux stop at a login?</h2>
     <p>Debian genericcloud is a server image, and the app has no on-screen keyboard. Taps work as a pointer, but there is no way to type the password. This is a known gap, not a broken download. The <a href="linux.html#limits">Linux limits</a> explain it.</p>
@@ -104,8 +104,8 @@
     <h2 id="data">Does ePhone upload my data?</h2>
     <p>No. The app downloads firmware from its catalogue and keeps phones in its Documents folder. The docs site is static. A guest image may have its own behaviour, but this QEMU configuration gives it no network device. See <a href="data.html#privacy">data and privacy</a>.</p>
 
-    <h2 id="size">Why is the IPA 8.7 MB when the core is 33 MB?</h2>
-    <p>The IPA is a zip. The 33.5 MB dylib and the 64 MB firmware compress well. After install, expect about 98 MB for the app bundle, plus the Debian disk and the data disk for each phone.</p>
+    <h2 id="size">Why is the IPA 9.8 MB when the core is 33 MB?</h2>
+    <p>The IPA is a zip. The 33.5 MB dylib and the 64 MB firmware compress well. After install, expect about 103 MB for the app bundle, plus the Debian disk and the data disk for each phone.</p>
 
     <h2 id="snapshots">Can I save a snapshot?</h2>
     <p>Not with this core. The app has snapshot buttons, but the core does not export the HMP hook they need. Copy the phone folder for a backup instead. See <a href="data.html#backup">backup</a>.</p>
