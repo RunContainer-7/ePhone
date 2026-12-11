@@ -28,7 +28,7 @@ toolchain used by xtool.
 
 ## What works
 
-- Device library with brand badges, snapshot thumbnails, boot, clone and delete.
+- Device library with brand badges, boot, clone and delete.
 - One-click creation pipeline with five live steps:
   1. isolated folder under `Documents/ePhones/<UUID>/`
   2. firmware download with percentage, transferred bytes and MB/s
@@ -48,7 +48,8 @@ toolchain used by xtool.
 - Dynamic QEMU loading. No QEMU symbol is linked at build time. The source tree
   does not commit a core; the IPA workflow embeds one.
 - Live 60 fps Metal framebuffer, multi-touch injection, hardware keys,
-  snapshot save/load and a floating HUD with FPS, app RAM and JIT state.
+  and a floating HUD with FPS, app RAM and JIT state. Snapshots need an HMP
+  hook, which the shipped core does not export.
 - Brand bezels: classic iPhone home button, punch-hole Android frames with a
   collapsible navigation bar, and Lumia capacitive Back / Start / Search keys.
 

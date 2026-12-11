@@ -71,7 +71,7 @@ struct HomeLibraryView: View {
                             }
                         }
 
-                        Text("ePhone ships no vendor firmware and no emulator core. A direct file or a local import is needed for firmware, and Boot needs a signed core.")
+                        Text("The IPA includes the ARM64 QEMU core and the UEFI firmware. The core is an interpreter. iPhone and Windows Phone are locked, because they need a 32-bit ARM core.")
                             .font(.system(size: 9, weight: .medium, design: .rounded))
                             .foregroundColor(.white.opacity(0.28))
                             .padding(.top, 8)
@@ -140,7 +140,7 @@ struct HomeLibraryView: View {
                     .foregroundStyle(LinearGradient(colors: [.white, Color(hex: "9CC4F0")],
                                                     startPoint: .topLeading,
                                                     endPoint: .bottomTrailing))
-                Text("Seven platforms. Create in one tap.")
+                Text("Six platforms. Create in one tap.")
                     .font(.system(size: 12, weight: .medium, design: .rounded))
                     .foregroundColor(.white.opacity(0.45))
             }
@@ -168,7 +168,7 @@ struct HomeLibraryView: View {
 
     private var coreBanner: some View {
         Button(action: {
-            coreSetupBrand = store.instances.first?.brand ?? .android
+            coreSetupBrand = store.instances.first(where: { $0.brand.hasShippedCore })?.brand ?? .linux
             activeSheet = .core
         }) {
             HStack(spacing: 10) {
@@ -228,7 +228,7 @@ struct HomeLibraryView: View {
                         .foregroundColor(.white.opacity(0.9))
                         .lineLimit(1)
                     Text(jitStatus.isActive
-                         ? "Debugger attached. Fast translation."
+                         ? "Executable memory is open. This core is an interpreter."
                          : (jitStatus.signing.isDevelopmentSigned
                             ? "Tap to attach StikDebug and turn JIT on."
                             : "No get-task-allow. Tap for signing help."))
@@ -275,7 +275,7 @@ struct HomeLibraryView: View {
                 Text("No ePhones yet")
                     .font(.system(size: 18, weight: .bold, design: .rounded))
                     .foregroundColor(.white)
-                Text("Create an iPhone, Pixel, HyperOS, One UI,\nOpenHarmony, Fire OS or Lumia in one tap.")
+                Text("Create a Debian Linux phone in one tap.\nAn Android-family GSI needs a boot image.")
                     .font(.system(size: 11, weight: .medium, design: .rounded))
                     .foregroundColor(.white.opacity(0.45))
                     .multilineTextAlignment(.center)
@@ -305,9 +305,7 @@ struct HomeLibraryView: View {
 
     private func refreshRuntimeState() {
         jitStatus = JITDetector.current()
-        if let first = store.instances.first {
-            coreSetupBrand = first.brand
-        }
+        coreSetupBrand = store.instances.first(where: { $0.brand.hasShippedCore })?.brand ?? .linux
         let report = QEMUCoreSupport.report(for: coreSetupBrand)
         coreInstalled = report.isAvailable
         coreFileFound = report.isFileFound

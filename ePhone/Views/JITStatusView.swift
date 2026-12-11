@@ -116,11 +116,11 @@ struct JITStatusSheet: View {
 
     private var activeNote: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text("JIT IS READY")
+            Text("JIT READY")
                 .font(.system(size: 9, weight: .bold, design: .rounded))
                 .tracking(1.4)
                 .foregroundColor(.green.opacity(0.8))
-            Text("Keep StikDebug open while ePhone runs. If either app closes, the debug session can end and JIT can turn off.")
+            Text("Executable memory is open for this run. It can come from LiveContainer or StikDebug. The shipped core is an interpreter, so it does not use JIT.")
                 .font(.system(size: 12, weight: .regular, design: .rounded))
                 .foregroundColor(.white.opacity(0.65))
                 .fixedSize(horizontal: false, vertical: true)
@@ -316,7 +316,7 @@ struct JITStatusSheet: View {
         let text = """
         ePhone JIT report
         iOS: \(UIDevice.current.systemVersion)
-        JIT: \(status.isActive ? "ON" : "OFF")
+        JIT ready: \(status.isActive ? "yes" : "no")
         Debugger: \(status.isDebugged)
         Executable memory: \(status.hasExecutableMemory)
         get-task-allow: \(status.signing.getTaskAllow.label)

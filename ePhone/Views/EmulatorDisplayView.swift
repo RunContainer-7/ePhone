@@ -48,7 +48,7 @@ struct EmulatorDisplayView: View {
                 Text(engine.state.label + "…")
                     .font(.system(size: 13, weight: .semibold, design: .rounded))
                     .foregroundColor(.white.opacity(0.9))
-                Text("JIT: \(engine.jitStatus.isActive ? "ON" : "OFF")")
+                Text(engine.jitStatus.badgeText)
                     .font(.system(size: 11, weight: .medium, design: .rounded))
                     .foregroundColor(.white.opacity(0.55))
             }
