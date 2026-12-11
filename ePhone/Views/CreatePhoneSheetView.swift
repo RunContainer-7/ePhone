@@ -126,6 +126,41 @@ struct CreatePhoneSheetView: View {
                     brandTile(brand: brand)
                 }
             }
+            Link(destination: URL(string: "https://github.com/j0shua-SYSON/S5LBox/releases/latest")!) {
+                HStack(spacing: 10) {
+                    ZStack {
+                        Circle()
+                            .fill(Color.orange.opacity(0.15))
+                            .frame(width: 30, height: 30)
+                        Image(systemName: "iphone.homebutton")
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundColor(.orange)
+                    }
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Want iPhone OS 3.1.3?")
+                            .font(.system(size: 11, weight: .bold, design: .rounded))
+                            .foregroundColor(.white.opacity(0.9))
+                        Text("S5LBox runs it on iOS. Free, open source, no jailbreak.")
+                            .font(.system(size: 9, weight: .medium, design: .rounded))
+                            .foregroundColor(.white.opacity(0.45))
+                            .lineLimit(2)
+                    }
+                    Spacer(minLength: 6)
+                    Image(systemName: "arrow.up.forward.app")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundColor(.white.opacity(0.3))
+                }
+                .padding(.horizontal, 11)
+                .padding(.vertical, 9)
+                .background(
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .fill(Color.orange.opacity(0.06))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                .stroke(Color.orange.opacity(0.18), lineWidth: 0.7)
+                        )
+                )
+            }
         }
     }
 

@@ -94,6 +94,7 @@
     <p>This build has no 32-bit ARM core. The iPhone 2G needs <code>qemu-system-arm</code> with the <code>qemu-ios</code> machine. This IPA has only the ARM64 core, so the app cannot start an iPhone.</p>
     <p>You cannot supply the file from this project, and a renamed ARM64 library would not boot an iPhone. The app does not generate a core.</p>
     <p>Build 7 locks the iPhone and Windows Phone tiles in the create sheet, so a new phone cannot pick them. If build 5 already made one, delete it and create a Linux phone. The <a href="brands.html#iphone">iPhone notes</a> give the full reason.</p>
+    <p>Want real iPhone OS 3.1.3 on your iPhone today? Install <a href="https://github.com/j0shua-SYSON/S5LBox/releases/latest">S5LBox</a>. It is free, open source, runs on iOS 13 or later, and needs no jailbreak. It downloads the firmware from Apple and boots it. It is a separate app, not part of ePhone.</p>
 
     <h2 id="livecontainer">ePhone in LiveContainer</h2>
     <p>LiveContainer runs ePhone inside its own process. The QEMU library must be signed with LiveContainer's certificate before iOS will load it. Build 7 shows the real core state; older builds could say the app had no QEMU even when the library was present.</p>

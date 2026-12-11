@@ -158,7 +158,7 @@ enum PhoneBrand: String, Codable, CaseIterable, Identifiable {
         case .aarch64:
             return nil
         case .armQemuIOS:
-            return "iPhone needs a separate qemu-ios core and a restored NAND. This build has neither."
+            return "iPhone needs Apple's S5L8900 hardware and a 32-bit ARM core. This build has neither. The free S5LBox app runs iPhone OS 3.1.3 on iOS."
         case .arm32:
             return "Windows Phone needs a 32-bit ARM core. This build has only the ARM64 core."
         }

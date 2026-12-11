@@ -139,6 +139,11 @@ The iPhone setup writes `restore-plan.json` and a blank `nand.img`. That is a
 record of the IPSW contents, not a bootable restore. A real IPSW restore is
 still required before an iPhone can start.
 
+For real iPhone OS 3.1.3 on iOS today, use
+[S5LBox](https://github.com/j0shua-SYSON/S5LBox). It is a free, MIT-licensed
+iPhone 3G emulator for iOS 13 or later with no jailbreak. It is a separate app;
+ePhone does not embed it and cannot run another app inside itself.
+
 ## JIT and StikDebug
 
 ePhone shows **JIT READY** or **JIT OFF** in the library and in the emulator. Tap
