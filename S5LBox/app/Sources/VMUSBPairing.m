@@ -1,5 +1,6 @@
 // Copyright (c) 2026 j0shua-SYSON. MIT licensed.
 #import "VMUSBPairing.h"
+#import "SecIdentityPriv.h"
 #import <TargetConditionals.h>
 
 /* Small DER encoder for generated RSA X.509 certificates, not a general
