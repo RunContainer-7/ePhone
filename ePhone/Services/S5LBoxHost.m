@@ -21,7 +21,7 @@
 - (void)viewDidLoad {
     [super viewDidLoad];
 
-    __weak typeof(self) weakSelf = self;
+    __weak S5LBoxInstanceListViewController *weakSelf = self;
     UIBarButtonItem *close = [[UIBarButtonItem alloc] initWithTitle:@"Close"
         style:UIBarButtonItemStylePlain target:nil action:nil];
     close.primaryAction = [UIAction actionWithHandler:^(__unused UIAction *action) {
