@@ -26,7 +26,7 @@ settings:
     SWIFT_VERSION: "5.0"
     IPHONEOS_DEPLOYMENT_TARGET: "15.0"
     MARKETING_VERSION: "1.1.1"
-    CURRENT_PROJECT_VERSION: "10"
+    CURRENT_PROJECT_VERSION: "11"
     TARGETED_DEVICE_FAMILY: "1,2"
     ENABLE_BITCODE: NO
     ENABLE_USER_SCRIPT_SANDBOXING: NO
@@ -50,6 +50,8 @@ targets:
       # delegate are left out because ePhone owns the app lifecycle.
       - path: S5LBox/app/Sources
       - path: S5LBox/app/Resources/GuestPackages
+        buildPhase: resources
+      - path: S5LBox/S5LBox-LICENSE.txt
         buildPhase: resources
       - path: S5LBox/core/src
         name: S5LBoxCore
