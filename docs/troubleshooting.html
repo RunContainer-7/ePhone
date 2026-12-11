@@ -94,10 +94,11 @@
     <p>LiveContainer runs ePhone inside its own process. The QEMU library must be signed with LiveContainer's certificate before iOS will load it. Build 5 shows the real core state; older builds could say the app had no QEMU even when the library was present.</p>
     <ol>
       <li>Install build 5 from the <a href="download.html">download page</a>.</li>
-      <li>Open the ePhone settings in LiveContainer. Tap <strong>Force Sign</strong> and wait for it to finish.</li>
+      <li>Stop ePhone if it is running. Open the ePhone app settings in LiveContainer. Tap <strong>Force Sign</strong> and wait for it to finish.</li>
       <li>If <strong>Don't Sign New Apps</strong> is on, turn it off. Install ePhone again, then repeat Force Sign.</li>
-      <li>Launch ePhone and open <strong>Emulator Core</strong>. <strong>Core in app bundle</strong> or <strong>Core loaded</strong> means the library is usable.</li>
+      <li>Launch ePhone and open <strong>Emulator Core</strong>. <strong>Core in app bundle</strong> means the file is present; tap <strong>Test the core</strong>. Only <strong>Core loaded</strong> means the library is usable.</li>
     </ol>
+    <p>Force Sign needs a working certificate in LiveContainer. Without a certificate or password, it can report success without signing the QEMU library.</p>
     <p>LiveContainer's signer walks every Mach-O file in the bundle, including <code>Frameworks/libqemu-system-aarch64.dylib</code>. Force Sign is the step that applies it. If the core still does not load, send the exact Boot line. It now comes from iOS and names the cause. A normal install with SideStore or AltStore avoids this extra step.</p>
 
     <h2 id="framebuffer">“Core loaded, but it has no framebuffer hook”</h2>
