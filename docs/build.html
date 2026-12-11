@@ -53,14 +53,14 @@
     <p class="side-label">Project</p>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/RunContainer-7/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v1.1.1 · build 13<br>iOS 15.0 or later</div>
+    <div class="side-meta">v1.1.1 · build 14<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
   <main class="content" id="content">
     <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Docs</a><span class="sep">/</span><span>Build from source</span></nav>
     <h1>Build from source</h1>
-    <p class="lead">There are two builds: the SwiftUI app and the QEMU core. You can run both in GitHub Actions, or build them on a Mac. The app alone cannot boot a guest.</p>
+    <p class="lead">There are three builds: the SwiftUI app (which includes the S5LBox iPhone OS engine), the QEMU core, and the docs. You can run the app and core in GitHub Actions, or build them on a Mac. The app can boot iPhone OS by itself; Linux needs the QEMU core.</p>
 
     <h2 id="requirements">Requirements</h2>
     <div class="table-wrap">
@@ -79,12 +79,16 @@
     <pre><code>brew install xcodegen
 git clone https://github.com/RunContainer-7/ePhone.git
 cd ePhone
+mkdir -p S5LBox/Generated
+python3 S5LBox/tools/gen_a64_static.py S5LBox/Generated/a64_static_handlers.S
 xcodegen generate
 open ePhone.xcodeproj</code></pre>
     <p>For a command-line build:</p>
-    <pre><code>xcodebuild -project ePhone.xcodeproj -scheme ePhone \
+    <pre><code>mkdir -p S5LBox/Generated
+python3 S5LBox/tools/gen_a64_static.py S5LBox/Generated/a64_static_handlers.S
+xcodebuild -project ePhone.xcodeproj -scheme ePhone \
   -sdk iphoneos -configuration Release build</code></pre>
-    <p>The deployment target is iOS 15.0 and the bundle ID is <code>com.ephone.app</code>. The app uses SwiftUI, Metal, URLSession, FileManager and an Objective-C bridge. It links no QEMU symbol at build time; the core is loaded at runtime.</p>
+    <p>The deployment target is iOS 15.0 and the bundle ID is <code>com.ephone.app</code>. The app uses SwiftUI, Metal, URLSession, FileManager and an Objective-C bridge. It compiles the S5LBox engine directly and links no QEMU symbol at build time; the QEMU core is loaded at runtime.</p>
 
     <h2 id="core">Build the core</h2>
     <p>The core script is the only supported way to reproduce the shipped dylib. It pins Husk and QEMU, applies the shared-library patch, adds the adapter and builds the dependencies.</p>
@@ -124,7 +128,7 @@ cd build &amp;&amp; zip -qry ePhone-adhoc.ipa Payload</code></pre>
         <thead><tr><th>Workflow</th><th>Trigger</th><th>Result</th></tr></thead>
         <tbody>
           <tr><td><code>build-core.yml</code></td><td>Changes under <code>Core/</code> or the workflow file, or manual dispatch</td><td><code>qemu-ios-core</code> artifact with the dylib and firmware. 30-day retention.</td></tr>
-          <tr><td><code>build-ipa.yml</code></td><td>Changes under <code>ePhone/</code>, <code>project.yml</code> or the workflow, or manual dispatch</td><td><code>ePhone-adhoc-ipa</code> artifact. It downloads the latest successful core run on the same branch.</td></tr>
+          <tr><td><code>build-ipa.yml</code></td><td>Changes under <code>ePhone/</code>, <code>S5LBox/</code>, <code>project.yml</code> or the workflow, or manual dispatch</td><td><code>ePhone-adhoc-ipa</code> artifact. It generates the S5LBox handler table, then downloads the latest successful core run on the same branch.</td></tr>
           <tr><td><code>pages.yml</code></td><td>Changes under <code>docs/</code> or manual dispatch</td><td>Publishes this site to GitHub Pages.</td></tr>
         </tbody>
       </table>

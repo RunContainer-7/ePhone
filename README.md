@@ -1,7 +1,7 @@
 # ePhone
 
 ePhone is a SwiftUI iPhone app that creates and boots virtual smartphones inside
-realistic hardware bezels. It supports eight platforms. Build 13 includes an
+realistic hardware bezels. It supports eight platforms. Build 14 includes an
 ARM64 QEMU core and the S5LBox iPhone 3G engine, so Linux and iPhone OS can run.
 Windows Phone stays locked because the build has no 32-bit ARM QEMU core:
 
