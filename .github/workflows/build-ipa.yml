@@ -8,6 +8,7 @@ on:
       - "freebuff/**"
     paths:
       - "ePhone/**"
+      - "S5LBox/**"
       - "project.yml"
       - ".github/workflows/build-ipa.yml"
 
@@ -19,7 +20,7 @@ jobs:
   build:
     name: Build ad-hoc IPA
     runs-on: macos-15-intel
-    timeout-minutes: 45
+    timeout-minutes: 90
 
     steps:
       - name: Checkout
@@ -40,6 +41,12 @@ jobs:
           unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
           "$RUNNER_TEMP/xcodegen/bin/xcodegen" --version
           echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+
+      - name: Generate S5LBox handler table
+        run: |
+          set -euo pipefail
+          mkdir -p S5LBox/Generated
+          python3 S5LBox/tools/gen_a64_static.py S5LBox/Generated/a64_static_handlers.S
 
       - name: Generate Xcode project
         run: xcodegen generate

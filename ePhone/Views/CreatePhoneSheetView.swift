@@ -26,6 +26,7 @@ struct CreatePhoneSheetView: View {
     @State private var coreInstalled = false
     @State private var didPrepare = false
     @State private var scheduledDismiss = false
+    @State private var showS5LBox = false
 
     init(store: LibraryStore) {
         _store = ObservedObject(wrappedValue: store)
@@ -76,6 +77,10 @@ struct CreatePhoneSheetView: View {
         }
         .navigationViewStyle(StackNavigationViewStyle())
         .preferredColorScheme(.dark)
+        .fullScreenCover(isPresented: $showS5LBox) {
+            S5LBoxView()
+                .ignoresSafeArea()
+        }
         .sheet(item: $activeSheet) { sheet in
             switch sheet {
             case .picker:
@@ -126,7 +131,7 @@ struct CreatePhoneSheetView: View {
                     brandTile(brand: brand)
                 }
             }
-            Link(destination: URL(string: "https://github.com/j0shua-SYSON/S5LBox/releases/latest")!) {
+            Button(action: { showS5LBox = true }) {
                 HStack(spacing: 10) {
                     ZStack {
                         Circle()
@@ -137,18 +142,18 @@ struct CreatePhoneSheetView: View {
                             .foregroundColor(.orange)
                     }
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("Want iPhone OS 3.1.3?")
+                        Text("iPhone OS 3.1.3")
                             .font(.system(size: 11, weight: .bold, design: .rounded))
                             .foregroundColor(.white.opacity(0.9))
-                        Text("Free and open source. Sideload the IPA with AltStore or SideStore. Experimental, can be slow.")
+                        Text("S5LBox engine, now inside ePhone. No jailbreak. Experimental, can be slow.")
                             .font(.system(size: 9, weight: .medium, design: .rounded))
                             .foregroundColor(.white.opacity(0.45))
                             .lineLimit(3)
                     }
                     Spacer(minLength: 6)
-                    Image(systemName: "arrow.up.forward.app")
+                    Image(systemName: "play.fill")
                         .font(.system(size: 11, weight: .bold))
-                        .foregroundColor(.white.opacity(0.3))
+                        .foregroundColor(.orange.opacity(0.8))
                 }
                 .padding(.horizontal, 11)
                 .padding(.vertical, 9)
@@ -161,6 +166,7 @@ struct CreatePhoneSheetView: View {
                         )
                 )
             }
+            .buttonStyle(PlainButtonStyle())
         }
     }
 

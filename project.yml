@@ -45,11 +45,49 @@ targets:
           - "Services/BridgingHeader.h"
           - "Support/Info.plist"
           - "Support/ePhone.entitlements"
+      # S5LBox's iPhone 3G engine, compiled into ePhone as the iPhone OS path.
+      # MIT licensed; see S5LBox/LICENSE. main.m, AppDelegate and the scene
+      # delegate are left out because ePhone owns the app lifecycle.
+      - path: S5LBox/app/Sources
+      - path: S5LBox/app/Resources/GuestPackages
+        buildPhase: resources
+      - path: S5LBox/core/src
+        name: S5LBoxCore
+        excludes:
+          - "jit/**"
+      - path: S5LBox/Generated/a64_static_handlers.S
+        group: S5LBoxCore
+      - path: S5LBox/tools/a64_static.c
+        group: S5LBoxCore
+      - path: S5LBox/tools/sha256.c
+        group: S5LBoxCore
+      - path: S5LBox/tools/ios3_bringup_gate.c
+        group: S5LBoxCore
+      - path: S5LBox/tools/ios3_hle.c
+        group: S5LBoxCore
+      - path: S5LBox/tools/ios3_kernel_patch.c
+        group: S5LBoxCore
+      - path: S5LBox/tools/guest_patch.c
+        group: S5LBoxCore
+      - path: S5LBox/tools/file_block.c
+        group: S5LBoxCore
+      - path: S5LBox/tools/rootfs_work.c
+        group: S5LBoxCore
+      - path: S5LBox/tools/payload_tar.c
+        group: S5LBoxCore
+      - path: S5LBox/tools/net_host.c
+        group: S5LBoxCore
     dependencies:
       - package: SWCompression
         product: SWCompression
       - package: BitByteData
         product: BitByteData
+      - sdk: Security.framework
+      - sdk: QuickLook.framework
+      - sdk: CoreGraphics.framework
+      - sdk: ImageIO.framework
+      - sdk: QuartzCore.framework
+      - sdk: AVFoundation.framework
     info:
       path: ePhone/Support/Info.plist
       properties:
@@ -86,7 +124,24 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         CODE_SIGN_STYLE: Automatic
-        OTHER_LDFLAGS: "$(inherited) -lz"
+        OTHER_LDFLAGS: "$(inherited) -lz -lbz2"
+        HEADER_SEARCH_PATHS:
+          - "$(SRCROOT)/S5LBox/core/include"
+          - "$(SRCROOT)/S5LBox/tools"
+          - "$(SRCROOT)/S5LBox/app/Sources"
+        GCC_C_LANGUAGE_STANDARD: c11
+        # The interpreter is the whole workload. S5LBox's own build measured
+        # -Os as its worst choice, so compile the guest loop at -O3.
+        GCC_OPTIMIZATION_LEVEL: 3
+        GCC_PREPROCESSOR_DEFINITIONS:
+          - "$(inherited)"
+          - "_FILE_OFFSET_BITS=64"
+          - "S5LBOX_STATIC_A64_ENGINE=1"
+          - "S5LBOX_STATIC_A64_NATIVE=1"
+          - "S5LBOX_STATIC_A64_DEFAULT_COMPACT_RAW=1"
+          - "S5LBOX_STATIC_A64_DEFAULT_DIRECT_WRITES=1"
+          - "S5LBOX_IOS_WFI_REALTIME_PACING=1"
+          - "S5LBOX_IOS_ACTIVE_REALTIME_CLOCK=1"
 
 schemes:
   ePhone:

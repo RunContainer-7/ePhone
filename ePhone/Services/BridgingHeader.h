@@ -10,5 +10,6 @@
 
 #import "QEMUBridge.h"
 #import "ZipInflate.h"
+#import "S5LBoxHost.h"
 
 #endif /* BridgingHeader_h */
