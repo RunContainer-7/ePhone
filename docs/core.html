@@ -53,7 +53,7 @@
     <p class="side-label">Project</p>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/RunContainer-7/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v1.1.1 · build 14<br>iOS 15.0 or later</div>
+    <div class="side-meta">v1.1.1 · build 15<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
@@ -74,7 +74,7 @@
           <tr><td>Accelerator</td><td>TCG interpreter (<code>--enable-tcg-interpreter</code>)</td></tr>
           <tr><td>Display</td><td>No QEMU window, no GPU. A display listener copies the guest surface.</td></tr>
           <tr><td>Output</td><td><code>libqemu-system-aarch64.dylib</code> (33,522,448 bytes)</td></tr>
-          <tr><td>Firmware</td><td><code>edk2-aarch64-code.fd</code> (67,108,864 bytes)</td></tr>
+          <tr><td>Firmware</td><td><code>edk2-aarch64-code.fd</code> and <code>edk2-arm-code.fd</code> (67,108,864 bytes each)</td></tr>
           <tr><td>License</td><td>GPL-2.0-or-later, like QEMU</td></tr>
         </tbody>
       </table>
@@ -125,7 +125,7 @@ libqemu-system-aarch64.dylib</code></pre>
     <p>The adapter registers a <code>DisplayChangeListener</code> on QEMU's first graphics console. When the guest updates its surface, QEMU calls the listener, and the adapter copies the pixels into a tightly packed 32-bit buffer with a known stride. The app reads that buffer and uploads it to a Metal texture. The pixel format is BGRA or RGBA, depending on the surface QEMU reports.</p>
     <p>There is no <code>qemu-system</code> window, no SDL, and no GPU passthrough. <code>-display none</code> is deliberate: the app is the display. The same path carries the UEFI firmware, GRUB and Debian's text console.</p>
 
-    <h2 id="args">The Linux command line</h2>
+    <h2 id="args">The guest command lines</h2>
     <p>The manifest drives the arguments. For a default Debian phone, the engine builds approximately this:</p>
     <pre><code>-name ePhone-linux
 -M virt -cpu cortex-a57 -m 512 -smp 1
@@ -142,6 +142,15 @@ libqemu-system-aarch64.dylib</code></pre>
 -device virtio-tablet
 -device virtio-keyboard</code></pre>
     <p>No network device is added, and the argument builder removes <code>-netdev</code> from catalogue extras. The current build has no guest networking. Audio is also disabled. The serial log is a file, not a window, because the app has no serial console UI.</p>
+    <p>A Windows Phone guest uses the same core with a 32-bit CPU, its own firmware and the Windows devices:</p>
+    <pre><code>-M virt,highmem=false -cpu cortex-a15 -m 1024 -smp 2
+-accel tcg,thread=single
+-bios .../edk2-arm-code.fd
+-drive file=.../os.vhd,format=vpc,if=none,id=primary,media=disk
+-device virtio-blk-pci,drive=primary,bootindex=0
+-device VGA -device ich9-usb-ehci1 -device usb-kbd -device usb-tablet
+-rtc base=2017-02-11,clock=vm</code></pre>
+    <p>The Windows date and <code>highmem=false</code> come from the public recipe for Windows 10 ARM32 build 15035. The app still needs a prepared VHD; no Windows image is bundled.</p>
 
     <h2 id="jit">Why TCG, not JIT</h2>
     <p>iOS does not allow an app to allocate writable memory and then execute it, unless a debugger or a special entitlement lifts the W^X restriction. A JIT build of QEMU needs exactly that. The usual route is StikDebug and a development-signed app; it is fragile, and a distribution certificate cannot do it.</p>
@@ -154,7 +163,7 @@ libqemu-system-aarch64.dylib</code></pre>
       <li><strong>No guest network.</strong> The command line has no network device and blocks catalogue <code>-netdev</code> extras.</li>
       <li><strong>No audio.</strong> <code>-audiodev none</code> is always present.</li>
       <li><strong>No GPU acceleration.</strong> The guest uses <code>virtio-gpu-pci</code>; the app copies the surface on the CPU.</li>
-      <li><strong>No ARM32 QEMU core.</strong> The QEMU core in this IPA is aarch64 only, so Windows Phone stays locked. iPhone OS does not use QEMU: the app includes S5LBox's ARMv6 iPhone 3G engine and opens it from the iPhone OS 3.1.3 card. That engine is experimental and slow.</li>
+      <li><strong>32-bit ARM uses the same library.</strong> QEMU's aarch64 system binary also runs 32-bit ARM guests with <code>-M virt -cpu cortex-a15</code>. Windows Phone uses that mode and the bundled <code>edk2-arm-code.fd</code>. iPhone OS does not use QEMU: the app includes an ARMv6 iPhone 3G engine and opens it from the iPhone tile and the iPhone OS 3.1.3 card. That engine is experimental and slow.</li>
       <li><strong>No text keyboard.</strong> The guest sees a pointer and a few hardware keys, not a software keyboard.</li>
     </ul>
 

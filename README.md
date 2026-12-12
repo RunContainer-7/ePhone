@@ -1,13 +1,14 @@
 # ePhone
 
 ePhone is a SwiftUI iPhone app that creates and boots virtual smartphones inside
-realistic hardware bezels. It supports eight platforms. Build 14 includes an
-ARM64 QEMU core and the S5LBox iPhone 3G engine, so Linux and iPhone OS can run.
-Windows Phone stays locked because the build has no 32-bit ARM QEMU core:
+realistic hardware bezels. It supports eight platforms. Build 15 includes a
+QEMU core and an iPhone 3G engine, so Linux and iPhone OS can run. The iPhone
+tile opens the engine. Windows Phone uses the same QEMU core in 32-bit ARM mode
+and can boot a prepared Windows 10 ARM32 VHD:
 
 | Brand | Platform | Guest architecture | Firmware |
 | --- | --- | --- | --- |
-| iPhone | iPhone OS / Classic iOS | ARMv6 (S5LBox) | `.ipsw` |
+| iPhone | iPhone OS / Classic iOS | ARMv6 (built-in engine) | `.ipsw` |
 | Android | Pixel / LineageOS | ARM64 | `.img` |
 | Linux | Debian / Alpine | ARM64 | `.qcow2` / `.img` |
 | Xiaomi | HyperOS | ARM64 | `.img` |
@@ -17,10 +18,10 @@ Windows Phone stays locked because the build has no 32-bit ARM QEMU core:
 | Windows Phone | Lumia | ARM32 | `.vhd` |
 
 > **One tap creates a phone.** The IPA embeds `libqemu-system-aarch64.dylib` and
-> the UEFI firmware, so it can boot Linux. The iPhone OS path uses the S5LBox
-> engine compiled into the app and does not need the QEMU core. An app-only
-> build can open iPhone OS, but Linux still stops with "The QEMU core did not
-> load". See [QEMU core](#qemu-core).
+> both UEFI firmware files, so it can boot Linux and 32-bit ARM Windows Phone.
+> The iPhone OS path uses the engine compiled into the app and does not need the
+> QEMU core. An app-only build can open iPhone OS, but Linux still stops with
+> "The QEMU core did not load". See [QEMU core](#qemu-core).
 
 The deployment target is iOS 15.0. The code uses `NavigationView`,
 `ObservableObject`, `@StateObject`, `URLSession`, `FileManager`, Metal and a
@@ -91,10 +92,11 @@ distribution or enterprise certificates do not include it.
 
 The app loads a core with `dlopen`. No QEMU binary is committed. The IPA
 workflow downloads the latest successful `qemu-ios-core` artifact and embeds
-`libqemu-system-aarch64.dylib` (33.5 MB, TCG interpreter) and
-`edk2-aarch64-code.fd` (64 MB) into `ePhone.app`. The IPA linked from the docs
-contains both. **An app-only build cannot boot Linux.** The iPhone OS path uses
-the S5LBox engine compiled into the app. The in-app **Core Setup** sheet
+`libqemu-system-aarch64.dylib` (33.5 MB, TCG interpreter),
+`edk2-aarch64-code.fd` (64 MB) and `edk2-arm-code.fd` (64 MB) into
+`ePhone.app`. The IPA linked from the docs contains all three. **An app-only
+build cannot boot Linux or Windows Phone.** The iPhone OS path uses the engine
+compiled into the app. The in-app **Core Setup** sheet
 lists the exact names and folders, imports a `.dylib` from Files and tests it.
 
 This is UTM's QEMU 10.0.12 fork, cross-compiled for arm64 iOS 15.0 by
@@ -113,9 +115,10 @@ libqemu-system-arm-jit.dylib
 libqemu-system-arm-interp.dylib
 ```
 
-The `arm` QEMU names belong to the Windows Phone path. This build has no 32-bit
-ARM QEMU core, so Windows Phone stays locked. iPhone OS no longer uses these
-files: it runs on the S5LBox engine compiled into the app.
+The `arm` QEMU names are legacy. This build has no separate `libqemu-system-arm`
+core: the aarch64 core also emulates 32-bit ARM with `-M virt -cpu cortex-a15`,
+which is the Windows Phone path. iPhone OS does not use these files: it runs on
+the built-in engine compiled into the app.
 
 The core must export one main entry and the framebuffer hook:
 
@@ -146,13 +149,18 @@ The iPhone setup writes `restore-plan.json` and a blank `nand.img`. That is a
 record of the IPSW contents, not a bootable restore. A real IPSW restore is
 still required before an iPhone can start.
 
-For iPhone OS 3.1.3, ePhone now includes
-[S5LBox](https://github.com/j0shua-SYSON/S5LBox), a free MIT-licensed iPhone 3G
-emulator for iOS with no jailbreak. Its engine and UI are compiled into the app;
-open **Create ePhone** and tap the **iPhone OS 3.1.3** card. S5LBox downloads
-Apple's firmware and boots it. It is experimental and slow, and this merged
-build is not yet device-tested. The iPhone brand tile remains locked because the
-normal provisioner still cannot create a bootable iPhone.
+For iPhone OS 3.1.3, ePhone includes a free MIT-licensed iPhone 3G engine based
+on [S5LBox](https://github.com/j0shua-SYSON/S5LBox), with no jailbreak. The
+engine is compiled into the app and uses ePhone's screens; open **Create ePhone**
+and tap the **iPhone** tile or the **iPhone OS 3.1.3** card. It downloads Apple's
+firmware and boots it. It is experimental and slow, and this merged build is not
+yet device-tested. The normal IPSW path still only prepares restore files; the
+tile routes to the engine instead.
+
+Windows Phone uses the same QEMU core in 32-bit ARM mode. ePhone bundles the
+ARM32 UEFI firmware and sets `virt,highmem=false` with VGA and USB input. The app
+does not ship a Windows image: import a prepared Windows 10 ARM32 VHD. No Lumia
+image is verified, and this path is not device-tested.
 
 ## JIT and StikDebug
 
@@ -196,9 +204,8 @@ for QEMU; the argument is present so a fork with a backend can replace it.
 ## Documentation
 
 The docs are in `docs/` and publish to GitHub Pages with
-`.github/workflows/pages.yml`: <https://runcontainer-7.github.io/ePhone/>. The
-current IPA is `docs/download/ePhone-1.1.1-adhoc.ipa`, with its SHA-256 beside
-it. Preview locally with `python3 -m http.server 8123 --directory docs`. Rebuild
+`.github/workflows/pages.yml`: <https://runcontainer-7.github.io/ePhone/>. The current IPA is `docs/download/ePhone-1.1.1-adhoc.ipa`, with its SHA-256 beside
+it. Build 15 is the current file. Preview locally with `python3 -m http.server 8123 --directory docs`. Rebuild
 the search index and check links with `python3 scripts/docs-tool.py index` and
 `python3 scripts/docs-tool.py check`.
 
@@ -239,18 +246,18 @@ project.yml                XcodeGen spec
   the workflow embeds both. A build without them can create a phone but cannot
   boot it.
 - Linux and iPhone OS both have a boot path in the IPA. Neither has been
-  boot-tested on a physical device yet. The iPhone brand tile stays locked
-  because the normal provisioner cannot make a bootable iPhone; use the iPhone
-  OS 3.1.3 card. Windows Phone stays locked because the build has no 32-bit ARM
-  QEMU core. Android-family guests need a matching boot image.
+  boot-tested on a physical device yet. The iPhone tile opens the built-in
+  engine; the normal IPSW provisioner cannot make a bootable iPhone. Windows
+  Phone is unlocked but needs a prepared Windows 10 ARM32 VHD; no Windows image
+  ships. Android-family guests need a matching boot image.
 - The current engine has no network device, no audio, no HMP snapshots and no
   on-screen keyboard.
 - JIT needs a debugger attach (StikDebug, Xcode or a sideload tool that lifts
   W^X). Without it the app must use the TCG interpreter core. JIT also needs a
   development signature with `get-task-allow`.
-- The iPhone OS path is S5LBox, a pure interpreter that needs no JIT and no
-  special entitlement. It runs Apple's iPhone OS 3.1.3 firmware in the app
+- The iPhone OS path is a pure interpreter based on S5LBox. It needs no JIT and
+  no special entitlement, and it runs Apple's iPhone OS 3.1.3 firmware in the app
   sandbox. The old qemu-ios brand path only prepares restore files and is not
-  bootable, so that tile stays locked.
+  bootable; the iPhone tile opens the engine instead.
 - Always-on background emulation is not supported by iOS; the engine stops when
   the emulator view closes.

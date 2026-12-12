@@ -9,6 +9,9 @@
 - Local change: `app/Sources/SecIdentityPriv.h` declares the private
   `SecIdentityCreate`, and `VMUSBPairing.m` imports it. Newer clang rejects the
   implicit declaration.
+- Local change: user-visible names say ePhone or iPhone OS, not S5LBox. The
+  engine screens use ePhone back with a Close button. Internal class names,
+  error domains, bundle identifiers and the MIT notice are unchanged.
 
 `S5LBox/Generated/a64_static_handlers.S` is not committed. Generate it before
 XcodeGen:

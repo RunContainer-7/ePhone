@@ -62,7 +62,7 @@
     <p class="side-label">Project</p>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/RunContainer-7/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v1.1.1 · build 14<br>iOS 15.0 or later</div>
+    <div class="side-meta">v1.1.1 · build 15<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
@@ -71,9 +71,9 @@
       <div class="hero-copy">
         <p class="eyebrow"><span class="dot"></span> Docs · v1.1.1</p>
         <h1>A real phone.<br><span class="grad">A real engine.</span></h1>
-        <p class="lead">ePhone creates virtual smartphones and ships a real QEMU core. It can boot a Linux phone (Debian 12 on ARM64) and, through the built-in S5LBox engine, iPhone OS 3.1.3.</p>
+        <p class="lead">ePhone creates virtual smartphones and ships a real QEMU core. It can boot a Linux phone (Debian 12 on ARM64) and, through the built-in iPhone OS engine, iPhone OS 3.1.3.</p>
         <div class="hero-actions">
-          <a class="btn primary" href="download.html">Download the IPA <span class="btn-note">9.8 MB</span></a>
+          <a class="btn primary" href="download.html">Download the IPA <span class="btn-note">11.1 MB</span></a>
           <a class="btn ghost" href="linux.html">Boot Linux</a>
         </div>
         <p class="hero-meta">iOS 15.0 or later · Ad-hoc IPA · Core and UEFI firmware inside</p>
@@ -141,7 +141,7 @@
             <td><strong>iPhone 2G</strong></td>
             <td>iPhone OS 3.1.3</td>
             <td><span class="pill info">Engine inside · experimental</span></td>
-            <td>The S5LBox engine is compiled into this build. Open <strong>Create ePhone</strong> and tap the iPhone OS 3.1.3 card. It downloads Apple's firmware and boots it; no jailbreak. Experimental and slow.</td>
+            <td>The iPhone OS engine is compiled into this build. Tap the <strong>iPhone</strong> tile or the <strong>iPhone OS 3.1.3</strong> card. It downloads Apple's firmware and boots it; no jailbreak. Experimental and slow.</td>
           </tr>
           <tr>
             <td><strong>Android family</strong></td>
@@ -152,25 +152,26 @@
           <tr>
             <td><strong>Windows Phone</strong></td>
             <td>Lumia</td>
-            <td><span class="pill warn">Locked in build 14</span></td>
-            <td>Needs a 32-bit ARM core. This IPA has only the ARM64 core, so the create sheet does not offer it.</td>
+            <td><span class="pill warn">Unlocked · bring a VHD</span></td>
+            <td>The tile now creates a 32-bit ARM phone. It boots a prepared Windows 10 ARM32 VHD; no Windows image ships. Experimental.</td>
           </tr>
         </tbody>
       </table>
     </div>
-    <p class="small">No fake boots. If the QEMU core or the firmware is missing, the app shows an error and stops. It never draws a pretend phone. The Linux and iPhone OS paths are built; neither physical-device boot is in the test record yet.</p>
+    <p class="small">No fake boots. If the QEMU core or the firmware is missing, the app shows an error and stops. It never draws a pretend phone. The Linux and iPhone OS paths are built; neither physical-device boot is in the test record yet. Windows Phone can start only with a bootable ARM32 VHD that you supply.</p>
 
     <h2 id="inside">What is inside the IPA</h2>
-    <p>The build is not a shell. The QEMU library, the UEFI firmware, the S5LBox engine and the app are all in the signed bundle.</p>
+    <p>The build is not a shell. The QEMU library, both UEFI firmware files, the iPhone OS engine and the app are all in the signed bundle.</p>
     <div class="table-wrap">
       <table>
         <thead><tr><th>Part</th><th>Size</th><th>Purpose</th></tr></thead>
         <tbody>
           <tr><td><code>libqemu-system-aarch64.dylib</code></td><td>33.5 MB</td><td>The QEMU engine. arm64 iOS, minimum iOS 15.0.</td></tr>
           <tr><td><code>edk2-aarch64-code.fd</code></td><td>64 MB</td><td>UEFI firmware for the Debian <code>virt</code> machine.</td></tr>
-          <tr><td>S5LBox engine</td><td>in app</td><td>The ARMv6 iPhone 3G emulator and iPhone OS 3.1.3 path. MIT.</td></tr>
-          <tr><td><code>ePhone</code></td><td>5.8 MB</td><td>The SwiftUI executable, its bridge and the S5LBox engine.</td></tr>
-          <tr><td>The IPA itself</td><td>9.8 MB</td><td>Compressed download. About 103 MB after install.</td></tr>
+          <tr><td><code>edk2-arm-code.fd</code></td><td>64 MB</td><td>32-bit ARM UEFI firmware for the Windows Phone <code>virt</code> machine.</td></tr>
+          <tr><td>iPhone OS engine</td><td>in app</td><td>The ARMv6 iPhone 3G emulator, based on S5LBox (MIT).</td></tr>
+          <tr><td><code>ePhone</code></td><td>5.8 MB</td><td>The SwiftUI executable, its bridge and the iPhone OS engine.</td></tr>
+          <tr><td>The IPA itself</td><td>11.1 MB</td><td>Compressed download. About 167 MB after install.</td></tr>
         </tbody>
       </table>
     </div>
@@ -185,7 +186,7 @@
       <a class="card" href="download.html">
         <span class="card-kicker">Download</span>
         <h3>Get the current IPA</h3>
-        <p>Version 1.1.1, build 14. SHA-256 and install notes on one page.</p>
+        <p>Version 1.1.1, build 15. SHA-256 and install notes on one page.</p>
         <span class="card-go">Download →</span>
       </a>
       <a class="card" href="brands.html">

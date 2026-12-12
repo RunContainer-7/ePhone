@@ -53,14 +53,14 @@
     <p class="side-label">Project</p>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/RunContainer-7/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v1.1.1 · build 14<br>iOS 15.0 or later</div>
+    <div class="side-meta">v1.1.1 · build 15<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
   <main class="content" id="content">
     <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Docs</a><span class="sep">/</span><span>Build from source</span></nav>
     <h1>Build from source</h1>
-    <p class="lead">There are three builds: the SwiftUI app (which includes the S5LBox iPhone OS engine), the QEMU core, and the docs. You can run the app and core in GitHub Actions, or build them on a Mac. The app can boot iPhone OS by itself; Linux needs the QEMU core.</p>
+    <p class="lead">There are three builds: the SwiftUI app (which includes the iPhone OS engine), the QEMU core, and the docs. You can run the app and core in GitHub Actions, or build them on a Mac. The app can boot iPhone OS by itself; Linux and Windows Phone need the QEMU core.</p>
 
     <h2 id="requirements">Requirements</h2>
     <div class="table-wrap">
@@ -88,7 +88,7 @@ open ePhone.xcodeproj</code></pre>
 python3 S5LBox/tools/gen_a64_static.py S5LBox/Generated/a64_static_handlers.S
 xcodebuild -project ePhone.xcodeproj -scheme ePhone \
   -sdk iphoneos -configuration Release build</code></pre>
-    <p>The deployment target is iOS 15.0 and the bundle ID is <code>com.ephone.app</code>. The app uses SwiftUI, Metal, URLSession, FileManager and an Objective-C bridge. It compiles the S5LBox engine directly and links no QEMU symbol at build time; the QEMU core is loaded at runtime.</p>
+    <p>The deployment target is iOS 15.0 and the bundle ID is <code>com.ephone.app</code>. The app uses SwiftUI, Metal, URLSession, FileManager and an Objective-C bridge. It compiles the iPhone OS engine directly and links no QEMU symbol at build time; the QEMU core is loaded at runtime.</p>
 
     <h2 id="core">Build the core</h2>
     <p>The core script is the only supported way to reproduce the shipped dylib. It pins Husk and QEMU, applies the shared-library patch, adds the adapter and builds the dependencies.</p>
@@ -96,8 +96,9 @@ xcodebuild -project ePhone.xcodeproj -scheme ePhone \
     <p>Output:</p>
     <pre><code>build-core/out/
 ├── libqemu-system-aarch64.dylib
-└── edk2-aarch64-code.fd</code></pre>
-    <p>The script refuses to finish if the library is missing or if <code>ephone_qemu_is_interpreter</code> is not exported. The firmware is taken from the QEMU tree when present, otherwise from Debian's <code>qemu-efi-aarch64</code> package.</p>
+├── edk2-aarch64-code.fd
+└── edk2-arm-code.fd</code></pre>
+    <p>The script refuses to finish if the library is missing or if <code>ephone_qemu_is_interpreter</code> is not exported. The AArch64 firmware is taken from the QEMU tree when present, otherwise from Debian's <code>qemu-efi-aarch64</code> package. The IPA workflow adds the 32-bit ARM firmware from Debian's <code>qemu-efi-arm</code> package.</p>
     <div class="callout note">
       <strong>The adapter is the contract.</strong>
       <p><code>Core/ephone-adapter.c</code> is copied into <code>ui/</code> and integrated by <code>Core/integrate-ephone.py</code>. If you change the frame layout or a hook name, change <code>ePhone/Services/QEMUBridge.h</code> as well. A mismatch loads but fails the framebuffer check.</p>
@@ -109,6 +110,7 @@ xcodebuild -project ePhone.xcodeproj -scheme ePhone \
 mkdir -p "$APP/Frameworks"
 cp build-core/out/libqemu-system-aarch64.dylib "$APP/Frameworks/"
 cp build-core/out/edk2-aarch64-code.fd "$APP/"
+cp build-core/out/edk2-arm-code.fd "$APP/"
 
 codesign --force --sign - --timestamp=none \
   "$APP/Frameworks/libqemu-system-aarch64.dylib"
@@ -128,7 +130,7 @@ cd build &amp;&amp; zip -qry ePhone-adhoc.ipa Payload</code></pre>
         <thead><tr><th>Workflow</th><th>Trigger</th><th>Result</th></tr></thead>
         <tbody>
           <tr><td><code>build-core.yml</code></td><td>Changes under <code>Core/</code> or the workflow file, or manual dispatch</td><td><code>qemu-ios-core</code> artifact with the dylib and firmware. 30-day retention.</td></tr>
-          <tr><td><code>build-ipa.yml</code></td><td>Changes under <code>ePhone/</code>, <code>S5LBox/</code>, <code>project.yml</code> or the workflow, or manual dispatch</td><td><code>ePhone-adhoc-ipa</code> artifact. It generates the S5LBox handler table, then downloads the latest successful core run on the same branch.</td></tr>
+          <tr><td><code>build-ipa.yml</code></td><td>Changes under <code>ePhone/</code>, <code>S5LBox/</code>, <code>project.yml</code> or the workflow, or manual dispatch</td><td><code>ePhone-adhoc-ipa</code> artifact. It generates the iPhone OS engine handler table, then downloads the latest successful core run on the same branch.</td></tr>
           <tr><td><code>pages.yml</code></td><td>Changes under <code>docs/</code> or manual dispatch</td><td>Publishes this site to GitHub Pages.</td></tr>
         </tbody>
       </table>
