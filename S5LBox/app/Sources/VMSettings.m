@@ -445,13 +445,16 @@ static const uint64_t kVMInstructionCaps[] = {
     }
 
     /*
-     * A README, written once and never overwritten -- if the user edits or
-     * deletes it that is their answer, and rewriting it every launch would
-     * undo that silently.
+     * A README, written once. Build 15 and older wrote an "S5LBox firmware
+     * folder" heading; replace that stale file so Files does not show the old
+     * name. A README the user edited is left alone.
      */
     NSString *readme = [[wanted.firstObject
         stringByAppendingPathComponent:@"README.txt"] copy];
-    if (readme && ![fm fileExistsAtPath:readme]) {
+    NSString *existingReadme = readme ? [NSString stringWithContentsOfFile:readme
+        encoding:NSUTF8StringEncoding error:NULL] : nil;
+    BOOL legacyReadme = [existingReadme hasPrefix:@"S5LBox firmware folder"];
+    if (readme && (!existingReadme || legacyReadme)) {
         NSString *text =
             @"ePhone iPhone OS firmware folder\n"
             @"======================\n"

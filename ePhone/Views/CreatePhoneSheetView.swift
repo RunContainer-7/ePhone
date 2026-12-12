@@ -307,7 +307,7 @@ struct CreatePhoneSheetView: View {
                             .foregroundColor(.orange.opacity(0.85))
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    if pendingImportURL == nil && !preset.isDirectFileURL && customURL.isEmpty {
+                    if selectedBrand != .windowsPhone && pendingImportURL == nil && !preset.isDirectFileURL && customURL.isEmpty {
                         Label("This entry links to a download page. Add a direct link or import a file.",
                               systemImage: "info.circle")
                             .font(.system(size: 9, weight: .medium, design: .rounded))

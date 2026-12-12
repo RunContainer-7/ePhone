@@ -348,8 +348,8 @@ struct FirmwareInstaller {
                                             directory: URL,
                                             files: [URL],
                                             log: (String) -> Void) throws -> DeviceManifest {
-        guard let payload = largest(files, extensions: ["vhd", "vhdx", "img"], excludingNames: []) else {
-            throw InstallerError.noPayloadFound("The archive does not contain a .vhd or .img disk.")
+        guard let payload = largest(files, extensions: ["vhd", "vhdx"], excludingNames: []) else {
+            throw InstallerError.noPayloadFound("The archive does not contain a .vhd or .vhdx disk. A raw .img is not a Windows disk.")
         }
 
         let isVHDX = payload.pathExtension.lowercased() == "vhdx"
@@ -364,18 +364,11 @@ struct FirmwareInstaller {
         }
         log("Attached the Windows Phone disk as \(osDiskName).")
 
+        // Always prefer the bundled 32-bit ARM firmware. An .fd inside the
+        // imported archive could be AArch64, x86 or the wrong board, and the
+        // app cannot tell them apart before QEMU starts.
         var biosName: String?
-        if let firmware = files.first(where: {
-            let name = $0.lastPathComponent.lowercased()
-            return name.contains("uefi") || name == "qemu_efi.fd" || $0.pathExtension.lowercased() == "fd"
-        }) {
-            let destination = directory.appendingPathComponent("uefi.fd")
-            if firmware.standardizedFileURL != destination.standardizedFileURL {
-                try? FileManager.default.copyItem(at: firmware, to: destination)
-            }
-            biosName = "uefi.fd"
-            log("Attached the UEFI firmware from the imported archive.")
-        } else if let firmware = Bundle.main.url(forResource: "edk2-arm-code", withExtension: "fd") {
+        if let firmware = Bundle.main.url(forResource: "edk2-arm-code", withExtension: "fd") {
             let destination = directory.appendingPathComponent("edk2-arm-code.fd")
             if !FileManager.default.fileExists(atPath: destination.path) {
                 try? FileManager.default.copyItem(at: firmware, to: destination)

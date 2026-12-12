@@ -264,7 +264,7 @@ enum PhoneBrand: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .iphone: return 512
         case .linux: return 512
-        case .windowsPhone: return 1024
+        case .windowsPhone: return 4096
         case .android, .xiaomi, .samsung, .huawei, .amazon: return 4096
         }
     }

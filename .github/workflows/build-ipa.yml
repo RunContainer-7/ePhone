@@ -65,7 +65,7 @@ jobs:
           mkdir -p CoreArtifact
           # build-core.yml lives on this feature branch, so list runs by branch
           # name instead of asking for a workflow that exists only on main.
-          RUN_ID="$(gh run list --repo "$GITHUB_REPOSITORY" --branch "$GITHUB_REF_NAME" --limit 40 --json databaseId,workflowName,conclusion --jq '[.[] | select(.workflowName == "Build QEMU core" and .conclusion == "success")][0].databaseId' 2>/dev/null || true)"
+          RUN_ID="$(gh run list --repo "$GITHUB_REPOSITORY" --branch "$GITHUB_REF_NAME" --limit 200 --json databaseId,workflowName,conclusion --jq '[.[] | select(.workflowName == "Build QEMU core" and .conclusion == "success")][0].databaseId' 2>/dev/null || true)"
           if [ -z "$RUN_ID" ] || [ "$RUN_ID" = "null" ]; then
             echo "No successful Build QEMU core run on $GITHUB_REF_NAME." >&2
             exit 1
