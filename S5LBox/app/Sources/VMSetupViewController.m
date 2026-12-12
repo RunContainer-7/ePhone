@@ -141,7 +141,7 @@ static NSString *SetupFailureDetail(const vm_fw_report_t *report) {
     [hero addArrangedSubview:brand];
     [brand.widthAnchor constraintEqualToConstant:104].active = YES;
     [brand.heightAnchor constraintEqualToAnchor:brand.widthAnchor].active = YES;
-    UILabel *title = SetupLabel(@"Welcome to\nS5LBox", UIFontTextStyleLargeTitle);
+    UILabel *title = SetupLabel(@"Welcome to\niPhone OS", UIFontTextStyleLargeTitle);
     title.font = [[UIFontMetrics metricsForTextStyle:UIFontTextStyleLargeTitle]
         scaledFontForFont:[UIFont systemFontOfSize:32 weight:UIFontWeightBold]];
     title.textAlignment = NSTextAlignmentCenter;
@@ -202,7 +202,7 @@ static NSString *SetupFailureDetail(const vm_fw_report_t *report) {
     _progress.accessibilityLabel = @"Firmware preparation progress";
     [contents addArrangedSubview:_progress];
     [stack addArrangedSubview:card];
-    _hint = SetupLabel(@"Keep S5LBox open.", UIFontTextStyleFootnote);
+    _hint = SetupLabel(@"Keep ePhone open.", UIFontTextStyleFootnote);
     _hint.textColor = UIColor.secondaryLabelColor;
     _hint.textAlignment = NSTextAlignmentCenter;
     [stack addArrangedSubview:_hint];

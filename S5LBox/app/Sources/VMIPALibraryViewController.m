@@ -135,7 +135,7 @@ static UIImage *LibraryIconThumbnail(NSArray<NSData *> *candidates, CGFloat scal
         cell.accessibilityIdentifier = @"s5lbox.ipa-library.legacy-store";
     } else if (path.section == 0) {
         cell.textLabel.text = @"Add apps";
-        NSString *hint = @"Tap Import, or add files to S5LBox → IPAs in Files.";
+        NSString *hint = @"Tap Import, or add files to ePhone → IPAs in Files.";
         cell.detailTextLabel.text = _status.length ? [NSString stringWithFormat:@"%@\n\n%@", hint, _status] : hint;
         if (_importing) {
             UIActivityIndicatorView *spinner = [[UIActivityIndicatorView alloc] initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleMedium];

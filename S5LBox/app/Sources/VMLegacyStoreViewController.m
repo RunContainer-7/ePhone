@@ -213,7 +213,7 @@ static UIImage *StoreIcon(NSData *data) {
         if (!_minimumOS) _minimumOS = value; else _downloadSize = value;
     }
     UILabel *note = StoreLabel(UIFontTextStyleFootnote, UIColor.secondaryLabelColor);
-    note.text = [NSString stringWithFormat:@"Selected for iPhone OS %@. Some apps may not work in S5LBox. AppSync may be required to install.\n\nCatalog by Legacy Store. Files hosted on Internet Archive.", self.app.target.OSVersion];
+            note.text = [NSString stringWithFormat:@"Selected for iPhone OS %@. Some apps may not work in ePhone. AppSync may be required to install.\n\nCatalog by Legacy Store. Files hosted on Internet Archive.", self.app.target.OSVersion];
     [stack addArrangedSubview:note];
     [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(updateDownload)
         name:VMLegacyStoreDownloadDidChangeNotification object:StoreDownload()];

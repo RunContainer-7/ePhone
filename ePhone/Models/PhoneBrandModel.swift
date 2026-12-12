@@ -17,11 +17,13 @@ enum PhoneArchitecture: String, Codable, CaseIterable {
     case arm32
 
     /// Library and binary base name: `qemu-system-aarch64` or `qemu-system-arm`.
+    /// The shipped aarch64 core also emulates 32-bit ARM with `-M virt` and
+    /// `-cpu cortex-a15`, so both names use the same dylib in this build.
     var qemuBinaryName: String {
         switch self {
-        case .aarch64:
+        case .aarch64, .arm32:
             return "qemu-system-aarch64"
-        case .armQemuIOS, .arm32:
+        case .armQemuIOS:
             return "qemu-system-arm"
         }
     }
@@ -145,11 +147,17 @@ enum PhoneBrand: String, Codable, CaseIterable, Identifiable {
         }
     }
 
-    /// True when this build contains a QEMU core for the brand's guest CPU.
-    /// The IPA ships only the ARM64 core. iPhone and Windows Phone need a
-    /// 32-bit ARM core, which is not in this build.
+    /// True when this build can boot the brand with the shipped QEMU core.
+    /// The aarch64 core also runs 32-bit ARM guests, so Windows Phone is
+    /// available. iPhone OS uses its own engine and is handled by the tile.
     var hasShippedCore: Bool {
-        architecture == .aarch64
+        architecture != .armQemuIOS
+    }
+
+    /// True for the iPhone tile, which opens the built-in iPhone OS engine
+    /// instead of creating a QEMU phone.
+    var opensIPhoneEngine: Bool {
+        self == .iphone
     }
 
     /// Why the brand cannot boot in this build, when `hasShippedCore` is false.
@@ -158,9 +166,9 @@ enum PhoneBrand: String, Codable, CaseIterable, Identifiable {
         case .aarch64:
             return nil
         case .armQemuIOS:
-            return "Open the iPhone OS 3.1.3 card below. It runs Apple's firmware in the S5LBox engine, inside this app."
+            return "Tap the iPhone tile or the iPhone OS 3.1.3 card. It runs Apple's firmware in the engine inside this app."
         case .arm32:
-            return "Windows Phone needs a 32-bit ARM core. This build has only the ARM64 core."
+            return nil
         }
     }
 
@@ -182,7 +190,7 @@ enum PhoneBrand: String, Codable, CaseIterable, Identifiable {
         case .samsung: return "Galaxy One UI Ported GSI"
         case .huawei: return "OpenHarmony ARM64 QEMU"
         case .amazon: return "Fire OS ARM64"
-        case .windowsPhone: return "Windows 10 Mobile ARM"
+        case .windowsPhone: return "Windows 10 ARM32 (experimental)"
         }
     }
 
@@ -304,7 +312,8 @@ enum PhoneBrand: String, Codable, CaseIterable, Identifiable {
     var qemuMachine: String {
         switch self {
         case .iphone: return "iPhone"
-        case .windowsPhone: return "virt"
+        // Windows 10 ARM32 needs highmem off for its PCIe and USB devices.
+        case .windowsPhone: return "virt,highmem=false"
         default: return "virt"
         }
     }
@@ -558,19 +567,14 @@ enum FirmwareCatalog {
     )
 
     static let windowsPhoneVHD = FirmwareCatalogItem(
-        id: "windowsphone-10-arm",
+        id: "windowsphone-10-arm32",
         brand: .windowsPhone,
-        title: "Windows 10 Mobile ARM",
-        version: "10.0.15254",
-        downloadURL: "https://archive.org/search?query=Windows+10+Mobile+VHD",
-        archiveType: .zip,
+        title: "Windows 10 ARM32 (bring a VHD)",
+        version: "build 15035 · experimental",
+        downloadURL: "https://betawiki.net/wiki/Windows_10_build_15035",
+        archiveType: .raw,
         sizeMB: 3200,
-        qemuArgs: [
-            "-device", "virtio-gpu-pci",
-            "-device", "virtio-tablet",
-            "-device", "virtio-keyboard",
-            "-device", "usb-kbd"
-        ]
+        qemuArgs: []
     )
 
     /// All built-in entries.

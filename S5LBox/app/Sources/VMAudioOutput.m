@@ -187,7 +187,7 @@
             self->_microphoneEnabled = granted;
             [self rebuild];
             if (completion) completion(granted, granted ? @"" :
-                @"Microphone access is off. You can allow it in iOS Settings > S5LBox > Microphone.");
+                @"Microphone access is off. You can allow it in iOS Settings > ePhone > Microphone.");
         });
     }];
 }

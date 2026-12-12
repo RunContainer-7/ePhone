@@ -433,7 +433,7 @@ static UIGestureRecognizer *VMContentPopGestureRecognizer(
     [self applyInterfaceStyle];
     [self refreshRunControls];
 
-    [self append:@"S5LBox  ·  on-device self-test"];
+    [self append:@"ePhone  ·  on-device self-test"];
     [self append:@"================================\n"];
     [self reportEnvironment];
     [self append:@"\n-- emulated S5L8900 --"];

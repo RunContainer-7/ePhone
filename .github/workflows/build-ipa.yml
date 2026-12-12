@@ -79,6 +79,15 @@ jobs:
             ( cd "$FW_DIR" && ar x fw.deb && tar -xf data.tar.xz ./usr/share/AAVMF/AAVMF_CODE.fd )
             cp "$FW_DIR/usr/share/AAVMF/AAVMF_CODE.fd" CoreArtifact/edk2-aarch64-code.fd
           fi
+          # The same aarch64 core runs 32-bit ARM guests. Windows Phone needs
+          # the 32-bit ARM UEFI firmware for its virt machine.
+          if [ ! -f CoreArtifact/edk2-arm-code.fd ]; then
+            FW_ARM="$RUNNER_TEMP/ephone-firmware-arm"
+            mkdir -p "$FW_ARM"
+            curl -fL --retry 3 -o "$FW_ARM/fw.deb" "https://deb.debian.org/debian/pool/main/e/edk2/qemu-efi-arm_2022.11-6+deb12u2_all.deb"
+            ( cd "$FW_ARM" && ar x fw.deb && tar -xf data.tar.xz ./usr/share/AAVMF/AAVMF32_CODE.fd )
+            cp "$FW_ARM/usr/share/AAVMF/AAVMF32_CODE.fd" CoreArtifact/edk2-arm-code.fd
+          fi
           ls -lh CoreArtifact
 
       - name: Archive the app
@@ -122,7 +131,11 @@ jobs:
           fi
           if [ -f CoreArtifact/edk2-aarch64-code.fd ]; then
             cp CoreArtifact/edk2-aarch64-code.fd "$APP_PATH/"
-            echo "UEFI firmware embedded."
+            echo "AArch64 UEFI firmware embedded."
+          fi
+          if [ -f CoreArtifact/edk2-arm-code.fd ]; then
+            cp CoreArtifact/edk2-arm-code.fd "$APP_PATH/"
+            echo "ARM32 UEFI firmware embedded."
           fi
 
       - name: Ad-hoc sign with get-task-allow
@@ -170,7 +183,8 @@ jobs:
           unzip -l build/ePhone-adhoc.ipa | grep -q "Payload/ePhone.app/_CodeSignature/CodeResources"
           unzip -l build/ePhone-adhoc.ipa | grep -q "Payload/ePhone.app/Frameworks/libqemu-system-aarch64.dylib"
           unzip -l build/ePhone-adhoc.ipa | grep -q "Payload/ePhone.app/edk2-aarch64-code.fd"
-          echo "The IPA contains the QEMU core and UEFI firmware."
+          unzip -l build/ePhone-adhoc.ipa | grep -q "Payload/ePhone.app/edk2-arm-code.fd"
+          echo "The IPA contains the QEMU core and both UEFI firmware files."
 
       - name: Upload IPA
         uses: actions/upload-artifact@v4

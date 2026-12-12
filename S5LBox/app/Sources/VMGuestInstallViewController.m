@@ -146,7 +146,7 @@ static void VMGuestInstallBuildProgress(
     [content addArrangedSubview:_progressBar];
     [stack addArrangedSubview:card];
     _hint = [UILabel new];
-    _hint.text = @"Keep S5LBox open.";
+    _hint.text = @"Keep ePhone open.";
     _hint.textColor = UIColor.secondaryLabelColor;
     _hint.font = [UIFont preferredFontForTextStyle:UIFontTextStyleFootnote];
     _hint.adjustsFontForContentSizeCategory = YES;

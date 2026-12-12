@@ -71,7 +71,7 @@ struct HomeLibraryView: View {
                             }
                         }
 
-                        Text("The IPA includes the ARM64 QEMU core and the UEFI firmware. The core is an interpreter. iPhone and Windows Phone are locked, because they need a 32-bit ARM core.")
+                        Text("The IPA includes the QEMU core and the UEFI firmware. The iPhone tile opens the built-in iPhone OS engine. Windows Phone runs a 32-bit ARM Windows disk in the same core; bring a bootable VHD.")
                             .font(.system(size: 9, weight: .medium, design: .rounded))
                             .foregroundColor(.white.opacity(0.28))
                             .padding(.top, 8)

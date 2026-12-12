@@ -145,7 +145,7 @@ struct CreatePhoneSheetView: View {
                         Text("iPhone OS 3.1.3")
                             .font(.system(size: 11, weight: .bold, design: .rounded))
                             .foregroundColor(.white.opacity(0.9))
-                        Text("S5LBox, MIT. Inside ePhone now. No jailbreak. Experimental, not device-tested.")
+                        Text("Built-in iPhone OS engine. No jailbreak. Experimental, not device-tested.")
                             .font(.system(size: 9, weight: .medium, design: .rounded))
                             .foregroundColor(.white.opacity(0.45))
                             .lineLimit(3)
@@ -172,10 +172,14 @@ struct CreatePhoneSheetView: View {
 
     private func brandTile(brand: PhoneBrand) -> some View {
         let isSelected = brand == selectedBrand
-        let isAvailable = brand.hasShippedCore
+        let isAvailable = brand.hasShippedCore || brand.opensIPhoneEngine
         return Button(action: {
             guard !provisioner.isBusy, isAvailable else { return }
-            selectedBrand = brand
+            if brand.opensIPhoneEngine {
+                showS5LBox = true
+            } else {
+                selectedBrand = brand
+            }
         }) {
             HStack(spacing: 9) {
                 ZStack {
@@ -191,13 +195,17 @@ struct CreatePhoneSheetView: View {
                         .font(.system(size: 12, weight: .bold, design: .rounded))
                         .foregroundColor(.white)
                         .lineLimit(1)
-                    Text(isAvailable ? brand.platformLine : (brand == .iphone ? "Open the card below" : "Core not in this build"))
+                    Text(brand.opensIPhoneEngine ? "Open the engine" : (isAvailable ? brand.platformLine : "Core not in this build"))
                         .font(.system(size: 8, weight: .medium, design: .rounded))
                         .foregroundColor(isAvailable ? .white.opacity(0.4) : .orange.opacity(0.85))
                         .lineLimit(1)
                 }
                 Spacer(minLength: 0)
-                if !isAvailable {
+                if brand.opensIPhoneEngine {
+                    Image(systemName: "play.circle.fill")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundColor(BrandTheme.accent(brand))
+                } else if !isAvailable {
                     Image(systemName: "lock.fill")
                         .font(.system(size: 9, weight: .bold))
                         .foregroundColor(.orange.opacity(0.75))
@@ -292,6 +300,13 @@ struct CreatePhoneSheetView: View {
                         )
                         .disabled(provisioner.isBusy)
 
+                    if selectedBrand == .windowsPhone && pendingImportURL == nil && customURL.isEmpty {
+                        Label("Windows Phone needs a bootable ARM32 VHD. Import a file or paste a direct link. No image ships.",
+                              systemImage: "info.circle")
+                            .font(.system(size: 9, weight: .medium, design: .rounded))
+                            .foregroundColor(.orange.opacity(0.85))
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                     if pendingImportURL == nil && !preset.isDirectFileURL && customURL.isEmpty {
                         Label("This entry links to a download page. Add a direct link or import a file.",
                               systemImage: "info.circle")
@@ -471,6 +486,16 @@ struct CreatePhoneSheetView: View {
         )
     }
 
+    private var needsLocalImage: Bool {
+        pendingImportURL == nil &&
+        customURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty &&
+        !preset.isDirectFileURL
+    }
+
+    private var canStartCreation: Bool {
+        !provisioner.isBusy && selectedBrand.hasShippedCore && !needsLocalImage
+    }
+
     private var createBar: some View {
         VStack(spacing: 7) {
             if let pendingImportURL = pendingImportURL {
@@ -538,22 +563,26 @@ struct CreatePhoneSheetView: View {
                         }
                         Text(provisioner.isBusy
                              ? "Working…"
-                             : (provisioner.phase == .failed
-                                ? "Retry"
-                                : (pendingImportURL == nil ? "Create ePhone" : "Install local file")))
+                             : (needsLocalImage
+                                ? "Import a file first"
+                                : (provisioner.phase == .failed
+                                   ? "Retry"
+                                   : (pendingImportURL == nil ? "Create ePhone" : "Install local file"))))
                             .font(.system(size: 13, weight: .heavy, design: .rounded))
                     }
                     .foregroundColor(.black)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 13)
-                    .background(Capsule().fill(accent.opacity(provisioner.isBusy ? 0.5 : 1.0)))
+                    .background(Capsule().fill(accent.opacity(canStartCreation ? 1.0 : 0.5)))
                 }
                 .buttonStyle(PlainButtonStyle())
-                .disabled(provisioner.isBusy)
+                .disabled(!canStartCreation)
             }
 
             if provisioner.phase == .idle {
-                Text("Downloads \(preset.sizeText) · \(selectedBrand.architecture.displayName)")
+                Text(needsLocalImage
+                     ? "Import a \(selectedBrand.firmwareFormat.displayName) file, or paste a direct link."
+                     : "Downloads \(preset.sizeText) · \(selectedBrand.architecture.displayName)")
                     .font(.system(size: 8, weight: .medium, design: .rounded))
                     .foregroundColor(.white.opacity(0.3))
             }
@@ -653,7 +682,7 @@ struct CreatePhoneSheetView: View {
     }
 
     private func startCreation() {
-        guard !provisioner.isBusy, selectedBrand.hasShippedCore else { return }
+        guard !provisioner.isBusy, selectedBrand.hasShippedCore, !needsLocalImage else { return }
         let trimmed = deviceName.trimmingCharacters(in: .whitespacesAndNewlines)
         let finalName = store.uniqueName(for: trimmed.isEmpty ? "\(selectedBrand.displayName) 1" : trimmed)
 

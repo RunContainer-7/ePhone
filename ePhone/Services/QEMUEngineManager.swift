@@ -261,7 +261,7 @@ final class QEMUEngineManager: ObservableObject {
         arguments += ["-M", manifest.machine]
         arguments += ["-cpu", manifest.cpu]
         arguments += ["-m", "\(instance.ramMB)"]
-        let cpuCount = instance.brand == .linux ? 1 : (instance.brand.architecture == .aarch64 ? 4 : 1)
+        let cpuCount = instance.brand == .linux ? 1 : (instance.brand == .windowsPhone ? 2 : (instance.brand.architecture == .aarch64 ? 4 : 1))
         arguments += ["-smp", "\(cpuCount)"]
         // The interpreter core has no JIT backend, so multi-threaded TCG is not
         // available. Ask for it only when a JIT-capable core is loaded.
@@ -272,7 +272,13 @@ final class QEMUEngineManager: ObservableObject {
             arguments += ["-accel", "tcg,thread=multi,tb-size=128"]
         }
         arguments += ["-display", "none"]
-        arguments += ["-rtc", "base=utc"]
+        if instance.brand == .windowsPhone {
+            // Windows 10 ARM32 build 15035 has expired certificates. The date
+            // the BetaArchive recipe uses keeps its boot loader happy.
+            arguments += ["-rtc", "base=2017-02-11,clock=vm"]
+        } else {
+            arguments += ["-rtc", "base=utc"]
+        }
         arguments += ["-audiodev", "none,id=audio0"]
 
         if instance.brand != .iphone {
@@ -314,14 +320,23 @@ final class QEMUEngineManager: ObservableObject {
             arguments += ["-device", "\(diskDevice),drive=userdata,bootindex=1"]
         }
 
-        if !extra.contains("virtio-gpu-pci") && instance.brand != .iphone {
-            arguments += ["-device", "virtio-gpu-pci"]
-        }
-        if !extra.contains("virtio-tablet") {
-            arguments += ["-device", "virtio-tablet"]
-        }
-        if !extra.contains("virtio-keyboard") {
-            arguments += ["-device", "virtio-keyboard"]
+        if instance.brand == .windowsPhone {
+            // The proven Windows 10 ARM32 recipe uses VGA and USB input, not
+            // virtio devices that Windows has no drivers for.
+            arguments += ["-device", "VGA"]
+            arguments += ["-device", "ich9-usb-ehci1"]
+            arguments += ["-device", "usb-kbd"]
+            arguments += ["-device", "usb-tablet"]
+        } else {
+            if !extra.contains("virtio-gpu-pci") && instance.brand != .iphone {
+                arguments += ["-device", "virtio-gpu-pci"]
+            }
+            if !extra.contains("virtio-tablet") {
+                arguments += ["-device", "virtio-tablet"]
+            }
+            if !extra.contains("virtio-keyboard") {
+                arguments += ["-device", "virtio-keyboard"]
+            }
         }
 
         return arguments
@@ -364,7 +379,8 @@ final class QEMUEngineManager: ObservableObject {
     private func diskFormat(for url: URL) -> String {
         switch url.pathExtension.lowercased() {
         case "qcow2": return "qcow2"
-        case "vhd", "vhdx": return "vpc"
+        case "vhd": return "vpc"
+        case "vhdx": return "vhdx"
         default: return "raw"
         }
     }

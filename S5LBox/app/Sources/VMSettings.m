@@ -453,11 +453,11 @@ static const uint64_t kVMInstructionCaps[] = {
         stringByAppendingPathComponent:@"README.txt"] copy];
     if (readme && ![fm fileExistsAtPath:readme]) {
         NSString *text =
-            @"S5LBox firmware folder\n"
+            @"ePhone iPhone OS firmware folder\n"
             @"======================\n"
             @"\n"
             @"Put an IPSW here. Any file ending in .ipsw in this folder (or one\n"
-            @"level up, in the S5LBox folder itself) is found by the Firmware\n"
+            @"level up, in the ePhone folder itself) is found by the Firmware\n"
             @"setup screen automatically when you return -- no file picker needed.\n"
             @"\n"
             @"Verified imports live in a prepared-* folder selected by\n"

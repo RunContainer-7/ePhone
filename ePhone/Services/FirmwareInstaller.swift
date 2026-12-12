@@ -352,7 +352,9 @@ struct FirmwareInstaller {
             throw InstallerError.noPayloadFound("The archive does not contain a .vhd or .img disk.")
         }
 
-        let osDisk = directory.appendingPathComponent("os.vhd")
+        let isVHDX = payload.pathExtension.lowercased() == "vhdx"
+        let osDiskName = isVHDX ? "os.vhdx" : "os.vhd"
+        let osDisk = directory.appendingPathComponent(osDiskName)
         if payload.standardizedFileURL != osDisk.standardizedFileURL {
             if FileManager.default.fileExists(atPath: osDisk.path) {
                 try FileManager.default.removeItem(at: osDisk)
@@ -360,7 +362,7 @@ struct FirmwareInstaller {
             try FileManager.default.copyItem(at: payload, to: osDisk)
             try? FileManager.default.removeItem(at: payload)
         }
-        log("Attached the Windows Phone disk as os.vhd.")
+        log("Attached the Windows Phone disk as \(osDiskName).")
 
         var biosName: String?
         if let firmware = files.first(where: {
@@ -372,22 +374,33 @@ struct FirmwareInstaller {
                 try? FileManager.default.copyItem(at: firmware, to: destination)
             }
             biosName = "uefi.fd"
-            log("Attached the UEFI firmware.")
+            log("Attached the UEFI firmware from the imported archive.")
+        } else if let firmware = Bundle.main.url(forResource: "edk2-arm-code", withExtension: "fd") {
+            let destination = directory.appendingPathComponent("edk2-arm-code.fd")
+            if !FileManager.default.fileExists(atPath: destination.path) {
+                try? FileManager.default.copyItem(at: firmware, to: destination)
+            }
+            if FileManager.default.fileExists(atPath: destination.path) {
+                biosName = "edk2-arm-code.fd"
+                log("Attached the bundled 32-bit ARM UEFI firmware.")
+            }
         }
 
         var notes: [String] = []
         if biosName == nil {
-            notes.append("No UEFI firmware file was found. Add uefi.fd for ARM UEFI boot.")
+            notes.append("No ARM32 UEFI firmware was found. Reinstall the full IPA to restore it.")
         }
+        notes.append("Windows Phone needs a bootable 32-bit Windows VHD. ePhone ships the firmware, not the Windows image.")
+        notes.append("No Lumia Windows Phone image has been verified with this engine.")
 
-        return DeviceManifest(primaryDisk: "os.vhd",
+        return DeviceManifest(primaryDisk: osDiskName,
                               userDataDisk: nil,
                               snapshotDisk: nil,
                               kernel: nil,
                               ramdisk: nil,
                               bios: biosName,
                               bootArguments: nil,
-                              machine: "virt",
+                              machine: "virt,highmem=false",
                               cpu: "cortex-a15",
                               extraQEMUArgs: catalogItem?.qemuArgs ?? [],
                               displayWidth: 720,

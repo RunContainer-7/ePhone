@@ -407,7 +407,7 @@ titleForFooterInSection:(NSInteger)section {
     (void)tableView;
     switch ((VMImportSection)[self sectionAt:section]) {
         case VMImportSectionChoose:
-            return @"Choose an IPSW from Files, or place it in S5LBox > firmware. "
+            return @"Choose an IPSW from Files, or place it in ePhone > firmware. "
                     "Allow about 700 MB of free space for preparation. Keep the app open.";
 
         case VMImportSectionProgress:
@@ -567,7 +567,7 @@ estimatedHeightForRowAtIndexPath:(NSIndexPath *)indexPath {
                     cell.textLabel.text = @"No IPSW found";
                     cell.textLabel.textColor = [UIColor secondaryLabelColor];
                     cell.detailTextLabel.text =
-                        @"S5LBox > firmware in Files";
+                        @"ePhone > firmware in Files";
                     cell.selectionStyle = UITableViewCellSelectionStyleNone;
                 } else {
                     cell.textLabel.text = @"Import from firmware folder";

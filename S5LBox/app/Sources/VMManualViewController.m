@@ -62,13 +62,13 @@ typedef struct {
     NSMutableArray *e = [NSMutableArray array];
 
     [e addObject:@{ @"h": @"What this is",
-        @"b": @"S5LBox emulates the iPhone 3G to run iPhone OS 3.1.3, "
+        @"b": @"ePhone emulates the iPhone 3G to run iPhone OS 3.1.3, "
               @"including its apps, Home screen and Cydia. Download or import firmware "
               @"during setup, then open a machine to get started." }];
 
     [e addObject:@{ @"h": @"What this app does today",
         @"b": @"You can run multiple saved machines, install compatible IPAs "
-              @"and manage tweaks through Cydia or S5LBox Packages. "
+              @"and manage tweaks through Cydia or ePhone Packages. "
               @"Compatibility and speed vary by app and device. Without "
               @"firmware, a machine opens the built-in test program." }];
 
@@ -123,7 +123,7 @@ typedef struct {
     [e addObject:@{ @"h": @"Install a guest app",
         @"b": @"Inside a running machine, open Settings → Install IPA. "
               @"Copy IPAs into Files → On My iPhone → "
-              @"S5LBox → IPAs, or use Import in the library. Each app has its "
+              @"ePhone → IPAs, or use Import in the library. Each app has its "
               @"own Install button; adding files never installs them automatically. "
               @"Select an unencrypted ARMv6 IPA built for "
               @"iPhone OS 3.1.3 or earlier. Virtual USB sends it to the guest's "

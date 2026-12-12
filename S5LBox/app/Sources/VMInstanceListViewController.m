@@ -49,7 +49,7 @@ static NSString *const kAutomationMachinePrefix = @"s5lbox.machine.";
 - (instancetype)init {
     self = [super initWithStyle:UITableViewStyleInsetGrouped];
     if (!self) return nil;
-    self.title = @"Machines";
+    self.title = @"iPhone OS";
     _showsSetupWhenNeeded = YES;
     return self;
 }
@@ -206,7 +206,7 @@ static NSString *const kAutomationMachinePrefix = @"s5lbox.machine.";
 #pragma mark - Actions
 
 - (void)addTapped {
-    [self promptWithTitle:@"New Machine"
+    [self promptWithTitle:@"New iPhone"
                      text:@""
                    accept:@"Create"
                   handler:^(NSString *name) {

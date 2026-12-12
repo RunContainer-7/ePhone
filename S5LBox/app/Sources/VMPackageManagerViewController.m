@@ -465,7 +465,7 @@ static UIImage *Tile(NSString *symbol) {
     } else if ([kind isEqual:@"operation"]) {
         NSMutableDictionary *hero=[Row(screen.operationState,screen.operationDetail,screen.outcome>0 ? @"checkmark.circle.fill" : screen.outcome<0 ? @"exclamationmark.triangle.fill" : @"shippingbox.fill",nil) mutableCopy];
         hero[@"hero"]=@YES; hero[@"spinner"]=@(screen.outcome==0);
-        [sections addObject:Section(nil,@[hero],screen.outcome==0 ? @"Keep S5LBox open. Do not run Cydia or power off the guest." : nil)];
+        [sections addObject:Section(nil,@[hero],screen.outcome==0 ? @"Keep ePhone open. Do not run Cydia or power off the guest." : nil)];
         if (screen.outcome>0 && _finishAction && _finishReady && !_busy) {
             NSMutableDictionary *finish=[Row(FinishTitle(_finishAction),@"Apply the finishing action requested by your package changes.",@"arrow.clockwise",@"finish-guest") mutableCopy];
             finish[@"button"]=@YES; [sections addObject:Section(nil,@[finish],nil)];
@@ -682,7 +682,7 @@ static UIImage *Tile(NSString *symbol) {
     VMPackageScreen *op=[self screen:@"operation" title:@"" context:nil];
     op.changes=review.changes; op.removing=review.removing;
     op.operationState=op.removing ? @"Preparing removal" : @"Preparing installation";
-    op.operationDetail=@"Connecting to your guest…"; op.log=@"Keep S5LBox open. Do not run Cydia at the same time.\n";
+    op.operationDetail=@"Connecting to your guest…"; op.log=@"Keep ePhone open. Do not run Cydia at the same time.\n";
     _operation=op; [self push:op]; [self setWorking:YES];
     NSArray *plan=review.changes; NSData *status=review.status; BOOL removing=review.removing;
     dispatch_async(_queue,^{
