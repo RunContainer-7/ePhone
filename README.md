@@ -1,7 +1,7 @@
 # ePhone
 
 ePhone is a SwiftUI iPhone app that creates and boots virtual smartphones inside
-realistic hardware bezels. It supports eight platforms. Build 15 includes a
+realistic hardware bezels. It supports eight platforms. Build 16 includes a
 QEMU core and an iPhone 3G engine, so Linux and iPhone OS can run. The iPhone
 tile opens the engine. Windows Phone uses the same QEMU core in 32-bit ARM mode
 and can boot a prepared Windows 10 ARM32 VHD:
@@ -205,7 +205,7 @@ for QEMU; the argument is present so a fork with a backend can replace it.
 
 The docs are in `docs/` and publish to GitHub Pages with
 `.github/workflows/pages.yml`: <https://runcontainer-7.github.io/ePhone/>. The current IPA is `docs/download/ePhone-1.1.1-adhoc.ipa`, with its SHA-256 beside
-it. Build 15 is the current file. Preview locally with `python3 -m http.server 8123 --directory docs`. Rebuild
+it. Build 16 is the current file. Preview locally with `python3 -m http.server 8123 --directory docs`. Rebuild
 the search index and check links with `python3 scripts/docs-tool.py index` and
 `python3 scripts/docs-tool.py check`.
 

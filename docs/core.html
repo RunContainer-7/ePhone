@@ -53,7 +53,7 @@
     <p class="side-label">Project</p>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/RunContainer-7/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v1.1.1 · build 15<br>iOS 15.0 or later</div>
+    <div class="side-meta">v1.1.1 · build 16<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
@@ -143,7 +143,7 @@ libqemu-system-aarch64.dylib</code></pre>
 -device virtio-keyboard</code></pre>
     <p>No network device is added, and the argument builder removes <code>-netdev</code> from catalogue extras. The current build has no guest networking. Audio is also disabled. The serial log is a file, not a window, because the app has no serial console UI.</p>
     <p>A Windows Phone guest uses the same core with a 32-bit CPU, its own firmware and the Windows devices:</p>
-    <pre><code>-M virt,highmem=false -cpu cortex-a15 -m 1024 -smp 2
+    <pre><code>-M virt,highmem=false -cpu cortex-a15 -m 4096 -smp 2
 -accel tcg,thread=single
 -bios .../edk2-arm-code.fd
 -drive file=.../os.vhd,format=vpc,if=none,id=primary,media=disk

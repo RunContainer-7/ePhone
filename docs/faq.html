@@ -53,7 +53,7 @@
     <p class="side-label">Project</p>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/RunContainer-7/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v1.1.1 · build 15<br>iOS 15.0 or later</div>
+    <div class="side-meta">v1.1.1 · build 16<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
@@ -72,7 +72,7 @@
     <p>Apple ties app signatures to a certificate and a provisioning profile. The download is ad-hoc signed because the project cannot sign with your certificate. AltStore, SideStore, Sideloadly or Xcode replace that signature with yours. A free Apple ID works for 7 days; a paid development certificate lasts a year.</p>
 
     <h2 id="livecontainer">Can I run ePhone in LiveContainer?</h2>
-    <p>It should work after LiveContainer signs the app with a working certificate. Open ePhone's app settings in LiveContainer and tap <strong>Force Sign</strong>. That signs the QEMU library inside <code>Frameworks</code> with LiveContainer's certificate. If the library stays ad-hoc signed, iOS blocks it. Build 15 shows the real error. See the <a href="troubleshooting.html#livecontainer">LiveContainer steps</a>. For the simplest path, install with SideStore or AltStore.</p>
+    <p>It should work after LiveContainer signs the app with a working certificate. Open ePhone's app settings in LiveContainer and tap <strong>Force Sign</strong>. That signs the QEMU library inside <code>Frameworks</code> with LiveContainer's certificate. If the library stays ad-hoc signed, iOS blocks it. Build 16 shows the real error. See the <a href="troubleshooting.html#livecontainer">LiveContainer steps</a>. For the simplest path, install with SideStore or AltStore.</p>
 
     <h2 id="paid">Do I need a paid Apple Developer account?</h2>
     <p>No for the interpreter core. A free Apple ID certificate can install and run it. The trade-off is the 7-day expiry and the need to refresh. A paid account gives a longer certificate and is more convenient.</p>
@@ -96,7 +96,7 @@
     <p>TrollStore can install ad-hoc apps on iOS versions it supports. It is outside this guide, and the project does not depend on it. The important part is that the core stays inside the signed app bundle; a core dropped into Documents only loads on a device that allows unsigned code.</p>
 
     <h2 id="images">Can I add my own firmware?</h2>
-    <p>Yes. Tap the down-arrow in Create ePhone and pick the file, or paste a direct file link in Custom URL. The image must match the brand and architecture: an ARM64 Linux disk or GSI for the ARM64 brands, an IPSW for the iPhone engine, a 32-bit Windows VHD for Windows Phone. Android GSIs also need a matching boot image. The installer copies the largest payload and builds the manifest, but it cannot make an unbootable image boot. The <a href="brands.html#images">image guide</a> lists what to get for each brand.</p>
+    <p>Yes, but the iPhone is different. For Linux, Android, Xiaomi, Samsung, Huawei, Amazon and Windows Phone, open <strong>Create ePhone</strong>, pick the brand, then tap the down-arrow and choose the file, or paste a direct file link in <strong>Custom URL</strong>. The image must match the brand and architecture: an ARM64 Linux disk or GSI for the ARM64 brands, or a 32-bit Windows VHD for Windows Phone. Android GSIs also need a matching boot image. The iPhone tile does not use this sheet: it opens the engine, and the engine's setup screen has its own <strong>Import IPSW</strong> button. The installer copies the largest payload and builds the manifest, but it cannot make an unbootable image boot. The <a href="brands.html#images">image guide</a> lists what to get for each brand.</p>
 
     <h2 id="network">Does the guest have internet?</h2>
     <p>No in this build. The engine adds no network device and removes <code>-netdev</code> from catalogue extras. Audio is also disabled. This keeps the first boot focused and avoids a network stack the app cannot configure yet.</p>

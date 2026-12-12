@@ -53,7 +53,7 @@
     <p class="side-label">Project</p>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/RunContainer-7/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v1.1.1 · build 15<br>iOS 15.0 or later</div>
+    <div class="side-meta">v1.1.1 · build 16<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
@@ -181,11 +181,11 @@
 
     <h2 id="windows">Windows Phone · Lumia</h2>
     <p><span class="pill warn">Unlocked · experimental</span></p>
-    <p>The Windows Phone tile is unlocked in build 15. The shipped core is named <code>libqemu-system-aarch64.dylib</code>, but QEMU's aarch64 system binary also emulates 32-bit ARM with <code>-M virt -cpu cortex-a15</code>. ePhone bundles the 32-bit ARM UEFI firmware, sets <code>highmem=false</code>, and adds VGA, a USB controller, a keyboard and a tablet.</p>
+    <p>The Windows Phone tile is unlocked in build 16. The shipped core is named <code>libqemu-system-aarch64.dylib</code>, but QEMU's aarch64 system binary also emulates 32-bit ARM with <code>-M virt -cpu cortex-a15</code>. ePhone bundles the 32-bit ARM UEFI firmware, sets <code>highmem=false</code>, defaults to 4 GB of RAM, and adds VGA, a USB controller, a keyboard and a tablet. Lower the RAM only if iOS kills the app.</p>
     <p>You must import a bootable ARM32 Windows VHD. No Windows Phone image ships with the app. A Lumia phone firmware is not a QEMU disk and is unlikely to boot. The public path is Windows 10 ARM32 build 15035, prepared with the <a href="https://www.betaarchive.com/forum/viewtopic.php?t=40522">BetaArchive QEMU recipe</a>. That recipe adds the ARM32 storage driver and turns on test signing. ePhone does not build the VHD for you. No such image has been verified on a device with this engine yet.</p>
 
     <h2 id="why">Why are some entries still incomplete?</h2>
-    <p>The iPhone tile is not a normal QEMU phone. It opens a separate ARMv6 engine, so it does not use the QEMU core. Windows Phone is unlocked but still needs a prepared image: the app can boot a 32-bit ARM disk, but it cannot turn a Lumia firmware file into one. Build 15 starts every new phone as Linux until you pick another brand.</p>
+    <p>The iPhone tile is not a normal QEMU phone. It opens a separate ARMv6 engine, so it does not use the QEMU core. Windows Phone is unlocked but still needs a prepared image: the app can boot a 32-bit ARM disk, but it cannot turn a Lumia firmware file into one. Build 16 starts every new phone as Linux until you pick another brand.</p>
     <p>The Android-family entries stay selectable because the ARM64 core can run them once you supply a matching boot image and kernel. The status column tells you what is missing before you spend a download on it.</p>
 
     <div class="callout note">
