@@ -67,11 +67,6 @@
     <h1>QEMU engine</h1>
     <p class="lead">ePhone uses real QEMU 10.0.12 engines for ARM and x86. They are built for iOS and shipped inside the app. This page is for developers: it explains how the engines are built, how the app loads them and how JIT works.</p>
 
-    <div class="callout note">
-      <strong>Not a user guide.</strong>
-      <p>If you just want to install and run a phone, read <a href="installation.html">Install ePhone</a> or <a href="faq.html#jit">Do I need JIT?</a> instead.</p>
-    </div>
-
     <h2 id="what">What the engine is</h2>
     <p>The app is a SwiftUI shell. The emulated CPU, memory, devices, disks and firmware all run inside a QEMU shared library (the app calls it the <strong>core</strong>). The app loads the needed library at runtime and runs it on its own thread. There is no QEMU window and no GPU acceleration: the adapter copies each guest frame and the app draws it.</p>
     <div class="table-wrap">
@@ -163,7 +158,6 @@
       <li>No GPU acceleration. The guest uses a virtual display and the app copies frames on the CPU.</li>
       <li>No host keyboard. ePhone sends touch and a few hardware keys. Guests that have an on-screen keyboard bring their own.</li>
       <li>No snapshots. The engine does not provide the save and load commands.</li>
-      <li>One loaded copy cannot start twice. Each boot loads another copy (bundled copies first, then an APFS clone in the temporary folder that is deleted right after it loads), so one app launch has no boot limit and, with APFS cloning, needs no extra disk space. Every loaded copy stays in memory until ePhone closes.</li>
       <li>The iPhone tile is separate and does not use these libraries.</li>
     </ul>
 

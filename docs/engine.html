@@ -65,12 +65,7 @@
   <main class="content" id="content">
 <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Docs</a><span class="sep">/</span><span>Original iPhone engine</span></nav>
     <h1>Original iPhone engine</h1>
-    <p class="lead">The iPhone tile does not use QEMU. It opens a small engine written for ePhone that imitates parts of the iPhone 3G's S5L8900 chip. It runs a built-in hardware test and can load a real iPhone OS kernel. It does not finish an iPhone OS boot yet.</p>
-
-    <div class="callout note">
-      <strong>For developers.</strong>
-      <p>This page explains how the engine works and what is missing. For what the tile does in the app, see <a href="brands.html#iphone">Choose a phone → iPhone</a>.</p>
-    </div>
+    <p class="lead">The iPhone tile does not use QEMU. It opens a small engine written for ePhone that imitates parts of the iPhone 3G's S5L8900 chip. It runs a built-in hardware test and can load a real iPhone OS kernel. It does not finish an iPhone OS boot yet. What the tile does in the app: <a href="brands.html#iphone">Choose a phone → iPhone</a>.</p>
 
     <h2 id="kernel">Loading an iPhone OS kernel</h2>
     <p>The <strong>Kernelcache</strong> button on the engine screen opens the Files picker. Choose an iPhone OS kernelcache that you are allowed to use. The loader runs in the C engine, not in Swift, and works in this order:</p>
@@ -123,7 +118,7 @@
       <li><strong>IRQ OK:</strong> the interrupt controller delivered a software interrupt and the handler cleared it.</li>
       <li><strong>Test ROM OK:</strong> the display path worked and the test finished.</li>
     </ul>
-    <p>That proves the CPU, memory bus, UART, interrupt controller, timer, NAND path and display path work together. It does not prove an iPhone OS boot. The screen shows the real test result; the app never draws a pretend phone.</p>
+    <p>That proves the CPU, memory bus, UART, interrupt controller, timer, NAND path and display path work together. It does not prove an iPhone OS boot.</p>
 
     <h2 id="code">Where the code lives</h2>
     <ul>
@@ -134,7 +129,7 @@
     </ul>
 
     <h2 id="original">Why ePhone has its own engine</h2>
-    <p>QEMU is the right tool for Linux, Android and Windows, but the iPhone tile needed a small, readable machine that starts instantly inside the app. The original engine gives ePhone a place to test CPU and device code without a downloaded firmware image or a separate emulator library. It is written for this project; the project does not use the earlier third-party engine or S5LBox.</p>
+    <p>QEMU is the right tool for Android and Windows, but the iPhone tile needed a small, readable machine that starts instantly inside the app. The original engine gives ePhone a place to test CPU and device code without a downloaded firmware image or a separate emulator library. It is written for this project; the project does not use the earlier third-party engine or S5LBox.</p>
 
     <h2 id="limits">Limits</h2>
     <ul>

@@ -106,14 +106,13 @@
     <h2 id="boot">Why it does not boot yet</h2>
     <ul>
       <li><strong>Hardware:</strong> the PinePhone image has a kernel and drivers for the PinePhone (Allwinner A64). ePhone's QEMU virt machine is a different board, so the image cannot start there.</li>
-      <li><strong>No fake screen:</strong> ePhone never draws a fake screen. The preset is marked <strong>files only</strong> until a booting Linux phone image exists.</li>
+      <li><strong>No boot preset yet:</strong> the tile stays <strong>files only</strong> until a booting Linux phone image exists.</li>
       <li><strong>First boot test:</strong> a future one-tap Linux preset must boot its kernel directly on QEMU virt with no UEFI and no GRUB. That test has not been done for a phone-style Linux system yet.</li>
     </ul>
 
     <h2 id="limits">Current limits</h2>
     <ul>
       <li><strong>No boot yet.</strong> This preset downloads and unpacks real Ubuntu Touch files only.</li>
-      <li><strong>No RAM or disk slider.</strong> ePhone does not start an emulator for plain files, so the sliders are not shown.</li>
       <li><strong>No sound and no snapshots.</strong> The files stay on the phone until you delete the phone.</li>
       <li><strong>Licence:</strong> Ubuntu Touch is free software from UBports. Nothing is locked, and ePhone does not host the files.</li>
     </ul>

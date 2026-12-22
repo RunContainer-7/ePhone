@@ -65,7 +65,7 @@
   <main class="content" id="content">
 <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Docs</a><span class="sep">/</span><span>Download</span></nav>
     <h1>Download ePhone</h1>
-    <p class="lead">Version 2.2.6, build 59. This is the free IPA for iPhone and iPad. It already contains the app and the emulator engines. You only need to sign it before you install it.</p>
+    <p class="lead">Version 2.2.6, build 59. The free IPA for iPhone and iPad, with the app and the emulator engines inside.</p>
 
     <div class="download-card">
       <img class="dl-icon" src="assets/icon.png" alt="ePhone app icon">
@@ -83,32 +83,31 @@
 
     <div class="callout warn">
       <strong>This file will not install by itself.</strong>
-      <p>Apple does not let an ad-hoc IPA install from a browser. Sign it with a <strong>development certificate</strong> using AltStore, SideStore, Sideloadly, Feather, Scarlet or Xcode. A free Apple ID certificate lasts 7 days; a paid Apple Developer certificate lasts a year. On supported iOS versions you can install it directly with TrollStore or with LiveContainer after <strong>Force Sign</strong>. Keep the <code>Frameworks</code> folder: the emulator engines are inside it. Use a development certificate if you want the optional JIT mode; a distribution certificate turns JIT off. <a href="installation.html">Full install steps</a>.</p>
+      <p>Apple does not let an ad-hoc IPA install from a browser. Sign it with your own certificate, or install it with TrollStore on a supported iOS version. Tools, certificate rules and steps are on the <a href="installation.html">Install ePhone</a> page.</p>
     </div>
 
-        <h2 id="new">What is new in build 59</h2>
+    <h2 id="new">What is new in build 59</h2>
     <p>Build 59 gives every tile one working one-tap preset, adds a Fire OS 8 download to the Amazon tile, and makes the Linux tile Ubuntu Touch only.</p>
     <ul>
-      <li><strong>OPPO, OnePlus, Tecno and Infinix download in one tap again.</strong> Their SourceForge links end in <code>/download</code>, so ePhone treated them as web pages and showed <strong>SOURCE PAGE</strong> with the Create button off. Build 59 reads the file name before <code>/download</code>: the tile now shows <strong>DIRECT FILE</strong> and streams the ZIP from the SourceForge mirror.</li>
-      <li><strong>One preset per tile.</strong> The Linux tile now offers only <strong>PinePhone / Ubuntu Touch</strong> by UBports, as plain files; the Debian 12 + Phosh terminal image is gone. The extra AOSP GSI and Windows ARM32 VHD presets are gone too. The Pixel tile keeps LineageOS 24 and the Windows Phone tile keeps the x86 preset, so every tile has one preset.</li>
-      <li><strong>Amazon Fire OS download.</strong> The Amazon tile now has a one-tap preset for the real Fire OS 8.3.3.8 update for the Fire HD 10 (13th Gen): 1.4 GB from Amazon's own update server. ePhone checks its SHA-256 and keeps it as a plain file under <code>fireos/</code>. It is a block update file, not a disk image, so it does not boot yet. No community Fire OS image boots on ePhone's QEMU machine yet; only Android Emulator repack scripts exist.</li>
-      <li><strong>LineageOS is not offered on Xiaomi.</strong> The Xiaomi tile offers only HyperOS 2. The LineageOS 24 VM stays only as the hidden base disk that the GSI presets boot on.</li>
+      <li><strong>OPPO, OnePlus, Tecno and Infinix download in one tap again.</strong> Their SourceForge links end in <code>/download</code>, so ePhone treated them as web pages. Build 59 reads the file name before <code>/download</code>, shows <strong>DIRECT FILE</strong> and streams the ZIP from the SourceForge mirror.</li>
+      <li><strong>One preset per tile.</strong> Linux offers only <strong>PinePhone / Ubuntu Touch</strong> by UBports as plain files; the Debian 12 + Phosh terminal image, the extra AOSP GSI and the Windows ARM32 VHD presets are gone. Pixel keeps LineageOS 24 and Windows Phone keeps the x86 preset.</li>
+      <li><strong>Amazon Fire OS download.</strong> One tap fetches the real Fire OS 8.3.3.8 update for the Fire HD 10 (13th Gen) from Amazon's own server (1.4 GB), checks its SHA-256 and keeps it as a plain file under <code>fireos/</code>. It is a block update file, not a disk image, so it does not boot yet. No community Fire OS image boots on ePhone's QEMU machine yet.</li>
+      <li><strong>LineageOS is not offered on Xiaomi.</strong> The Xiaomi tile offers only HyperOS 2. The LineageOS 24 VM stays only as the hidden base disk for the GSI presets.</li>
     </ul>
 
-<h2 id="inside">What is in this download</h2>
+    <h2 id="inside">What is in this download</h2>
     <div class="table-wrap">
       <table>
         <thead><tr><th>Part</th><th>Size</th><th>What it does</th></tr></thead>
         <tbody>
           <tr><td>The ePhone app</td><td>—</td><td>SwiftUI interface, controls, downloads, phone library and the original iPhone test engine.</td></tr>
-          <tr><td>ARM engine (interpreter and JIT)</td><td>about 33.5 MB each</td><td>Runs Android phones and imported Linux disks. The app loads a fresh copy for every boot and clones new copies as needed, so there is no boot limit in one session.</td></tr>
-          <tr><td>x86 engine (interpreter and JIT)</td><td>about 28 MB each</td><td>Runs the 32-bit Windows 10 Mobile 14393 preset. It uses fresh copies the same way.</td></tr>
+          <tr><td>ARM engine (interpreter and JIT)</td><td>about 33.5 MB each</td><td>Runs Android phones and imported Linux disks. Each boot loads a fresh copy; the app clones new copies as needed, so one session has no boot limit.</td></tr>
+          <tr><td>x86 engine (interpreter and JIT)</td><td>about 28 MB each</td><td>Runs Windows 10 Mobile 14393. Uses fresh copies the same way.</td></tr>
           <tr><td>Firmware</td><td>two 64 MB files plus small BIOS files</td><td>UEFI firmware for ARM64, and BIOS/VGA ROMs for x86. QuantumOS starts its kernel directly and does not need UEFI.</td></tr>
-          <tr><td>The IPA itself</td><td>63.9 MB download</td><td>About 452 MB after install. It is compressed, so the engines take much more space once installed.</td></tr>
+          <tr><td>The IPA itself</td><td>63.9 MB download</td><td>About 452 MB after install. It is compressed, so the engines take more space once installed.</td></tr>
         </tbody>
       </table>
     </div>
-    <p>Guest systems such as Android and Windows are separate disk images. The app downloads most for you; for others you supply the image. <a href="images.html">How images work</a>.</p>
 
     <h2 id="install">Install in three steps</h2>
     <ol class="steps">
@@ -117,23 +116,17 @@
         <p>Use the button above. Do not unzip the file.</p>
       </li>
       <li>
-        <h3>Sign it with your certificate</h3>
-        <p>Add the IPA to AltStore, SideStore, Sideloadly, Feather, Scarlet or LiveContainer, or open it in TrollStore on a supported iOS version. Use a free Apple ID (7 days), your paid Apple Developer certificate (1 year) or your own development certificate. Keep the JIT permission. <a href="installation.html">Detailed steps</a>.</p>
+        <h3>Sign and install it</h3>
+        <p>Use a signing tool or TrollStore. Tools, certificate rules and steps: <a href="installation.html">Install ePhone</a>.</p>
       </li>
       <li>
-        <h3>Open ePhone and create a phone</h3>
-        <p>Trust the developer in Settings if iOS asks. Tap <strong>+</strong> and pick Compuxter (QuantumOS) or Linux to start. The <a href="getting-started.html">getting started guide</a> walks through the first boot.</p>
+        <h3>Create a phone</h3>
+        <p>Trust the developer in Settings if iOS asks. Tap <strong>+</strong> and choose a brand; the <a href="getting-started.html">getting started guide</a> walks through the first phone.</p>
       </li>
     </ol>
 
     <h2 id="other-os">How to run another system</h2>
-    <p>ePhone is the emulator. The other phone's system is a separate disk image.</p>
-    <ul>
-      <li><strong>One tap inside the app:</strong> Compuxter (QuantumOS), the Pixel LineageOS 24 phone, the system image (GSI) presets on Xiaomi, Samsung, OnePlus, OPPO, Tecno and Infinix, the Huawei OpenHarmony 7.0 preset, Ubuntu Touch on the Linux tile, the Fire OS 8 update on the Amazon tile, the Windows 10 Mobile 14393 x86 preset, and the Palm webOS, Alcatel Firefox OS and BlackBerry 10 files presets. The Ubuntu Touch, Fire OS and other files presets download plain files and do not boot yet.</li>
-      <li><strong>You bring the image:</strong> a vendor system image you are allowed to use, or any image that matches the tile and CPU type.</li>
-      <li><strong>Not available:</strong> a finished iPhone OS boot on the iPhone tile.</li>
-    </ul>
-    <p>Read the <a href="images.html">images page</a> for sources and rules.</p>
+    <p>ePhone is the emulator; each phone system is a separate disk image. Most tiles download one in one tap. The catalogue and sources are on the <a href="images.html">images page</a>, and importing your own file or link is under <a href="brands.html#images">Choose a phone</a>.</p>
 
     <h2 id="verify">Verify the file</h2>
     <p>Check the SHA-256 before you sign the IPA. The value is also in <a href="download/SHA256.txt">SHA256.txt</a>.</p>
@@ -142,7 +135,7 @@
     <p>The file is 63,937,092 bytes. On Windows you can use <code>certutil -hashfile ePhone-2.2.6-adhoc.ipa SHA256</code>.</p>
 
     <h2 id="record">Earlier versions</h2>
-    <p>Here are the main changes from older builds. For the full commit history, see <a href="https://github.com/ePhone-ios/ePhone/commits/main">GitHub</a>.</p>
+    <p>Main changes from older builds. Full history: <a href="https://github.com/ePhone-ios/ePhone/commits/main">GitHub</a>.</p>
     <ul>
       <li><strong>Build 57:</strong> free-space check for one-tap setup, clear “Not enough free space” errors, streaming gzip unpack for LuneOS, and fresh engine copies in the temporary folder so booting without JIT has no 3-boot limit.</li>
       <li><strong>Build 56:</strong> optional JIT engine for ARM and x86, a JIT panel with StikDebug help, and spare engine copies for repeat boots.</li>

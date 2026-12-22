@@ -65,19 +65,13 @@
   <main class="content" id="content">
 <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Docs</a><span class="sep">/</span><span>Getting started</span></nav>
     <h1>Getting started</h1>
-    <p class="lead">This guide takes you from the download to your first virtual phone. It takes about ten minutes, plus the time the image needs to download. Every phone is experimental, so treat the first try as a test.</p>
-
-    <div class="callout note">
-      <strong>Read this first.</strong>
-      <p>No virtual phone has finished a boot on a real iPhone yet. The app is real, the engines are real, and PC tests show real screens, but the last step is still yours to try. If something stops, open <a href="troubleshooting.html">Troubleshooting</a> and check the exact message.</p>
-    </div>
+    <p class="lead">From the download to your first virtual phone: sign the app, create a phone and tap Boot.</p>
 
     <h2 id="before">What you need</h2>
     <ul>
       <li>An iPhone or iPad with iOS or iPadOS 15.0 or later.</li>
-      <li>A way to install the IPA: AltStore, SideStore, Sideloadly, Feather, Scarlet, LiveContainer or Xcode. TrollStore works on the iOS versions it supports. The <a href="installation.html">installation page</a> explains each one.</li>
-      <li>An Apple ID certificate, or TrollStore. A free Apple ID certificate lasts 7 days. A paid Apple Developer certificate lasts a year. TrollStore needs no certificate.</li>
-      <li>Free space and a Wi-Fi connection for the image download. Compuxter needs under 1 GB. Ubuntu Touch files need about 3 GB. Android needs about 6 GB. GSI phones need 11–22 GB. Fire OS 8 needs about 2 GB. Windows 10 Mobile needs about 6 GB.</li>
+      <li>The IPA from the <a href="download.html">download page</a>, and a way to install it: a signing tool or TrollStore. The <a href="installation.html">installation page</a> lists the tools.</li>
+      <li>Wi-Fi and free space for the image you pick. Compuxter needs under 1 GB; the <a href="data.html#space">space table</a> lists every phone.</li>
     </ul>
 
     <h2 id="steps">Your first phone</h2>
@@ -88,107 +82,70 @@
       </li>
       <li>
         <h3>Sign and install it</h3>
-        <p>Add the IPA to your install tool and sign it with a development certificate, or open it in TrollStore. A distribution certificate turns the optional JIT mode off, so use a development certificate if you want JIT. Full steps are on the <a href="installation.html">installation page</a>.</p>
+        <p>Sign the IPA with your Apple ID, or install it with TrollStore. Steps, tools and certificate rules are on the <a href="installation.html">Install ePhone</a> page.</p>
       </li>
       <li>
         <h3>Open ePhone</h3>
-        <p>The library starts empty. At the top you see <strong>JIT ON</strong> or <strong>JIT OFF</strong>. JIT is an optional speed booster. <strong>JIT OFF is normal</strong> and the app works without it. To try JIT later, open <strong>JIT &amp; Signing</strong> and read <a href="faq.html#jit">Do I need JIT?</a></p>
+        <p>The library starts empty. The top bar shows <strong>JIT ON</strong> or <strong>JIT OFF</strong>. JIT is an optional speed booster; <strong>JIT OFF is normal</strong>. <a href="faq.html#jit">Do I need JIT?</a></p>
       </li>
       <li>
         <h3>Tap + and choose a phone</h3>
-        <p><strong>Compuxter</strong> is selected by default. It is the easiest start: a 16 MB image with QuantumOS. Pick the RAM and tap <strong>Create</strong>. The RAM slider cannot go higher than the memory your iPhone allows.</p>
+        <p><strong>Compuxter</strong> is selected by default: a 16 MB QuantumOS image, with 512 MB to 2 GB of RAM (1 GB default). Pick the RAM and tap <strong>Create</strong>. The slider cannot go above the memory your iPhone allows.</p>
       </li>
       <li>
         <h3>Wait for the download</h3>
-        <p>The app downloads the image, checks it and unpacks it in five steps. Keep the app open. If a download fails, the app removes the partial files, so you can simply try again.</p>
+        <p>ePhone downloads, checks and unpacks the image in five steps. Keep the app open. If a download fails, the partial files are removed, so you can try again.</p>
       </li>
       <li>
         <h3>Tap Boot</h3>
-        <p>Open the new phone and tap <strong>Boot</strong>. A waiting screen stays up until the guest system draws its first real image. The first boot is slow, so give it time.</p>
+        <p>Open the new phone and tap <strong>Boot</strong>. A waiting screen stays up until the guest system draws its first real image. The first boot is slow.</p>
       </li>
     </ol>
-
-    <h2 id="quantumos">Try Compuxter (QuantumOS) first</h2>
-    <p>Compuxter is the first tile and the default choice. Its system is <strong>QuantumOS</strong>, a small free phone system built by this project.</p>
-    <ul>
-      <li>Choose RAM from 512 MB to 2 GB. The default is 1 GB.</li>
-      <li>The download is about 16 MB. Setup needs under 1 GB of free space.</li>
-      <li>It starts its own kernel, with no UEFI firmware. ePhone shows a Compuxter boot screen until the home screen draws.</li>
-      <li>The project's test machine opens every built-in app. An iPhone boot has not been seen yet.</li>
-      <li>Version 1 is offline and silent: no network, no sound.</li>
-    </ul>
-    <p><a href="quantumos.html">Read the QuantumOS guide</a> for the app list, screenshots and limits.</p>
 
     <h2 id="linux">Try the Linux phone</h2>
     <p>Pick <strong>Linux</strong>. It has one preset, <strong>PinePhone / Ubuntu Touch (files only)</strong>, by UBports.</p>
     <ul>
-      <li>The download is about 392 MB in three files. Keep about 3 GB free during setup.</li>
-      <li>The files unpack under <code>ubuntutouch/</code>. Everything is a plain file you can read and edit.</li>
-      <li>It does not boot yet: the PinePhone kernel does not target ePhone's QEMU board. There is no RAM slider for this preset.</li>
-      <li>The old Debian 12 + Phosh preset is not offered any more.</li>
+      <li>The download is 392 MB in three files; the files unpack under <code>ubuntutouch/</code> as plain, editable files.</li>
+      <li>It does not boot yet: the PinePhone kernel does not target ePhone's QEMU board. There is no RAM slider.</li>
     </ul>
-    <p><a href="linux.html">Read the Linux phone guide</a> for all details.</p>
+    <p><a href="linux.html">Linux phone guide</a>.</p>
 
     <h2 id="android">Try an Android-family phone</h2>
-    <p>On the <strong>Android</strong> tile, keep the first preset, <strong>LineageOS 24</strong>, pick 2–4 GB of RAM (2 GB by default) and tap <strong>Create</strong>.</p>
+    <p>On the <strong>Pixel</strong> tile, keep <strong>LineageOS 24</strong>, pick 2–4 GB of RAM (2 GB default) and tap <strong>Create</strong>.</p>
     <ul>
-      <li>The download is 1.12 GB. Keep about 6 GB free. The app saves one copy, so a second Android-family phone skips the download.</li>
+      <li>The download is 1.12 GB. The app saves one copy, so a second Android-family phone skips the download.</li>
       <li>LineageOS 24 is a free community build, not an official Google or vendor system. It has no Google apps.</li>
-      <li>No iPhone boot has been seen yet. Without JIT the first boot can take many minutes.</li>
-      <li>The Xiaomi, Samsung, OnePlus, OPPO, Tecno and Infinix tiles have one-tap <strong>GSI</strong> presets (an extra Android system image on top of LineageOS). They download the same LineageOS base plus another system image. Setup needs 11–22 GB free, and the boot menu steps are manual. <a href="brands.html#gsi">See the GSI steps</a>.</li>
+      <li>Without JIT the first boot can take many minutes.</li>
+      <li>The Xiaomi, Samsung, OnePlus, OPPO, Tecno and Infinix tiles add a vendor system image (a GSI) on top of LineageOS and need manual boot menu steps. <a href="brands.html#gsi">GSI steps</a>.</li>
     </ul>
 
     <h2 id="windows">Try Windows Phone</h2>
-    <p>Pick <strong>Windows Phone</strong> and keep the first preset, <strong>Windows 10 Mobile 14393 (x86)</strong>.</p>
+    <p>Pick <strong>Windows Phone</strong>: <strong>Windows 10 Mobile 14393 (x86)</strong>.</p>
     <ul>
-      <li>The download is 2.2 GB. Keep about 6 GB free. The disk unpacks to 2.9 GB and can grow up to 10 GB as Windows writes to it.</li>
-      <li>It uses 1536 MB of RAM by default and 2 cores.</li>
-      <li>A PC test reached the Windows 10 Mobile Start screen. No iPhone boot has been seen yet, and this path is very slow without JIT.</li>
-      <li>The tile has no other preset. A 32-bit ARM build 15035 VHD is only a PC guide, and a Lumia firmware file is not a disk.</li>
+      <li>The download is 2.2 GB. The disk unpacks to 2.9 GB and can grow to 10 GB as Windows writes to it.</li>
+      <li>It uses 1536 MB of RAM and 2 cores by default.</li>
+      <li>A PC test reached the Start screen. It is very slow.</li>
     </ul>
-    <p><a href="brands.html#windows">Read the Windows Phone notes</a>.</p>
+    <p><a href="brands.html#windows">Windows Phone notes</a>.</p>
 
-    <h2 id="iphone-os">The iPhone tile is a test, not iPhone OS</h2>
-    <p>The iPhone tile does not download a system and does not use QEMU. It opens ePhone's own test engine and shows a small hardware test. The <strong>Kernelcache</strong> button can load an iPhone OS kernel file that you supply and start it, but it does not finish an iPhone OS boot. <a href="engine.html#kernel">How the kernel loader works</a>.</p>
+    <h2 id="iphone-os">The iPhone tile is a test</h2>
+    <p>The iPhone tile does not download a system and does not use QEMU. It opens ePhone's own test engine and a hardware test. <strong>Kernelcache</strong> can start an iPhone OS kernel you supply, but not finish an iPhone OS boot. <a href="engine.html#kernel">How the kernel loader works</a>.</p>
 
     <h2 id="ram">Change RAM later</h2>
-    <p>Every phone card has a <strong>RAM</strong> button. Tap it, choose a value and tap <strong>Save</strong>. The new value is used at the next boot.</p>
     <ul>
-      <li>The range depends on the system: 512–2048 MB for QuantumOS, 1024–2048 MB for Windows 10 Mobile, 1024–4096 MB for GSI and OpenHarmony, and 2048–4096 MB for the plain LineageOS phone.</li>
-      <li>Every range is capped by the memory iOS lets ePhone use. A lower value leaves more memory for iOS.</li>
-      <li>Tap the <strong>My iPhone</strong> banner to see your iPhone's model, CPU cores and memory. Its sheet shows the recommended RAM and CPU cores for every phone, and <strong>Optimise all phones</strong> sets the recommended RAM on every phone in one tap.</li>
-      <li>Plain-files presets (Ubuntu Touch, webOS, Firefox OS, BlackBerry 10, Fire OS 8) do not start an emulator, so they have no RAM setting.</li>
+      <li>Every phone card has a <strong>RAM</strong> button. Tap it, choose a value and tap <strong>Save</strong>; the new value is used at the next boot.</li>
+      <li>Ranges: 512–2048 MB for QuantumOS, 1024–2048 MB for Windows 10 Mobile, 1024–4096 MB for GSI and OpenHarmony, 2048–4096 MB for LineageOS. Each range is capped by the memory iOS lets ePhone use.</li>
+      <li>The <strong>My iPhone</strong> banner shows your iPhone's model, CPU cores and memory, and the recommended RAM and cores for every phone. <strong>Optimise all phones</strong> applies the recommended RAM in one tap.</li>
+      <li>Plain-files presets (Ubuntu Touch, webOS, Firefox OS, BlackBerry 10, Fire OS 8) start no emulator, so they have no RAM setting.</li>
     </ul>
 
     <h2 id="first-boot">What the first boot looks like</h2>
-    <p>ePhone only shows frames that come from the guest system. It never draws a fake screen. A first boot can take several minutes without JIT.</p>
+    <p>ePhone only shows frames that come from the guest system. A first boot can take several minutes.</p>
     <ul>
       <li><strong>Compuxter:</strong> a Compuxter boot screen, then the QuantumOS home screen.</li>
       <li><strong>Android and Windows Phone:</strong> firmware first, then the guest's own boot screen. Windows 10 Mobile shows a blue Windows logo on black first.</li>
-      <li>If the screen stays black or waiting for a long time, check the app log and <code>serial.log</code> in the phone folder. <a href="troubleshooting.html#black">What to check</a>.</li>
+      <li>If the screen stays black or waiting, check the app log and <code>serial.log</code> in the phone folder. <a href="troubleshooting.html#black">What to check</a>.</li>
     </ul>
-
-    <h2 id="next">Next</h2>
-    <div class="card-grid">
-      <a class="card" href="linux.html">
-        <span class="card-kicker">Guide</span>
-        <h3>Linux phone</h3>
-        <p>What the Ubuntu Touch files preset downloads, where the files go and its current limits.</p>
-        <span class="card-go">Linux guide →</span>
-      </a>
-      <a class="card" href="brands.html">
-        <span class="card-kicker">Phones</span>
-        <h3>Choose a phone</h3>
-        <p>All 16 tiles, the GSI steps, and how to add an image from a file or a link.</p>
-        <span class="card-go">Choose a phone →</span>
-      </a>
-      <a class="card" href="troubleshooting.html">
-        <span class="card-kicker">Help</span>
-        <h3>Troubleshooting</h3>
-        <p>Simple fixes for install errors, slow boots, black screens and downloads.</p>
-        <span class="card-go">Troubleshooting →</span>
-      </a>
-    </div>
 
     <div class="pager">
       <a href="index.html">

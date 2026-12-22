@@ -65,11 +65,11 @@
   <main class="content" id="content">
 <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Docs</a><span class="sep">/</span><span>Compuxter · QuantumOS</span></nav>
     <h1>Compuxter · QuantumOS</h1>
-    <p class="lead">Compuxter is the first brand tile in ePhone. It runs QuantumOS, a small free phone system built by this project. Tap once and the app downloads a 16 MB image, starts its own kernel and opens the QuantumOS home screen.</p>
+    <p class="lead">Compuxter is the first brand tile in ePhone. It runs QuantumOS, a small free phone system built by this project: one 16 MB download, its own kernel, and a home screen.</p>
 
     <div class="callout ok">
       <strong>The most tested system in ePhone.</strong>
-      <p>The project's test machine boots QuantumOS in QEMU and opens every built-in app. That is a PC test, not an iPhone test: an iPhone boot has not been seen yet. Version 1 is offline and silent.</p>
+      <p>The project's test machine boots QuantumOS in QEMU and opens every built-in app. That is a PC test: no iPhone boot has been seen yet. Version 1 is offline and silent.</p>
     </div>
 
     <h2 id="one-tap">Try it in ePhone</h2>
@@ -84,22 +84,22 @@
       </li>
       <li>
         <h3>Tap Create</h3>
-        <p>The app downloads <code>QuantumOS-1.0-arm64.zip</code> (about 16 MB), checks its SHA-256 and unpacks the kernel, initrd and 512 MB disk. Setup needs under 1 GB free.</p>
+        <p>ePhone downloads <code>QuantumOS-1.0-arm64.zip</code> (about 16 MB), checks its SHA-256 and unpacks the kernel, initrd and 512 MB disk. Setup needs under 1 GB free.</p>
       </li>
       <li>
         <h3>Tap Boot</h3>
-        <p>ePhone shows a Compuxter boot screen while the kernel and shell start. Then the home screen appears at 480 × 1040. The first boot is slow without JIT.</p>
+        <p>A Compuxter boot screen shows while the kernel and shell start, then the home screen at 480 × 1040. The first boot is slow without JIT.</p>
       </li>
     </ol>
-    <p class="small">If you made a Compuxter phone before build 52, it keeps the older image. Delete that phone and create Compuxter again to get the current version with no Linux wording on its screens.</p>
+    <p class="small">A Compuxter phone made before build 52 keeps the older image. Delete it and create Compuxter again to get the current version with no Linux wording on its screens.</p>
 
     <h2 id="inside">What is inside the image</h2>
     <ul>
       <li><strong>Own kernel and initramfs:</strong> QuantumOS starts directly, with no UEFI firmware and no boot menu.</li>
       <li><strong>512 MB disk</strong> holding the system, the shell and the built-in apps.</li>
       <li><strong>2 CPU cores</strong> and 512 MB–2 GB of RAM.</li>
-      <li><strong>Quantum shell:</strong> a simple framebuffer interface drawn with shapes and text. It stays light because the CPU is emulated.</li>
-      <li><strong>Offline by design in v1:</strong> no network, sound, camera or cellular modem. There are no fake status icons.</li>
+      <li><strong>Quantum shell:</strong> a simple framebuffer interface drawn with shapes and text, so it stays light on an emulated CPU.</li>
+      <li><strong>Offline by design in v1:</strong> no network, sound, camera or cellular modem. No fake status icons.</li>
     </ul>
 
     <h2 id="apps">Apps and the Quantum Store</h2>
@@ -119,7 +119,7 @@
         </tbody>
       </table>
     </div>
-    <p>Version 1 of the store has no internet connection, no online catalogue and no installable package format yet. The Store screen says so. The add-ons are shipped with the image and installed locally.</p>
+    <p>The store is local: no internet connection, online catalogue or installable package format yet. The add-ons ship with the image.</p>
 
     <h2 id="modify">Screens and source</h2>
     <div class="shots">
@@ -128,18 +128,18 @@
       <figure><img src="assets/quantumos-store.png" alt="QuantumOS Store" width="480" height="1040" loading="lazy"><figcaption>Quantum Store</figcaption></figure>
       <figure><img src="assets/quantumos-settings.png" alt="QuantumOS Settings" width="480" height="1040" loading="lazy"><figcaption>Settings</figcaption></figure>
     </div>
-    <p>The kernel, shell, apps and build scripts are in the <a href="https://github.com/ePhone-ios/ePhone/tree/main/QuantumOS">QuantumOS folder</a> on GitHub. The design notes and future plans are in <code>QuantumOS/PLAN.md</code>. The shell is free software under GPL-3.0-or-later; no proprietary assets are included.</p>
+    <p>The kernel, shell, apps and build scripts are in the <a href="https://github.com/ePhone-ios/ePhone/tree/main/QuantumOS">QuantumOS folder</a> on GitHub. Design notes and future plans are in <code>QuantumOS/PLAN.md</code>. The shell is GPL-3.0-or-later; no proprietary assets are included.</p>
 
     <h2 id="build">How it is built and tested</h2>
-    <p>A GitHub Actions workflow builds the kernel, the shell, the gallery pictures, the initramfs and the 512 MB disk. It then boots the image in QEMU with no UEFI firmware, takes screenshots, opens every built-in app, installs both Store add-ons and checks that their icons stay on Home after going back. The published image on the <code>quantumos-v2</code> release is frozen, so its SHA-256 in the app stays valid. <a href="build.html#ci">How the workflows work</a>.</p>
+    <p>A GitHub Actions workflow builds the kernel, shell, gallery pictures, initramfs and 512 MB disk. It boots the image in QEMU with no UEFI firmware, takes screenshots, opens every built-in app, installs both Store add-ons and checks that their icons stay on Home after going back. The published image on the <code>quantumos-v2</code> release is frozen, so its SHA-256 in the app stays valid. <a href="build.html#ci">How the workflows work</a>.</p>
 
-    <h2 id="limits">Current limits and what comes next</h2>
+    <h2 id="limits">Current limits</h2>
     <ul>
-      <li><strong>No iPhone boot seen yet.</strong> The PC test proves the image, kernel and QEMU setup. The same files ship in the app, but a real iPhone test is still needed.</li>
+      <li><strong>No iPhone boot seen yet.</strong> The PC test proves the image, kernel and QEMU setup; a real iPhone test is still needed.</li>
       <li><strong>Offline and silent.</strong> No network, audio, camera or modem.</li>
-      <li><strong>Slow.</strong> Without JIT the CPU is emulated by an interpreter. The interface uses simple 2D shapes and text to stay usable.</li>
+      <li><strong>Slow.</strong> Without JIT the CPU is emulated by an interpreter.</li>
       <li><strong>Local store only.</strong> Online repositories, signed packages, permissions and system updates are planned, not built.</li>
-      <li><strong>Next:</strong> a release with networking, signed system updates that keep your files, more built-in apps and optional kernel changes.</li>
+      <li><strong>Next:</strong> networking, signed system updates that keep your files, more built-in apps and optional kernel changes.</li>
     </ul>
     <p><a href="troubleshooting.html#boot">Boot help</a> · <a href="faq.html#quantumos">QuantumOS FAQ</a></p>
 

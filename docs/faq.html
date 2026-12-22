@@ -68,55 +68,55 @@
     <p class="lead">Short answers to common questions. Follow the links for the full detail.</p>
 
     <h2 id="real">Does ePhone really run a phone?</h2>
-    <p>Yes, it runs real emulator engines and real guest systems. It does not show a fake boot animation or stream a phone from the internet. Compuxter (QuantumOS) starts and opens its apps in a PC test. A PC test also reached the Start screen on Windows 10 Mobile. However, no phone has finished a boot on a real iPhone yet, and every tile is marked experimental. The engines and firmware are inside the IPA; the guest images are downloaded separately.</p>
+    <p>Yes. ePhone runs real emulator engines and real guest systems, with no fake boot animation and no streamed phone. PC tests boot Compuxter and open its apps, and reach the Start screen on Windows 10 Mobile. No guest system has finished a full boot on a physical iPhone yet. The engines and firmware are inside the IPA; guest images are downloaded separately.</p>
 
     <h2 id="jit">Do I need JIT or StikDebug?</h2>
-    <p>No. JIT is an optional speed mode. The app includes an interpreter engine that works on every device without a debugger, and a JIT engine that can be faster. <strong>JIT OFF is normal.</strong> To try JIT, you need a development certificate and a helper: Xcode or another debugger, or the StikDebug app on newer iPhones that have a security feature called TXM. Open <strong>JIT &amp; Signing</strong> and tap <strong>Enable JIT in StikDebug</strong> for the StikDebug route. If JIT memory is not available, ePhone falls back to the interpreter engine. JIT speed on a real iPhone has not been measured yet. <a href="core.html#jit">Technical details</a>.</p>
+    <p>No. JIT is an optional speed mode; <strong>JIT OFF is normal</strong>. The interpreter engine works on every device without a debugger, and the JIT engine can be faster. To try JIT, you need a development certificate and a helper: Xcode or another debugger, or the StikDebug app on newer iPhones with a security feature called TXM. Open <strong>JIT &amp; Signing</strong> and tap <strong>Enable JIT in StikDebug</strong> for that route. If JIT memory is not available, ePhone falls back to the interpreter engine. JIT speed on a real iPhone has not been measured yet. <a href="core.html#jit">Technical details</a>.</p>
 
     <h2 id="signing">Why must I sign the IPA?</h2>
-    <p>Apple only installs apps signed with a certificate and a profile. The ePhone download is ad-hoc signed because the project cannot sign it with your certificate. AltStore, SideStore, Sideloadly, Feather, Scarlet, LiveContainer or Xcode replace that signature with yours. A free Apple ID certificate lasts 7 days; a paid Apple Developer certificate lasts a year. On supported iOS versions, TrollStore installs the IPA without a certificate. <a href="installation.html">Install steps</a>.</p>
+    <p>Apple only installs apps signed with a certificate and a profile. The ePhone download is ad-hoc signed, so the project cannot sign it for you. A signing tool replaces the signature with yours, and TrollStore installs the IPA without a certificate on supported iOS versions. <a href="installation.html">Install ePhone</a> lists the tools, certificate lifetimes and steps.</p>
 
     <h2 id="livecontainer">Can I run ePhone in LiveContainer?</h2>
-    <p>Yes, after LiveContainer signs ePhone and its emulator libraries with a working certificate. Stop ePhone, open its settings in LiveContainer and tap <strong>Force Sign</strong> before the first launch. Then test the engine in Emulator Core. <a href="troubleshooting.html#livecontainer">LiveContainer steps</a>.</p>
+    <p>Yes. LiveContainer must sign ePhone and its emulator libraries with a working certificate: stop ePhone, open its settings in LiveContainer and tap <strong>Force Sign</strong> before the first launch. <a href="troubleshooting.html#livecontainer">LiveContainer steps</a>.</p>
 
     <h2 id="paid">Do I need a paid Apple Developer account?</h2>
-    <p>No. A free Apple ID certificate can install and run ePhone with AltStore, SideStore, Sideloadly, Scarlet or LiveContainer. It expires after 7 days and must be refreshed. A paid Apple Developer account gives a 1-year certificate that works with every tool here. TrollStore needs no certificate at all on the iOS versions it supports.</p>
+    <p>No. A free Apple ID certificate works with AltStore, SideStore, Sideloadly, Scarlet and LiveContainer, and you refresh it every 7 days. A paid Apple Developer account gives a 1-year certificate that works with every tool. <a href="installation.html#certificate">Certificate details</a>.</p>
 
     <h2 id="iphone">Can ePhone boot an iPhone?</h2>
-    <p>No, not a finished iPhone OS boot. The iPhone tile opens ePhone's own ARMv6 test engine. It runs a hardware test, and its <strong>Kernelcache</strong> button can load an iPhone OS kernel that you supply and start it. Many iPhone drivers are still missing, so the kernel can stop early. No Apple firmware is bundled, and the app never draws a fake iPhone. <a href="engine.html#kernel">Kernel loader notes</a>.</p>
+    <p>Not a finished iPhone OS boot. The iPhone tile opens ePhone's own ARMv6 test engine, which runs a hardware test. Its <strong>Kernelcache</strong> button can start an iPhone OS kernel that you supply, but many drivers are missing and the kernel can stop early. No Apple firmware is bundled. <a href="engine.html#kernel">Kernel loader notes</a>.</p>
 
     <h2 id="quantumos">Is QuantumOS a real phone system?</h2>
-    <p>Yes. QuantumOS 1.0 is the 16 MB phone system on the Compuxter tile. It has its own kernel, shell, built-in apps and a local store. The project's test machine boots it in QEMU and opens every app. It is offline and silent in v1, and no iPhone boot has been seen yet. <a href="quantumos.html">QuantumOS guide</a>.</p>
+    <p>Yes. QuantumOS 1.0 is the 16 MB phone system on the Compuxter tile, with its own kernel, shell, built-in apps and local store. It is offline and silent in v1. The PC test boots it and opens every app; no iPhone boot has been seen yet. <a href="quantumos.html">QuantumOS guide</a>.</p>
 
     <h2 id="linux-login">Does the Linux tile boot yet?</h2>
-    <p>Not yet. The Linux tile has one preset: Ubuntu Touch by UBports for the PinePhone. It downloads the real root filesystem, device package and keyring (about 392 MB) from UBports' server, checks all three SHA-256 values and unpacks them as plain files under <code>ubuntutouch/</code>. It does not boot because the PinePhone kernel targets its Allwinner A64 hardware, not the QEMU virt board. The Debian 12 + Phosh preset was removed, so the tile offers a phone system, not a terminal. <a href="linux.html">Linux guide</a>.</p>
+    <p>Not yet. The Linux tile has one preset: Ubuntu Touch by UBports for the PinePhone (about 392 MB, plain files under <code>ubuntutouch/</code>). The PinePhone kernel targets Allwinner A64 hardware, not ePhone's QEMU board, so ePhone does not start it. <a href="linux.html">Linux guide</a>.</p>
 
     <h2 id="memory">Why is guest RAM limited?</h2>
-    <p>iOS gives each app only part of the phone's memory. If a guest asks for more than that, iOS stops ePhone when the phone boots. ePhone caps guest RAM at the memory iOS reports for the app, with room left for QEMU and the app itself. Every emulator preset has a RAM slider, and every phone card has a <strong>RAM</strong> button to change it later. Tap the <strong>My iPhone</strong> banner to open its sheet. It shows the recommended RAM and CPU cores for every phone, and <strong>Optimise all phones</strong> applies the recommended RAM to all of them in one tap. <a href="getting-started.html#ram">RAM ranges</a>.</p>
+    <p>iOS gives each app only part of the phone's memory. If a guest asks for more, iOS stops ePhone when the phone boots, so ePhone caps guest RAM at what iOS reports for the app, with room for QEMU and the app. Change RAM with the <strong>RAM</strong> button on a phone card. The <strong>My iPhone</strong> banner shows the recommended RAM and cores for every phone, and <strong>Optimise all phones</strong> applies them. <a href="getting-started.html#ram">RAM ranges</a>.</p>
 
     <h2 id="speed">Why is it slow?</h2>
-    <p>Without JIT, the app uses an interpreter. It runs each guest instruction in software, which is slow but works on every device with no debugger. A first boot can take minutes, and the guest will not feel like a modern phone. The optional JIT engine can be faster; its speed on a real iPhone has not been measured yet. <a href="troubleshooting.html#slow">Tips for slow boots</a>.</p>
+    <p>Without JIT, ePhone runs each guest instruction in software. That is slow but works on every device without a debugger, and a first boot can take minutes. <a href="troubleshooting.html#slow">Tips for slow boots</a>.</p>
 
     <h2 id="windows">Can ePhone run Windows 10 Mobile or Windows Phone 7?</h2>
-    <p>ePhone has an experimental one-tap preset for Windows 10 Mobile 14393 (x86), which reached the Start screen in a PC test. No iPhone boot has been seen yet, and it is very slow without JIT. The disk comes from a community Internet Archive copy; ePhone does not host it. Windows Phone 8.1 stopped at the loading spinner in a PC test, and Windows Phone 7 uses an emulator ROM format, so neither is offered. The tile has no other preset; a 32-bit ARM build 15035 VHD is only a PC guide. <a href="brands.html#windows">Windows Phone notes</a>.</p>
+    <p>ePhone has an experimental one-tap preset for Windows 10 Mobile 14393 (x86). A PC test reached the Start screen; it is very slow without JIT. Windows Phone 8.1 stopped at the loading spinner in a PC test, and Windows Phone 7 uses an emulator ROM format, so neither is offered. <a href="brands.html#windows">Windows Phone notes</a>.</p>
 
     <h2 id="ios">Which iOS versions work?</h2>
-    <p>ePhone supports iOS and iPadOS 15.0 or later. Current iOS versions should work, but this build has not been tested on every version or every device.</p>
+    <p>iOS and iPadOS 15.0 or later. Current iOS versions should work, but this build has not been tested on every version or device.</p>
 
     <h2 id="ipad">Does it run on iPad?</h2>
-    <p>Yes. The app supports iPhone and iPad, and the layout adapts. The virtual phone keeps its own shape and size inside the iPad screen.</p>
+    <p>Yes. The app supports iPhone and iPad, and the virtual phone keeps its own shape inside the iPad screen.</p>
 
     <h2 id="trollstore">Can I use TrollStore?</h2>
-    <p>Yes, on the iOS versions TrollStore supports. Open the ePhone IPA in TrollStore and install it: no certificate and no 7-day expiry. The IPA keeps the permission JIT needs, so TrollStore 2.0.12 or later can also start ePhone with JIT. Check the TrollStore compatibility list for your iOS build.</p>
+    <p>Yes, on the iOS versions TrollStore supports. Open the ePhone IPA in TrollStore and install it: no certificate and no expiry. TrollStore 2.0.12 or later can also start ePhone with JIT.</p>
 
     <h2 id="own-engine">Is the iPhone engine original to ePhone?</h2>
-    <p>Yes. The iPhone tile uses the ARMv6 engine in the <code>Engine/</code> folder, written for this project. It is not an earlier third-party engine and it does not use S5LBox. It runs a hardware test, not iPhone OS. The QEMU engines are third-party software under GPL-2.0-or-later; the app, the original engine and the screens are ePhone work. <a href="engine.html">Original engine</a>.</p>
+    <p>Yes. The iPhone tile uses the ARMv6 engine in the <code>Engine/</code> folder, written for this project. It is not an earlier third-party engine and does not use S5LBox. The QEMU engines are third-party software under GPL-2.0-or-later; the app, the original engine and the screens are ePhone work. <a href="engine.html">Original engine</a>.</p>
 
     <h2 id="all-images">Why not ship every phone image?</h2>
-    <p>Most phone systems are proprietary, several gigabytes each, and their licences do not allow a public repack. All of them would also be too large for an app. The app offers its own free images, downloads free community images from their sources, and asks you for a VHD or vendor image where it cannot share one. <a href="images.html">Image rules</a>.</p>
+    <p>Most phone systems are proprietary, several gigabytes each, and their licences do not allow a public repack. All of them would also be too large for an app. The app offers its own free images, downloads free community images from their sources, and asks you for a vendor image where it cannot share one. <a href="images.html">Image rules</a>.</p>
 
     <h2 id="images">Can I add my own image?</h2>
-    <p>Yes, for every brand tile except the iPhone test engine. Open Create ePhone, pick the brand, tap the down-arrow to choose a file, or paste a direct link in <strong>Custom direct URL</strong>. The image must match the brand and CPU type. If you only have a source page, download the file first. The iPhone tile does not import Apple firmware. <a href="brands.html#images">How to add an image</a>.</p>
+    <p>Yes, for every brand tile except the iPhone test engine. Open Create ePhone, pick the brand, tap the down-arrow to choose a file, or paste a direct link in <strong>Custom direct URL</strong>. The image must match the brand and CPU type. <a href="brands.html#images">How to add an image</a>.</p>
 
     <h2 id="network">Does the guest have internet?</h2>
     <p>The LineageOS phone, OpenHarmony and Windows 10 Mobile get a virtual network card, so traffic can go out through your iPhone when the guest has networking set up. There is no incoming port. Network setup inside Windows 10 Mobile is not verified yet. QuantumOS v1 is offline. Sound is off for every guest.</p>
@@ -125,19 +125,19 @@
     <p>No. ePhone downloads images from its listed sources and keeps your phones in its own folder. It does not upload your disks or logs. The docs site is static and has no tracking. Guest systems with a network card can send traffic out through your connection, as any app can. <a href="data.html#privacy">Privacy notes</a>.</p>
 
     <h2 id="size">Why is the IPA 64 MB when the engines are much larger?</h2>
-    <p>The IPA is a compressed zip. The interpreter and JIT engines for ARM64 and x86, their spare copies, the two UEFI firmware files and the BIOS ROMs compress well. After install, expect about 452 MB for the app. Each guest phone also needs its own disk space, from 512 MB for QuantumOS up to 10 GB or more for Android and Windows.</p>
+    <p>The IPA is a compressed zip. The engines, their spare copies, the UEFI firmware and the BIOS ROMs compress well: 63.9 MB download, about 452 MB after install. Each guest phone also needs its own disk space, from 512 MB for QuantumOS up to 10 GB or more for Android and Windows.</p>
 
     <h2 id="snapshots">Can I save a snapshot?</h2>
     <p>No. The emulator engine does not support snapshots. Copy the phone folder for a backup instead. <a href="data.html#backup">How to back up</a>.</p>
 
     <h2 id="updates">How do I update?</h2>
-    <p>Download the new IPA, sign it and install it over the old app with the same bundle ID. iOS normally keeps your phones, but back up the phone folder first. Deleting ePhone deletes every virtual phone. <a href="installation.html#update">Update notes</a>.</p>
+    <p>Download the new IPA, sign it and install it over the old app with the same bundle ID. iOS normally keeps your phones, but back up the phone folder first. <a href="installation.html#update">Update notes</a>.</p>
 
     <h2 id="source">Is it open source?</h2>
-    <p>The source code is on <a href="https://github.com/ePhone-ios/ePhone">GitHub</a>. QEMU and the adapter are GPL-2.0-or-later. The app code itself has no separate licence file yet, so do not assume it is MIT or public domain; ask the repository owner if you need a licence. <a href="credits.html#app-license">License notes</a>.</p>
+    <p>The source code is on <a href="https://github.com/ePhone-ios/ePhone">GitHub</a>. QEMU and the adapter are GPL-2.0-or-later. The app code itself has no separate licence file yet, so do not assume it is MIT or public domain. <a href="credits.html#app-license">License notes</a>.</p>
 
     <h2 id="images-legal">Can I use any IPSW or firmware?</h2>
-    <p>No. ePhone does not ship Apple or vendor firmware. Use only files you have the right to use, and follow the owner's terms. The image policy lists what ePhone hosts, links and expects from you. <a href="images.html">Image rules</a>.</p>
+    <p>No. ePhone does not ship Apple or vendor firmware. Use only files you have the right to use, and follow the owner's terms. <a href="images.html">Image rules</a>.</p>
 
     <h2 id="help">Where do I report a bug?</h2>
     <p>Open an issue on <a href="https://github.com/ePhone-ios/ePhone/issues">GitHub</a>. Include the app version, iOS version, device, the exact error message and the app log. Do not include your Apple ID, certificate or provisioning profile.</p>

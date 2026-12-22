@@ -65,25 +65,13 @@
   <main class="content" id="content">
 <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Docs</a><span class="sep">/</span><span>Troubleshooting</span></nav>
     <h1>Troubleshooting</h1>
-    <p class="lead">Find the message or problem below. Each section gives the likely cause and a simple fix. ePhone shows plain error messages, so start with the exact text you see.</p>
+    <p class="lead">Find the message or problem below. ePhone shows plain error messages, so start with the exact text you see.</p>
 
     <h2 id="install">The app will not install</h2>
-    <div class="table-wrap">
-      <table>
-        <thead><tr><th>What you see</th><th>Likely cause</th><th>What to do</th></tr></thead>
-        <tbody>
-          <tr><td>“Unable to Install”</td><td>The IPA is still ad-hoc, or the profile does not match <code>com.ephone.app</code>.</td><td>Sign it with a development certificate. Do not change the bundle ID.</td></tr>
-          <tr><td>“App integrity could not be verified”</td><td>iOS has not trusted the developer yet.</td><td>Open Settings → General → VPN &amp; Device Management → your Apple ID → Trust.</td></tr>
-          <tr><td>The app closes straight away</td><td>The certificate expired, or the profile lacks the needed permissions.</td><td>Sign it again with a development certificate and refresh the profile.</td></tr>
-          <tr><td>The tool rejects the file</td><td>The download is incomplete, or the file was unzipped.</td><td>Download the IPA again and keep the <code>.ipa</code> name.</td></tr>
-          <tr><td>The app stops opening after some time</td><td>The free 7-day certificate expired, or Apple revoked the certificate the tool used.</td><td>Sign it again with your own development certificate and install it over the old app. A paid certificate lasts a year.</td></tr>
-        </tbody>
-      </table>
-    </div>
-    <p>More help on the <a href="installation.html">installation page</a>.</p>
+    <p>Install problems are usually about the signature. “Unable to Install” means sign again with a development certificate without changing the bundle ID. “App integrity could not be verified” means trust the developer under Settings → General → VPN &amp; Device Management. If the app closes straight away, the certificate expired or lacks a permission. The <a href="installation.html#errors">installation errors table</a> lists each message and its fix.</p>
 
     <h2 id="core">ePhone cannot find or load its engine</h2>
-    <p>The app opens, but it cannot load the emulator engine (the app calls it the core). The current IPA contains the engines, so the usual causes are a signing tool that skipped them, or an old build. <a href="troubleshooting.html#livecontainer">LiveContainer</a> needs one extra step.</p>
+    <p>The app opens, but it cannot load the emulator engine (the app calls it the core). The current IPA contains the engines, so the usual causes are a signing tool that skipped them, or an old build. <a href="#livecontainer">LiveContainer</a> needs one extra step.</p>
     <ul>
       <li>Open <strong>Emulator Core</strong> and check what it lists. If it says the core is in the app bundle but not loaded, tap <strong>Test the core</strong> and read the error.</li>
       <li>Reinstall the IPA from this site. When you sign it, do not remove the <code>Frameworks</code> folder.</li>
@@ -111,11 +99,11 @@
         <p>Open ePhone, go to <strong>Emulator Core</strong> and tap <strong>Test the core</strong>. It should say the core loaded. If not, send the exact error line from a boot attempt.</p>
       </li>
     </ol>
-    <p>A normal install with AltStore, SideStore, Sideloadly, Feather or Scarlet, or an install with TrollStore, avoids this extra step.</p>
+    <p>A normal install with any signing tool, or with TrollStore, avoids this extra step.</p>
 
     <h2 id="iphone-core">The iPhone tile or Windows Phone tile does nothing</h2>
-    <p><strong>iPhone tile:</strong> it does not create a QEMU phone. It opens ePhone's own test engine, which needs no downloaded image and no Apple firmware. If the engine screen does not open, close Create ePhone, open it again and tap the card below the brand grid. <a href="engine.html">About the engine</a>.</p>
-    <p><strong>Windows Phone tile:</strong> the first preset downloads 2.2 GB and unpacks a 2.9 GB VHD. It needs the x86 engine and the BIOS files from the IPA, plus about 6 GB free. If the SHA-256 check fails, the download was bad; try again on Wi-Fi. The tile has no other preset: a 32-bit ARM VHD is only a PC guide, and a Lumia firmware file is not a disk. <a href="brands.html#windows">Windows Phone notes</a>.</p>
+    <p><strong>iPhone tile:</strong> it does not create a QEMU phone. It opens ePhone's own test engine, which needs no image and no Apple firmware. If the engine screen does not open, close Create ePhone, open it again and tap the card below the brand grid. <a href="engine.html">About the engine</a>.</p>
+    <p><strong>Windows Phone tile:</strong> the preset downloads 2.2 GB and unpacks a 2.9 GB VHD. It needs the x86 engine and the BIOS files from the IPA, plus about 6 GB free. If the SHA-256 check fails, the download was bad; try again on Wi-Fi. <a href="brands.html#windows">Windows Phone notes</a>.</p>
 
     <h2 id="framebuffer">“Core loaded, but it has no framebuffer hook”</h2>
     <p>The engine loaded, but it is not ePhone's build and cannot send screen frames to the app. ePhone refuses to boot rather than show a fake screen. Install the IPA from the <a href="download.html">download page</a>, or rebuild the engines with the project's adapter. <a href="core.html#loader">How the loader checks the engine</a>.</p>
@@ -129,56 +117,55 @@
           <tr><td>“QEMU did not start (code …)”</td><td>Read the detail after the code. A bad firmware path or an unsupported setting is the usual cause. Reinstall the IPA if you did not edit the phone by hand.</td></tr>
           <tr><td>“The QEMU core stopped during boot”</td><td>The engine started and exited. Open the app log, then check <code>serial.log</code> in the phone folder for the guest's last lines.</td></tr>
           <tr><td>Stuck on Preparing</td><td>Loading a 33 MB library takes a moment. If it stays stuck, force-quit ePhone and try again. A failed load leaves a message in the log.</td></tr>
-          <tr><td>“All bundled copies … have already been used”</td><td>Each boot loads an unused engine copy. When the bundled copies are used up, the app clones the core into its temporary folder (no extra disk space; a plain copy is the fallback) and keeps booting, so one app launch has no boot limit. The temporary file is deleted right after it loads. This message appears only if that clone cannot be loaded at all; close ePhone fully from the app switcher, open it again and tap Boot.</td></tr>
-          <tr><td>“Not enough free space” or unpacking stops partway</td><td>The setup checks free space before the first download: the archive, its unpacked image, and for a GSI phone the LineageOS base archive and disks. Each archive is deleted as soon as it unpacks, so the space comes back during setup. If unpacking stops because the disk is full, the app says “Not enough free space” instead of a decompression error. Free some space and tap Create again; nothing from the failed attempt stays on the phone.</td></tr>
+          <tr><td>“All bundled copies … have already been used”</td><td>Each boot loads an unused engine copy; after the bundled copies, the app clones the core into its temporary folder and deletes the file right after it loads. This message appears only if that clone cannot be loaded at all. Close ePhone fully from the app switcher, open it again and tap Boot.</td></tr>
+          <tr><td>“Not enough free space” or unpacking stops partway</td><td>Setup checks free space before the first download: the archive, its unpacked image and, for a GSI phone, the LineageOS base. Archives are deleted as soon as they unpack. If the disk fills, ePhone says “Not enough free space”; free some space and tap Create again. Nothing from the failed attempt stays on the phone.</td></tr>
           <tr><td>Compuxter stays on its boot screen</td><td>This screen is normal while the QuantumOS kernel and shell start. Without JIT the first boot is slow. Wait a couple of minutes, then read <code>serial.log</code>.</td></tr>
         </tbody>
       </table>
     </div>
 
     <h2 id="placeholder">The screen says “Display output is not active.”</h2>
-    <p>That text is QEMU's placeholder message, drawn before the guest produces a real picture. Current builds hide it: ePhone keeps its own waiting screen until the guest draws. If you see it, update to the current build from the <a href="download.html">download page</a>.</p>
+    <p>That text is QEMU's placeholder message, drawn before the guest produces a real picture. Current builds hide it and keep ePhone's waiting screen until the guest draws. If you see it, update to the current build from the <a href="download.html">download page</a>.</p>
 
     <h2 id="black">The screen stays black or waiting</h2>
-    <p>Wait first. A first boot can take several minutes without JIT. Then check these:</p>
+    <p>Wait first: a first boot can take several minutes without JIT. Then check these:</p>
     <ul>
       <li><strong>The app log:</strong> it should say the engine loaded and QEMU started.</li>
       <li><strong><code>serial.log</code>:</strong> open it in the phone folder in Files. It shows the guest's own boot messages.</li>
       <li><strong>The boot files:</strong> an imported Linux phone needs <code>kernel</code>, <code>initrd.img</code>, <code>system.img</code> and <code>userdata.qcow2</code>. An Android phone needs its disks and, for a GSI phone, the attached system image. If a file is missing, create the phone again.</li>
-      <li><strong>The system itself:</strong> the GSI presets, the Ubuntu Touch files preset and the Fire OS files preset have no proven boot in ePhone yet. A black screen there may simply mean the system does not start.</li>
+      <li><strong>The system itself:</strong> the GSI presets, Ubuntu Touch and the Fire OS files preset have no proven boot in ePhone yet. A black screen there may simply mean the system does not start.</li>
     </ul>
-    <p>A black screen is not a crash and not a fake screen. ePhone only shows frames that arrive from QEMU. Windows 10 Mobile shows a blue Windows logo on black first, then the Start screen.</p>
+    <p>A black screen is not a crash: ePhone only shows frames that arrive from QEMU. Windows 10 Mobile shows a blue Windows logo on black first, then the Start screen.</p>
 
     <h2 id="slow">It is very slow</h2>
-    <p>Without JIT, ePhone runs the emulated CPU in an <strong>interpreter</strong>. It is correct but slow, and it works on every device with no debugger. A first boot can take minutes, and the guest will not feel like a modern phone.</p>
+    <p>Without JIT, ePhone interprets each guest instruction in software: correct, but slow. A first boot can take minutes. <a href="faq.html#jit">How to turn on JIT</a>.</p>
     <ul>
-      <li>With JIT on, ePhone tries the <strong>JIT engine</strong> first. It needs a debugger or the StikDebug app. Its speed on a real iPhone has not been measured yet. <a href="faq.html#jit">How to turn on JIT</a>.</li>
       <li>Windows 10 Mobile 14393 is much slower than the PC test. Give it a long time, or try again later with JIT.</li>
       <li>Things that help a little: close other apps, keep the iPhone on power, choose a lower RAM value with the phone card's <strong>RAM</strong> button, and do not tap the screen during the first boot.</li>
     </ul>
 
     <h2 id="linux-wait">The Linux phone does not start</h2>
-    <p>The Linux tile has one preset, Ubuntu Touch by UBports, and it is plain files only: ePhone does not start an emulator for it, so it cannot boot yet. The old Debian 12 + Phosh preset was removed. <a href="linux.html#boot">Why it does not boot</a>.</p>
+    <p>The Linux tile has one preset, Ubuntu Touch by UBports, and it is plain files only: ePhone does not start an emulator for it, so it cannot boot yet. <a href="linux.html#boot">Why it does not boot</a>.</p>
 
     <h2 id="download">A download fails or uses storage</h2>
     <ul>
-      <li><strong>Free space:</strong> Ubuntu Touch files need about 3 GB, and Fire OS 8 needs about 2 GB. GSI phones need 11–22 GB. Windows 10 Mobile needs about 6 GB. <a href="data.html#space">Space table</a>.</li>
-      <li><strong>Connection:</strong> use Wi-Fi. A captive portal or VPN can break the download. Ubuntu Touch downloads from UBports' server and Fire OS 8 from Amazon's update server. For the SourceForge presets (OxygenOS 16, ColorOS 16, HiOS 15, XOS 14), ePhone opens the SourceForge download page and streams the file from its mirror.</li>
+      <li><strong>Free space:</strong> the <a href="data.html#space">space table</a> lists every phone (3 GB for Ubuntu Touch, 2 GB for Fire OS, 6 GB for Windows 10 Mobile, 11–22 GB for GSI phones).</li>
+      <li><strong>Connection:</strong> use Wi-Fi. A captive portal or VPN can break the download. Ubuntu Touch comes from UBports' server and Fire OS 8 from Amazon's update server. The SourceForge presets (OxygenOS 16, ColorOS 16, HiOS 15, XOS 14) stream from the SourceForge mirror.</li>
       <li><strong>Keep ePhone open:</strong> iOS can pause a background app and stop the transfer.</li>
-      <li><strong>Try again:</strong> current builds delete partial files, the temporary archive and the half-created phone folder after a failure. You can tap Create again without removing the app.</li>
+      <li><strong>Try again:</strong> current builds delete partial files, the temporary archive and the half-created phone folder after a failure. Tap Create again without removing the app.</li>
     </ul>
 
     <h2 id="delete">A phone will not delete</h2>
-    <p>Close the phone first if it is running. Tap the trash button on the phone card, or use the <strong>…</strong> menu and choose Delete, then confirm. If iOS cannot remove the folder, ePhone shows the reason. You can also delete the phone's folder in the Files app while ePhone is closed. <a href="data.html#delete">Delete and backup notes</a>.</p>
+    <p>Close the phone first, then tap the trash button on the card or use the <strong>…</strong> menu and choose Delete. If iOS cannot remove the folder, ePhone shows the reason. You can also delete the folder in Files while ePhone is closed. <a href="data.html#delete">Delete and backup notes</a>.</p>
 
     <h2 id="keys">Taps or hardware keys do nothing</h2>
-    <p>Input only works while the engine is running. Taps are ignored while the phone is preparing or the guest is not drawing yet. ePhone sends touch positions and a small set of hardware keys (home, back, power and volume). Guests that have an on-screen keyboard bring their own. The Linux files preset has no screen or keys yet because it does not start QEMU.</p>
+    <p>Input only works while the engine is running. Taps are ignored while the phone is preparing or the guest is not drawing yet. ePhone sends touch positions and a small set of hardware keys (home, back, power and volume); guests with an on-screen keyboard bring their own. The Linux files preset has no screen or keys because it does not start QEMU.</p>
 
     <h2 id="snapshot">Snapshots do not work</h2>
-    <p>The emulator engine does not support saving or loading snapshots. The app cannot turn this on. Back up the phone folder instead. <a href="data.html#backup">How to back up</a>.</p>
+    <p>The emulator engine does not support saving or loading snapshots. Back up the phone folder instead. <a href="data.html#backup">How to back up</a>.</p>
 
     <h2 id="simulator">The iOS Simulator does not boot</h2>
-    <p>The IPA contains an ARM64 engine for real iPhones and iPads. The iOS Simulator runs on a different platform and cannot load it. Use a real device to boot a phone. A Mac is useful for signing and building, not for running the guest.</p>
+    <p>The IPA contains an ARM64 engine for real iPhones and iPads. The iOS Simulator runs on a different platform and cannot load it. Use a real device to boot a phone; a Mac is useful for signing and building only.</p>
 
     <h2 id="logs">Where to look next</h2>
     <div class="table-wrap">

@@ -65,7 +65,7 @@
   <main class="content" id="content">
 <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Docs</a><span class="sep">/</span><span>Data and backup</span></nav>
     <h1>Data and backup</h1>
-    <p class="lead">Each virtual phone is a normal folder on your iPhone. You can see it in the Files app and copy it like any other file. This page shows where things are, how to keep them safe and how much space each phone needs.</p>
+    <p class="lead">Each virtual phone is a normal folder on your iPhone, visible in the Files app. This page covers where files live, backups, deleting, downloads and space.</p>
 
     <h2 id="layout">Where phones are stored</h2>
     <p>Phones live under <code>Documents/ePhones/&lt;id&gt;/</code>. The <code>&lt;id&gt;</code> is a long code that identifies the phone. Do not rename these folders. Inside each phone you find some of these files, depending on the system:</p>
@@ -97,7 +97,7 @@
         </tbody>
       </table>
     </div>
-    <p class="small">Only the files for that phone exist. A Linux phone has plain files you can copy or replace. An Android phone has its disks and UEFI settings. An old folder may still contain unused files from earlier builds; they are harmless.</p>
+    <p class="small">Only the files for that phone exist. An old folder may still contain unused files from earlier builds; they are harmless.</p>
 
     <h2 id="files">Open a phone folder in Files</h2>
     <ol class="steps">
@@ -120,16 +120,15 @@
     </ol>
 
     <h2 id="backup">Back up a phone</h2>
-    <p>The simple backup is the whole folder. A phone only works when <code>instance.json</code>, <code>manifest.json</code> and its disks stay together. A single disk file is not enough to bring the phone back into the library.</p>
+    <p>Copy the whole folder, not one disk file: a phone only works when <code>instance.json</code>, <code>manifest.json</code> and its disks stay together.</p>
     <ul>
-      <li><strong>Before an app update:</strong> copy the folder to iCloud Drive. Installing over the old app usually keeps your phones, but a backup is cheap.</li>
-      <li><strong>Before a risky boot:</strong> copy the folder. A guest crash can damage a disk, and snapshots are not supported.</li>
+      <li><strong>Before an app update</strong> or a risky boot: copy the folder. Installing over the old app usually keeps your phones, and a guest crash can damage a disk; snapshots are not supported.</li>
       <li><strong>Before deleting ePhone:</strong> copy the folder first. Deleting the app deletes all its documents, and the phones go with them.</li>
     </ul>
-    <p>iCloud device backups may include the ePhone folder, but do not rely on that as your only copy. A manual folder copy is predictable. <a href="faq.html#snapshots">Why snapshots do not work</a>.</p>
+    <p>iCloud device backups may include the ePhone folder, but do not rely on that as your only copy. <a href="faq.html#snapshots">Why snapshots do not work</a>.</p>
 
     <h2 id="clone">Clone a phone</h2>
-    <p><strong>Clone</strong> in the library copies the whole folder to a new ID and gives the copy a new name. Each phone then has its own disks, so changes in one do not reach the other. A clone takes about as much space as the original. Use it before testing a new kernel or a risky change.</p>
+    <p><strong>Clone</strong> in the library copies the whole folder to a new ID and gives the copy a new name. Each phone then has its own disks, so changes in one do not reach the other. A clone takes about as much space as the original.</p>
 
     <h2 id="delete">Delete a phone</h2>
     <div class="callout warn">
@@ -137,16 +136,15 @@
       <p>ePhone removes the whole phone folder, including its settings and every disk. There is no trash and no undo. Copy the folder first if you may want the phone again.</p>
     </div>
     <p>Close the phone if it is running. Tap the trash button on the phone card, or open the <strong>…</strong> menu (or long-press the card), choose <strong>Delete</strong> and confirm. If iOS cannot remove a file, ePhone shows the reason. You can also delete the folder in the Files app while ePhone is closed.</p>
-    <p>Deleting a phone removes its disks. Downloaded archives are already gone: ePhone deletes each one as soon as it unpacks.</p>
 
     <h2 id="cache">Downloaded archives are deleted</h2>
-    <p>ePhone deletes every downloaded archive as soon as it has unpacked. The archive does not stay on the phone: only the unpacked disks stay.</p>
+    <p>ePhone deletes every downloaded archive as soon as it has unpacked; only the unpacked disks stay.</p>
     <ul>
-      <li><strong>GSI phones:</strong> the LineageOS base archive (1.12 GB) is deleted right after it unpacks, before the GSI archive unpacks. The GSI archive is deleted right after it unpacks too.</li>
+      <li><strong>GSI phones:</strong> the LineageOS base archive (1.12 GB) is deleted right after it unpacks, before the GSI archive unpacks. The GSI archive is deleted after it unpacks too.</li>
       <li><strong>Windows 10 Mobile 14393:</strong> the 2.2 GB ZIP is deleted after it unpacks the virtual disk.</li>
-      <li><strong>Ubuntu Touch and other files presets:</strong> each ZIP, gzip, XZ or tar archive is deleted after it unpacks. The Fire OS preset keeps only the plain update file under <code>fireos/</code>.</li>
+      <li><strong>Files presets:</strong> each archive is deleted after it unpacks. The Fire OS preset keeps only the plain update file under <code>fireos/</code>.</li>
     </ul>
-    <p>Older builds kept one archive in <code>Documents/FirmwareCache</code>. Build 58 and later delete that folder at launch and before each setup, so the space comes back. If a download or unpack fails, the partial file and the half-created phone folder are deleted too.</p>
+    <p>Older builds kept one archive in <code>Documents/FirmwareCache</code>. Build 58 and later delete that folder at launch and before each setup. If a download or unpack fails, the partial file and the half-created phone folder are deleted too.</p>
 
     <h2 id="space">How much space you need</h2>
     <div class="table-wrap">
@@ -157,8 +155,9 @@
           <tr><td>Compuxter (QuantumOS)</td><td>Under 1 GB</td><td>16 MB download and a 512 MB disk.</td></tr>
           <tr><td>Linux · Ubuntu Touch files preset</td><td>About 3 GB</td><td>About 392 MB in three downloads and about 1.5 GB unpacked.</td></tr>
           <tr><td>Amazon · Fire OS 8</td><td>About 2 GB</td><td>1.4 GB update file kept as a plain file under <code>fireos/</code>. It is not unpacked.</td></tr>
+          <tr><td>Huawei · OpenHarmony 7.0</td><td>About 5 GB</td><td>1.06 GB archive and about 2.9 GB unpacked disks.</td></tr>
           <tr><td>LineageOS 24 (Pixel)</td><td>About 6 GB</td><td>1.12 GB ZIP and about 2.2 GB of unpacked disks. The ZIP is deleted after it unpacks.</td></tr>
-          <tr><td>GSI phones (Xiaomi, Samsung, OnePlus, OPPO, Tecno, Infinix)</td><td>11–22 GB</td><td>Counts the GSI archive, its unpacked system image and the LineageOS base archive and disks, which exist together during setup. The LineageOS base archive is deleted right after it unpacks. HyperOS 11 GB, One UI 8 17 GB, ColorOS 16 18 GB, XOS 14 19 GB, OxygenOS 16 20 GB, HiOS 15 22 GB.</td></tr>
+          <tr><td>GSI phones (Xiaomi, Samsung, OnePlus, OPPO, Tecno, Infinix)</td><td>11–22 GB</td><td>Counts the GSI archive, its unpacked system image and the LineageOS base archive and disks, which exist together during setup. HyperOS 11 GB, One UI 8 17 GB, ColorOS 16 18 GB, XOS 14 19 GB, OxygenOS 16 20 GB, HiOS 15 22 GB.</td></tr>
           <tr><td>Windows 10 Mobile 14393 (x86)</td><td>About 6 GB</td><td>2.2 GB ZIP and a 2.9 GB virtual disk (VHD). The VHD grows as Windows writes, up to 10 GB.</td></tr>
         </tbody>
       </table>

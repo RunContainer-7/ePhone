@@ -80,7 +80,7 @@
         </tbody>
       </table>
     </div>
-    <p>The build script pins Husk commit <code>29abb512</code> and QEMU 10.0.12-utm on purpose. If you share the IPA, keep the GPL source and notices with it; the build scripts identify the exact upstream source. The build scripts and CI logs are in the <a href="https://github.com/ePhone-ios/ePhone">repository</a>. The original engine does not use S5LBox, QEMU or Apple code.</p>
+    <p>The build pins Husk commit <code>29abb512</code> and QEMU 10.0.12-utm on purpose. If you share the IPA, keep the GPL source and notices with it; the build scripts and CI logs in the <a href="https://github.com/ePhone-ios/ePhone">repository</a> identify the exact upstream source.</p>
 
     <h2 id="firmware">Firmware and guest images</h2>
     <div class="table-wrap">
@@ -89,9 +89,9 @@
         <tbody>
           <tr><td><a href="https://github.com/tianocore/edk2">EDK2 / AAVMF</a></td><td>The AArch64 and ARM32 UEFI firmware files inside the app.</td><td>BSD-2-Clause-Patent</td></tr>
           <tr><td>SeaBIOS and QEMU option ROMs</td><td>The x86 BIOS, VGA ROM and e1000 network ROMs in <code>pcbios/</code>, taken from the QEMU source tree.</td><td>LGPL-3.0-or-later for SeaBIOS; see QEMU for the other ROMs</td></tr>
-          <tr><td><a href="https://ubports.com/">Ubuntu Touch</a> (UBports)</td><td>PinePhone ARM64 root filesystem, device package and keyring, downloaded from UBports' server by the Linux tile's only preset.</td><td>Free software licences (UBports, Ubuntu Touch)</td></tr>
+          <tr><td><a href="https://ubports.com/">Ubuntu Touch</a> (UBports)</td><td>PinePhone ARM64 root filesystem, device package and keyring, downloaded from UBports' server by the Linux preset.</td><td>Free software licences (UBports, Ubuntu Touch)</td></tr>
           <tr><td><a href="https://github.com/jqssun/android-lineage-qemu">LineageOS 24 QEMU VM</a></td><td>The ready Android image on the Pixel tile and the base disk for the GSI presets. Built by the jqssun project; ePhone links to it and does not mirror it.</td><td>LineageOS licences; GPL-3.0 build scripts</td></tr>
-          <tr><td>OpenHarmony 7.0 package</td><td>ARM64 QEMU phone package from the harmony-contrib project. Downloaded by the Mate preset.</td><td>Open source; see the package for details</td></tr>
+          <tr><td>OpenHarmony 7.0 package</td><td>ARM64 QEMU phone package from the harmony-contrib project, downloaded by the Mate preset.</td><td>Open source; see the package for details</td></tr>
           <tr><td>GSI images, the Fire OS 8 update and the Windows 10 Mobile 14393 disk</td><td>Downloaded from community archive copies, SourceForge or Amazon's update server by their presets. ePhone does not host or mirror them. A Windows VHD you supply stays yours.</td><td>Owner's terms apply. Some vendor ports have no open licence.</td></tr>
         </tbody>
       </table>
@@ -113,26 +113,20 @@
     </div>
     <p>Both are by Timofey Solomko and are pinned in <code>project.yml</code>.</p>
 
-    <h2 id="platform">Apple platforms</h2>
-    <p>The app uses SwiftUI, UIKit, Metal, Foundation and URLSession from Apple's SDKs. The QEMU libraries are built for arm64 iOS with Xcode's toolchain and the iOS SDK. ePhone is not affiliated with Apple. iPhone, iPad, iOS and App Store are trademarks of Apple Inc.</p>
-
-    <h2 id="trademarks">Brand names</h2>
-    <p>Brand names in the catalogue belong to their owners, including Apple, Google, Xiaomi, Samsung, Huawei, Amazon and Microsoft. They are used to describe the guest system a user may install. ePhone is not affiliated with, endorsed by or sponsored by any of them, and it does not distribute their firmware.</p>
+    <h2 id="trademarks">Trademarks</h2>
+    <p>The app uses SwiftUI, UIKit, Metal, Foundation and URLSession from Apple's SDKs. ePhone is not affiliated with Apple. iPhone, iPad, iOS and App Store are trademarks of Apple Inc. Brand names in the catalogue, including Apple, Google, Xiaomi, Samsung, Huawei, Amazon and Microsoft, belong to their owners and describe the guest system a user may install. ePhone is not affiliated with, endorsed by or sponsored by any of them, and it does not distribute their firmware.</p>
 
     <h2 id="docs">This docs site</h2>
-    <p>The docs are plain HTML, CSS and JavaScript in the repository's <code>docs</code> folder. There are no tracking scripts, external fonts or analytics. The type uses system fonts, and the logo is the app icon. The structure and text were written for ePhone.</p>
-
-    <h2 id="hosting">Why GitHub Pages</h2>
-    <p>GitHub Pages keeps the docs, the source and the IPA in one repository and publishes them from the same commit. The URL is stable, and the project needs no extra hosting account or build service. Discovery comes from links, search engines and the <code>sitemap.xml</code> and <code>robots.txt</code> files in the docs folder.</p>
+    <p>The docs are plain HTML, CSS and JavaScript in the repository's <code>docs</code> folder. There are no tracking scripts, external fonts or analytics. The type uses system fonts, and the logo is the app icon.</p>
 
     <h2 id="app-license">The app's own license</h2>
     <div class="callout note">
       <strong>No separate app license file is present.</strong>
-      <p>The QEMU engines and the adapter are GPL-2.0-or-later. The repository does not include a separate LICENSE file for the Swift app code, so do not assume it is MIT or public domain. If you need a licence for the app code, ask the repository owner. The absence of a licence is not a grant.</p>
+      <p>The QEMU engines and the adapter are GPL-2.0-or-later. The repository has no separate LICENSE file for the Swift app code, so do not assume it is MIT or public domain. If you need a licence for the app code, ask the repository owner. The absence of a licence is not a grant.</p>
     </div>
 
     <h2 id="thanks">Thanks</h2>
-    <p>Thanks to the QEMU maintainers, the UTM team, the Husk authors, Debian's package maintainers, the UBports and Ubuntu Touch contributors, the EDK2 contributors, the LineageOS for QEMU and harmony-contrib projects, and everyone who tests emulators on real devices instead of only in a build log. The original engine and its test ROM are ePhone work.</p>
+    <p>Thanks to the QEMU maintainers, the UTM team, the Husk authors, Debian's package maintainers, the UBports and Ubuntu Touch contributors, the EDK2 contributors, the LineageOS for QEMU and harmony-contrib projects, and everyone who tests emulators on real devices.</p>
 
     <div class="pager">
       <a href="build.html">
