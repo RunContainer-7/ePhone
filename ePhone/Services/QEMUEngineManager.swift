@@ -946,8 +946,7 @@ private enum EngineError: LocalizedError {
         case .plainFilesOnly:
             return "This phone holds plain files only. It has no bootable QEMU image, so it cannot start. You can still open its files in the Files app."
         case .coreMissing(let detail):
-            let headline = detail.isEmpty ? "The QEMU core did not load." : detail
-            return "\(headline)\n\nOpen Emulator Core to see the loader detail. If you re-signed this IPA, sign the whole app, including Frameworks."
+            return detail.isEmpty ? "The QEMU core did not load." : detail
         case .biosMissing:
             return "The x86 BIOS files are missing from this app bundle. Reinstall the full IPA with the QEMU cores and the pcbios folder."
         case .startFailed(let code, let detail):
