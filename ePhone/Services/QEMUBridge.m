@@ -453,7 +453,7 @@ static NSString *ephoneMakeRuntimeCoreCopy(NSString *sourcePath, NSString **erro
 static int ephoneTryLoadCoreFile(NSString *path,
                                  BOOL isJITCore,
                                  BOOL jitRequested,
-                                 NSString *requestedKey,
+                                 const char *requestedKey,
                                  NSMutableArray<NSString *> *loadErrors,
                                  BOOL *jitUnavailable,
                                  BOOL *jitFallbackUsed,
