@@ -203,7 +203,7 @@ struct FirmwareInstaller {
                               installedAt: Date())
     }
 
-    // MARK: - Android / HyperOS / One UI / Fire OS / OpenHarmony
+    // MARK: - Android / HyperOS / One UI / OpenHarmony
 
     private static func installAndroid(instance: VirtualPhoneInstance,
                                        catalogItem: FirmwareCatalogItem?,

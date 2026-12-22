@@ -200,7 +200,7 @@ enum PhoneBrand: String, Codable, CaseIterable, Identifiable {
     var isAndroidFamily: Bool {
         switch self {
         case .android, .xiaomi, .samsung, .huawei, .oneplus, .oppo, .tecno, .infinix: return true
-        case .iphone, .linux, .quantumOS, .windowsPhone, .palm, .alcatel, .blackberry: return false
+        case .iphone, .linux, .quantumOS, .windowsPhone, .palm, .alcatel, .blackberry, .amazon: return false
         }
     }
 
@@ -383,7 +383,7 @@ enum PhoneBrand: String, Codable, CaseIterable, Identifiable {
     var usesAndroidNavigationBar: Bool {
         switch self {
         case .android, .xiaomi, .samsung, .huawei, .oneplus, .oppo, .tecno, .infinix: return true
-        case .iphone, .linux, .quantumOS, .windowsPhone, .palm, .alcatel, .blackberry: return false
+        case .iphone, .linux, .quantumOS, .windowsPhone, .palm, .alcatel, .blackberry, .amazon: return false
         }
     }
 
