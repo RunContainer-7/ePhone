@@ -784,9 +784,8 @@ enum FirmwareCatalog {
     /// A ready LineageOS image for the QEMU virt machine. It brings its own
     /// kernel, both disks and a UEFI variable store, so the tile sets up with
     /// one download. It is a third-party build; ePhone links to it. One free
-    /// image serves every Android-family tile. The installer keeps one verified
-    /// archive and links it for the next brand, so a second phone does not
-    /// download the same 1 GB again.
+    /// image serves every Android-family tile. The installer deletes the
+    /// archive after it unpacks, so only the unpacked disks stay on the phone.
     static let lineageVMURL = "https://github.com/jqssun/android-lineage-qemu/releases/download/v2026.11.29/UTM-VM-lineage-24.0-20261129-jqssun-virtio_arm64only.zip"
     static let lineageVMSHA256 = "a3f70a6fb2b354fe15a18daeaaeae55617d0436c5e4a1e40b710adf51fcc2480"
     static let lineageVMSizeMB = 1071

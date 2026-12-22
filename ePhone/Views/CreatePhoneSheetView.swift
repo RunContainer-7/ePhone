@@ -96,7 +96,7 @@ struct CreatePhoneSheetView: View {
                 }
             case .core:
                 CoreSetupSheet(brand: selectedBrand, architecture: presetArchitecture) {
-                    coreInstalled = QEMUCoreSupport.report(for: selectedBrand, architecture: presetArchitecture).isAvailable
+                    coreInstalled = QEMUCoreSupport.report(for: selectedBrand, architecture: presetArchitecture).isFileFound
                 }
             case .rules:
                 FirmwareRulesView()

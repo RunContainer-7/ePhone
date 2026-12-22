@@ -37,9 +37,8 @@ a prepared Windows 10 ARM32 VHD:
 > 1.0 (Debian 12 + Phosh, 606 MB), the LineageOS 24 VM (1.12 GB) for the Pixel
 > tile and as the hidden base disk under the HyperOS 2, One UI 8, OxygenOS 16,
 > ColorOS 16, HiOS 15 and XOS 14 GSI presets, OpenHarmony 7.0 (1.06 GB) and the
-> Windows 10 Mobile 14393 x86 disk (2.2 GB). The app saves one verified archive
-> and links it into the next phone, so only the first Android-family setup
-> downloads 1 GB, and a second Windows x86 phone reuses the saved 2.2 GB ZIP.
+> Windows 10 Mobile 14393 x86 disk (2.2 GB). The app deletes each archive as
+> soon as it has unpacked, so only the unpacked disks stay on the phone.
 > The boot menu steps for the GSI presets are still manual and no vendor GSI
 > boot in ePhone has been seen. The Compuxter tile runs QuantumOS, the project's
 > own free phone system, and downloads its 16 MB image, which CI boots in QEMU
@@ -84,7 +83,7 @@ toolchain used by xtool.
 - Experimental BlackBerry 10 files preset on the new BlackBerry tile: one tap downloads BlackBerry's own BlackBerry 10 Device Simulator for Linux (`BlackBerry10Simulator-Installer-BB10_3_1-2576-Linux-201503090030.bin`, 1.16 GB, MD5 `656be03a81498b498aeb759cc95e05d6`) from a community Internet Archive copy, checks the MD5 and keeps it as a plain file under `blackberry/`. No BlackBerry 10 boot in ePhone yet: the simulator is a VMware-style VM, not a QEMU virt image.
 - Fire OS, not available yet: the Amazon tile shows Fire OS and offers no LineageOS stand-in. Amazon publishes only block update files; ePhone downloaded the real Fire HD 10 13th gen Fire OS 8 update (1.5 GB) and tried the community repack route, but no Fire OS image boots in ePhone's QEMU virt machine yet.
 - Every tile is marked experimental until a boot on a real iPhone is confirmed. Only the Pixel tile keeps LineageOS 24 as a choice; on the Xiaomi, Samsung and OnePlus tiles the same VM is only the hidden base disk under the GSI.
-- Experimental Windows 10 Mobile 14393 x86 preset on the Windows Phone tile: downloads a 2.2 GB community Internet Archive ZIP (outside source, not hosted by ePhone), checks its SHA-256, unpacks a 2.9 GB dynamic VHD (10 GB virtual size, grows as Windows writes) and boots it on the x86 core with q35, Core 2 Duo, 2 cores, 1536 MB RAM by default, an IDE disk, std VGA, USB tablet and an e1000 network card. Setup needs about 6 GB free; the saved ZIP is reused for the next Windows x86 phone. A PC QEMU test reached the Windows 10 Mobile Start screen at 1024 × 768; the app fits it into the portrait bezel with black bars. An iPhone boot has not been seen yet, and the interpreter will be much slower.
+- Experimental Windows 10 Mobile 14393 x86 preset on the Windows Phone tile: downloads a 2.2 GB community Internet Archive ZIP (outside source, not hosted by ePhone), checks its SHA-256, unpacks a 2.9 GB dynamic VHD (10 GB virtual size, grows as Windows writes) and boots it on the x86 core with q35, Core 2 Duo, 2 cores, 1536 MB RAM by default, an IDE disk, std VGA, USB tablet and an e1000 network card. Setup needs about 6 GB free; the ZIP is deleted as soon as it unpacks. A PC QEMU test reached the Windows 10 Mobile Start screen at 1024 × 768; the app fits it into the portrait bezel with black bars. An iPhone boot has not been seen yet, and the interpreter will be much slower.
 - Original ARMv6 + Thumb engine on the iPhone tile: 128 MB machine, 320 × 480
   framebuffer, UART, VIC, timer, NAND command/FIFO subset, CLCD registers and a
   built-in S5L8900 platform test.
@@ -92,10 +91,11 @@ toolchain used by xtool.
   thin ARM Mach-O segment load into RAM, XNU boot arguments and a minimal
   device tree in low RAM, then a start at the kernel entry with `r0` set. A
   full boot still needs more S5L8900 devices, so the kernel can stop early.
-- One saved image cache: after a verified download, the app keeps the archive
-  (LineageOS 24, 1.12 GB; the Windows 10 Mobile ZIP, 2.2 GB; or ePhone Linux
-  Phone 1.0, 606 MB) in `Documents/FirmwareCache` and hard-links it into the
-  next setup. One archive only, so the cache stays at or below about 2.2 GB.
+- No kept archives: ePhone deletes each downloaded archive as soon as it
+  unpacks (LineageOS 24, the Windows 10 Mobile ZIP, the Linux phone ZIP and
+  the GSI files), so the archive does not stay on the phone. Only the unpacked
+  disks remain. The old `Documents/FirmwareCache` folder from earlier builds
+  is removed at launch.
 - Image rules sheet: free images, owner downloads and user-supplied files are
   labelled separately. No proprietary image is bundled.
 - JIT probe (`csops` CS_DEBUGGED, a W^X executable-memory test and a bundled
@@ -165,8 +165,9 @@ toolchain used by xtool.
   updates in one step); a failed download, checksum check or unpack deletes the
   partial file, the temporary archive and the half-created phone folder, and the
   app clears leftover temporary download files at launch; each boot loads a fresh
-  signed copy of its QEMU core (the bundled copies first, then a fresh copy in
-  the temporary folder, never unloaded) so a relaunch no longer re-initialises
+  signed copy of its QEMU core (the bundled copies first, then an APFS clone in
+  the temporary folder that takes no extra disk space; the loaded image stays in
+  memory until the app closes) so a relaunch no longer re-initialises
   a used core; the app
   checks boot files before loading a core, cancels a boot whose screen closed
   and reports a QEMU fatal error as a normal screen state.
@@ -256,9 +257,10 @@ libqemu-system-x86_64-jit.dylib      28.2 MB  TCG JIT (x86)
 
 The IPA also carries `-copy2` and `-copy3` ARM64 copies and `-copy2` x86
 copies of both core types. The IPA linked from the docs contains all of these.
-When those copies are used up, the bridge copies the bundled core to a fresh
+When those copies are used up, the bridge clones the bundled core to a fresh
 file in its temporary folder (`tmp/ephone-cores/`) and loads that copy, so one
-app session has no boot limit. The folder is emptied on the next app launch.
+app session has no boot limit. The clone takes no disk space (a plain copy is
+the fallback), and the file is deleted again right after it loads.
 **An app-only build cannot boot Linux or Windows Phone.** The iPhone path uses
 the original engine compiled into the app and does not load this core. The
 in-app **Core Setup** sheet lists the exact names and folders, imports a
@@ -394,9 +396,9 @@ Microsoft's Windows Phone 8.1 image is older, but a PC test stopped at the
 loading spinner. Windows Phone 7 uses an XDE ROM, not a QEMU disk.
 
 A 2.2 GB archive needs about 6 GB free so the ZIP and the unpacked VHD can
-coexist. The ZIP stays in the one-file cache and is reused for the next Windows
-x86 phone. The VHD is not resized by the storage slider; keep free space for
-its growth as Windows writes.
+coexist. The ZIP is deleted as soon as it unpacks, so only the VHD stays. The
+VHD is not resized by the storage slider; keep free space for its growth as
+Windows writes.
 
 ## JIT and StikDebug
 
@@ -468,7 +470,7 @@ for QEMU; the argument is present so a build with a backend can replace it.
 ## Documentation
 
 The docs are in `docs/` and publish to GitHub Pages with
-`.github/workflows/pages.yml`: <https://ephone-ios.github.io/ePhone/>. The current app version is 2.2.6, build 57. The IPA in `docs/download/` and its SHA-256 are replaced by the CI
+`.github/workflows/pages.yml`: <https://ephone-ios.github.io/ePhone/>. The current app version is 2.2.6, build 58. The IPA in `docs/download/` and its SHA-256 are replaced by the CI
 artifact after each build. Preview locally with
 `python3 -m http.server 8123 --directory docs`. Rebuild the search index and
 check links with `python3 scripts/docs-tool.py index` and `python3
@@ -489,11 +491,10 @@ one-tap preset, a PC installer, a device-only package, a GSI or no image. See
 
 One free LineageOS 24 image serves the Pixel tile and the hidden base disk of
 the GSI presets. It is a third-party build from the jqssun/android-lineage-qemu
-project, and the app links to its GitHub release. After the first verified
-download the app keeps the archive in `Documents/FirmwareCache` and hard-links it
-into the next phone folder, so only one 1 GB download is needed. The cache keeps
-one archive (LineageOS 1.12 GB, the Windows 10 Mobile ZIP 2.2 GB or the
-ePhone Linux Phone 1.0 ZIP 606 MB); a new image replaces it. Only the Pixel tile ships the LineageOS 24 VM as its guest. The
+project, and the app links to its GitHub release. The app deletes the archive as
+soon as it unpacks (LineageOS 1.12 GB, the Windows 10 Mobile ZIP 2.2 GB, the
+ePhone Linux Phone 1.0 ZIP 606 MB and the GSI files), so only the unpacked disks
+stay on the phone. Only the Pixel tile ships the LineageOS 24 VM as its guest. The
 Xiaomi, Samsung, OnePlus, OPPO, Tecno and Infinix tiles use the same free VM only
 as the hidden base disk under their own GSI preset (HyperOS 2, One UI 8,
 OxygenOS 16, ColorOS 16, HiOS 15, XOS 14). The Huawei

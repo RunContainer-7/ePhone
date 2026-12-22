@@ -109,7 +109,7 @@ final class OneClickProvisioner: NSObject, ObservableObject {
         if let override = overrideURL?.trimmingCharacters(in: .whitespacesAndNewlines), !override.isEmpty {
             link = override
             // A custom file is not the catalogue file. Its checksum cannot
-            // match, and a mismatch must not drop a good saved image.
+            // match.
             item.sha256 = nil
             item.md5 = nil
         }
@@ -244,13 +244,8 @@ final class OneClickProvisioner: NSObject, ObservableObject {
 
         let id = UUID()
         let directory = AppPaths.directory(for: id)
-        // The cache is written only after the whole setup succeeds. Until
-        // then these hold the verified archives that stay device-local, so a
-        // failure deletes every byte the attempt downloaded.
-        var baseCache: (url: URL, preset: FirmwareCatalogItem, ext: String)?
-        var payloadCacheURL: URL?
-        var payloadCachePreset: FirmwareCatalogItem?
-        var payloadCacheExt = ""
+        // Downloaded archives are deleted as soon as they unpack, so a
+        // failure only has to remove the device folder.
 
         do {
             // Step 1: folder.
@@ -259,6 +254,9 @@ final class OneClickProvisioner: NSObject, ObservableObject {
                      detail: "ePhones/\(id.uuidString)")
             appendLog("Created device folder for \(name).")
             try AppPaths.ensureDirectory(directory)
+            // Remove the folder that older builds kept archives in, so the
+            // space is free before the space check below.
+            ArchiveCacheCleanup.removeLegacyFolder()
             try checkCancelled(token: token)
             // Marker for a folder that is still being set up. A launch sweep
             // removes marker folders left behind by a killed app.
@@ -282,11 +280,11 @@ final class OneClickProvisioner: NSObject, ObservableObject {
             // Check the peak usage plus a 256 MB margin before the first
             // download starts. The peak holds the payload archive and its
             // unpacked files, the extra files and, for a base preset, the
-            // LineageOS archive (1,071 MB, kept for the next phone) and its
-            // unpacked disks (2,128 MB). Without the base terms a GSI setup
-            // could start with too little space and fail partway through
-            // unpacking with a write error. A cached archive still counts,
-            // because it already uses that space.
+            // LineageOS archive (1,071 MB) and its unpacked disks
+            // (2,128 MB). Without the base terms a GSI setup could start with
+            // too little space and fail partway through unpacking with a
+            // write error. Each archive is deleted as soon as it unpacks, so
+            // that space comes back during setup and nothing stays.
             // A local import or a custom link does not use the catalogue
             // file, so the catalogue sizes do not apply to it. The extractors
             // still report a full disk when they write.
@@ -299,9 +297,9 @@ final class OneClickProvisioner: NSObject, ObservableObject {
                 }
             }
             // A preset with a base VM downloads two files: the base archive
-            // (the free LineageOS VM, cached and SHA-256 checked) and its own
-            // payload. The one-tap HyperOS preset uses this to attach the GSI
-            // to the VM. Other presets have no base and keep one download.
+            // (the free LineageOS VM, SHA-256 checked) and its own payload.
+            // The one-tap GSI presets use this to attach the GSI to the VM.
+            // Other presets have no base and keep one download.
             let basePreset = preset.basePresetID.flatMap { FirmwareCatalog.item(withID: $0) }
             var baseFirmwareURL: URL?
             var firmwareURL: URL
@@ -318,26 +316,19 @@ final class OneClickProvisioner: NSObject, ObservableObject {
                 setPhase(.downloading, progress: 0.04,
                          status: "Downloading the base \(basePreset.title)",
                          detail: basePreset.displayLabel)
-                if let cached = FirmwareCache.archive(for: basePreset, extension: baseExtension) {
-                    try FirmwareCache.link(cached, to: baseDestination)
-                    appendLog("Using the saved \(basePreset.title) image. No new download.")
-                } else {
-                    appendLog("Downloading the base \(basePreset.displayLabel) (\(basePreset.sizeText)).")
-                    _ = try downloadFirmware(url: baseURL,
-                                             destination: baseDestination,
-                                             expectedBytes: Int64(basePreset.sizeMB) * 1_048_576,
-                                             progressBase: 0.04,
-                                             progressSpan: 0.16,
-                                             token: token)
-                }
+                appendLog("Downloading the base \(basePreset.displayLabel) (\(basePreset.sizeText)).")
+                _ = try downloadFirmware(url: baseURL,
+                                         destination: baseDestination,
+                                         expectedBytes: Int64(basePreset.sizeMB) * 1_048_576,
+                                         progressBase: 0.04,
+                                         progressSpan: 0.16,
+                                         token: token)
                 if let expected = basePreset.sha256?.lowercased(), !expected.isEmpty {
                     let actual = try Self.sha256(of: baseDestination)
                     guard actual == expected else {
-                        FirmwareCache.clear()
                         throw ProvisionError.checksumMismatch(expected: expected, actual: actual)
                     }
                     appendLog("Verified the base image SHA-256.")
-                    baseCache = (baseDestination, basePreset, baseExtension)
                 }
                 baseFirmwareURL = baseDestination
                 try checkCancelled(token: token)
@@ -364,24 +355,13 @@ final class OneClickProvisioner: NSObject, ObservableObject {
                 setPhase(.downloading, progress: payloadProgressBase,
                          status: basePreset == nil ? "Contacting \(url.host ?? "the server")" : "Downloading the \(preset.title) image",
                          detail: preset.displayLabel)
-                // The big Android images are the same file for five brands.
-                // A saved copy turns the next brand into a local link instead
-                // of a second 1 GB download. The Windows x86 ZIP is cached the
-                // same way: only the archive is reused, while the extracted
-                // VHD is a separate file that QEMU can write. A GSI without a
-                // SHA-256 (the Internet Archive copy) has no cache entry.
-                if let cached = FirmwareCache.archive(for: preset, extension: extensionName) {
-                    try FirmwareCache.link(cached, to: destination)
-                    appendLog("Using the saved \(preset.title) image. No new download.")
-                } else {
-                    appendLog("Downloading \(preset.displayLabel) (\(preset.sizeText)).")
-                    _ = try downloadFirmware(url: url,
-                                             destination: destination,
-                                             expectedBytes: Int64(preset.sizeMB) * 1_048_576,
-                                             progressBase: payloadProgressBase,
-                                             progressSpan: payloadProgressSpan,
-                                             token: token)
-                }
+                appendLog("Downloading \(preset.displayLabel) (\(preset.sizeText)).")
+                _ = try downloadFirmware(url: url,
+                                         destination: destination,
+                                         expectedBytes: Int64(preset.sizeMB) * 1_048_576,
+                                         progressBase: payloadProgressBase,
+                                         progressSpan: payloadProgressSpan,
+                                         token: token)
                 firmwareURL = destination
                 shouldVerifyChecksum = true
             }
@@ -389,14 +369,9 @@ final class OneClickProvisioner: NSObject, ObservableObject {
                 if let expected = preset.sha256?.lowercased(), !expected.isEmpty {
                     let actual = try Self.sha256(of: firmwareURL)
                     guard actual == expected else {
-                        // A saved copy with a bad checksum can only fail again.
-                        FirmwareCache.clear()
                         throw ProvisionError.checksumMismatch(expected: expected, actual: actual)
                     }
                     appendLog("Verified the SHA-256 checksum.")
-                    payloadCacheURL = firmwareURL
-                    payloadCachePreset = preset
-                    payloadCacheExt = firmwareURL.pathExtension
                 } else if let expected = preset.md5?.lowercased(), !expected.isEmpty {
                     // The Internet Archive item publishes an MD5, not a
                     // SHA-256. The downloaded file must match it.
@@ -456,8 +431,10 @@ final class OneClickProvisioner: NSObject, ObservableObject {
                 }
                 extracted += baseFiles
                 appendLog("Extracted \(baseFiles.count) base file(s).")
-                // Keep the archive until the setup succeeds; then it becomes
-                // the cache entry and the device copy is removed.
+                // The base archive is not needed again. Delete it now so its
+                // space is free before the payload unpacks.
+                try? FileManager.default.removeItem(at: baseFirmwareURL)
+                appendLog("Deleted the base archive.")
                 try checkCancelled(token: token)
             }
             let payloadExtractStart = hasBase ? 0.68 : 0.58
@@ -482,10 +459,6 @@ final class OneClickProvisioner: NSObject, ObservableObject {
                         try FileManager.default.moveItem(at: firmwareURL, to: moved)
                     }
                     extracted += [moved]
-                    if let cachedURL = payloadCacheURL,
-                       cachedURL.standardizedFileURL == firmwareURL.standardizedFileURL {
-                        payloadCacheURL = moved
-                    }
                 }
                 appendLog("Kept the raw image \(firmwareURL.lastPathComponent).")
             } else {
@@ -495,6 +468,10 @@ final class OneClickProvisioner: NSObject, ObservableObject {
                 }
                 extracted += payloadFiles
                 appendLog("Extracted \(payloadFiles.count) file(s).")
+                // Delete the archive as soon as it has unpacked, so the phone
+                // does not stay full.
+                try? FileManager.default.removeItem(at: firmwareURL)
+                appendLog("Deleted the firmware archive.")
             }
             for (index, extraURL) in extraURLs.enumerated() {
                 let folder = preset.extraFiles.indices.contains(index) ? preset.extraFiles[index].folder : "extra"
@@ -541,7 +518,6 @@ final class OneClickProvisioner: NSObject, ObservableObject {
                     throw GSIImportError.noImageFound
                 }
                 let finalGSI = directory.appendingPathComponent(GSIImporter.fileName)
-                let movedGSI = gsiURL
                 if gsiURL.standardizedFileURL != finalGSI.standardizedFileURL {
                     if FileManager.default.fileExists(atPath: finalGSI.path) {
                         try FileManager.default.removeItem(at: finalGSI)
@@ -550,10 +526,6 @@ final class OneClickProvisioner: NSObject, ObservableObject {
                     try FileManager.default.moveItem(at: gsiURL, to: finalGSI)
                 }
                 gsiURL = finalGSI
-                if let cachedURL = payloadCacheURL,
-                   cachedURL.standardizedFileURL == movedGSI.standardizedFileURL {
-                    payloadCacheURL = finalGSI
-                }
                 if AndroidSparseImage.isSparse(gsiURL) {
                     appendLog("The GSI is sparse. Converting it to raw...")
                     let raw = directory.appendingPathComponent("gsi-raw.img")
@@ -561,10 +533,6 @@ final class OneClickProvisioner: NSObject, ObservableObject {
                     try AndroidSparseImage.convert(gsiURL, to: raw)
                     try? FileManager.default.removeItem(at: gsiURL)
                     try FileManager.default.moveItem(at: raw, to: gsiURL)
-                    // The converted file has new bytes, so it is not the
-                    // catalogue download and must not be cached under its SHA.
-                    payloadCacheURL = nil
-                    payloadCachePreset = nil
                 }
                 let gsiBytes = ArchiveExtractor.fileSize(gsiURL)
                 guard gsiBytes > 200 * 1_048_576 else {
@@ -604,19 +572,9 @@ final class OneClickProvisioner: NSObject, ObservableObject {
             try data.write(to: directory.appendingPathComponent("instance.json"), options: .atomic)
             try? FileManager.default.removeItem(at: directory.appendingPathComponent(".inprogress"))
 
-            // Setup succeeded. Only now save the verified archives for the
-            // next phone, then drop the device-folder copies.
-            if let base = baseCache, FileManager.default.fileExists(atPath: base.url.path) {
-                FirmwareCache.adopt(base.url, preset: base.preset, extension: base.ext,
-                                    log: { [weak self] message in self?.appendLog(message) })
-                try? FileManager.default.removeItem(at: base.url)
-            }
-            if let cachedURL = payloadCacheURL, let cachedPreset = payloadCachePreset,
-               FileManager.default.fileExists(atPath: cachedURL.path) {
-                let ext = payloadCacheExt.isEmpty ? cachedURL.pathExtension : payloadCacheExt
-                FirmwareCache.adopt(cachedURL, preset: cachedPreset, extension: ext,
-                                    log: { [weak self] message in self?.appendLog(message) })
-            }
+            // Setup succeeded. No download stays on the phone: any archive
+            // the unpack did not delete is removed here, and only the
+            // unpacked disks remain.
             try? FileManager.default.removeItem(at: firmwareURL)
             appendLog("Setup finished. Boot needs a compatible QEMU core and a bootable image.")
 
@@ -634,7 +592,7 @@ final class OneClickProvisioner: NSObject, ObservableObject {
                 cancelDownloader()
             }
             // A failed, cancelled or superseded setup leaves nothing behind:
-            // no device folder, no cached archive and no partial download.
+            // no device folder and no partial download.
             removeDirectory(directory)
 
             let message = error.localizedDescription
@@ -883,97 +841,21 @@ final class OneClickProvisioner: NSObject, ObservableObject {
     }
 }
 
-// MARK: - Image cache
+// MARK: - Old download cache
 
-/// Keeps one verified firmware archive between device setups.
-///
-/// The Pixel, Galaxy, Redmi, Huawei and Fire tiles all use the same LineageOS
-/// image. Without this cache each new brand downloads another 1 GB. With it the
-/// next phone links the saved file, which costs no extra space.
-enum FirmwareCache {
-    /// Folder that holds the saved archive.
-    static var directory: URL {
+/// The app deletes each downloaded archive as soon as it unpacks, so no
+/// archive cache is kept. Older builds kept one verified archive in
+/// Documents/FirmwareCache; this removes that folder so the space comes back.
+enum ArchiveCacheCleanup {
+    /// Folder that older builds used for the saved archive.
+    static var legacyDirectory: URL {
         AppPaths.documents.appendingPathComponent("FirmwareCache", isDirectory: true)
     }
 
-    /// Saved archive for a preset, when a complete copy exists.
-    static func archive(for preset: FirmwareCatalogItem, extension ext: String) -> URL? {
-        guard let url = url(for: preset, extension: ext),
-              FileManager.default.fileExists(atPath: url.path) else {
-            return nil
-        }
-        let size = ArchiveExtractor.fileSize(url)
-        let expected = Int64(preset.sizeMB) * 1_048_576
-        let tolerance = max(Int64(4) * 1_048_576, expected / 50)
-        guard size > 0, abs(size - expected) <= tolerance else {
-            try? FileManager.default.removeItem(at: url)
-            return nil
-        }
-        return url
-    }
-
-    /// Path of the saved archive. Nil when the preset has no checksum, because
-    /// an unchecked file must not be reused.
-    static func url(for preset: FirmwareCatalogItem, extension ext: String) -> URL? {
-        guard let sha = preset.sha256?.lowercased(), !sha.isEmpty, !ext.isEmpty else { return nil }
-        return directory.appendingPathComponent("\(sha).\(ext.lowercased())")
-    }
-
-    /// Links a saved archive into the device folder. A hard link shares the
-    /// data, so the copy costs no space. A copy is the fallback.
-    static func link(_ source: URL, to destination: URL) throws {
-        try AppPaths.ensureDirectory(destination.deletingLastPathComponent())
-        if FileManager.default.fileExists(atPath: destination.path) {
-            try FileManager.default.removeItem(at: destination)
-        }
-        do {
-            try FileManager.default.linkItem(at: source, to: destination)
-        } catch {
-            try FileManager.default.copyItem(at: source, to: destination)
-        }
-    }
-
-    /// Keeps a fresh, verified download for the next brand, so the setup does
-    /// not download the same 1 GB again. The device file stays in place.
-    static func adopt(_ archive: URL,
-                      preset: FirmwareCatalogItem,
-                      extension ext: String,
-                      log: (String) -> Void) {
-        guard let target = url(for: preset, extension: ext) else { return }
-        guard archive.standardizedFileURL != target.standardizedFileURL else { return }
-        do {
-            try AppPaths.ensureDirectory(directory)
-            if FileManager.default.fileExists(atPath: target.path) {
-                try FileManager.default.removeItem(at: target)
-            }
-            try FileManager.default.linkItem(at: archive, to: target)
-            prune(keeping: target)
-            log("Saved the image for the next brand. It is not downloaded again.")
-        } catch {
-            // The setup still works from the device folder. A failed cache
-            // write must not stop it.
-        }
-    }
-
-    /// Deletes every saved archive, after a checksum mismatch.
-    static func clear() {
-        guard let entries = try? FileManager.default.contentsOfDirectory(at: directory,
-                                                                       includingPropertiesForKeys: nil) else {
-            return
-        }
-        for entry in entries {
-            try? FileManager.default.removeItem(at: entry)
-        }
-    }
-
-    /// Keeps one archive only, so the cache has a clear size limit.
-    private static func prune(keeping keep: URL) {
-        guard let entries = try? FileManager.default.contentsOfDirectory(at: directory,
-                                                                       includingPropertiesForKeys: nil) else {
-            return
-        }
-        for entry in entries where entry.standardizedFileURL != keep.standardizedFileURL {
-            try? FileManager.default.removeItem(at: entry)
-        }
+    /// Deletes the old cache folder when it exists.
+    static func removeLegacyFolder() {
+        let fileManager = FileManager.default
+        guard fileManager.fileExists(atPath: legacyDirectory.path) else { return }
+        try? fileManager.removeItem(at: legacyDirectory)
     }
 }

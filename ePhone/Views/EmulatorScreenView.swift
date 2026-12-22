@@ -286,16 +286,6 @@ struct EmulatorScreenView: View {
                 .font(.system(size: 11, weight: .regular, design: .rounded))
                 .foregroundColor(.white.opacity(0.7))
                 .fixedSize(horizontal: false, vertical: true)
-            if engine.instance.brand.hasShippedCore && message.localizedCaseInsensitiveContains("core") {
-                // Show the core file that is really in the bundle. With JIT
-                // off the expected -interp name is only an alias for the base
-                // file, and that file is what the app needs.
-                Text("Needs \(engine.coreReport.foundFileName ?? engine.coreReport.fallbackFileName)")
-                    .font(.system(size: 9, weight: .regular, design: .monospaced))
-                    .foregroundColor(.orange.opacity(0.9))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-            }
             if let note = engine.manifest.notes.first {
                 Text(note)
                     .font(.system(size: 9, weight: .regular, design: .rounded))

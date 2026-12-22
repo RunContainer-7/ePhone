@@ -227,7 +227,7 @@ struct HomeLibraryView: View {
                         .font(.system(size: 12, weight: .bold, design: .rounded))
                         .foregroundColor(.white.opacity(0.9))
                         .lineLimit(1)
-                    Text("Boot cannot start. Tap to add or test a core.")
+                    Text("This app has no engine for this phone.")
                         .font(.system(size: 9, weight: .medium, design: .rounded))
                         .foregroundColor(.white.opacity(0.4))
                         .lineLimit(1)

@@ -42,8 +42,9 @@ final class LibraryStore: ObservableObject {
 
     /// Scans the library folder and loads every instance.json. On app launch
     /// (`cleanupOrphans`) it also removes device folders that never got an
-    /// instance.json (an interrupted setup) and old download temp files, so a
-    /// failed download cannot hold storage.
+    /// instance.json (an interrupted setup), old download temp files and the
+    /// archive cache folder that older builds kept, so downloads cannot hold
+    /// storage.
     func reload(cleanupOrphans: Bool = false) {
         do {
             try AppPaths.ensureDirectory(AppPaths.ephonesRoot)
@@ -79,6 +80,7 @@ final class LibraryStore: ObservableObject {
             }
             if cleanupOrphans {
                 sweepDownloadTemps()
+                ArchiveCacheCleanup.removeLegacyFolder()
             }
             instances = loaded.sorted { $0.createdAt > $1.createdAt }
             lastError = nil

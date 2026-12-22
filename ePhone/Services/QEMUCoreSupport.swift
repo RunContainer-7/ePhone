@@ -52,10 +52,10 @@ struct QEMUCoreReport: Equatable {
             return "Core loaded for another mode"
         }
         if foundInBundle {
-            return "Core in app bundle"
+            return "Core installed"
         }
         if isFileFound {
-            return "Core file found — not loaded"
+            return "Core file found"
         }
         return "Core not found"
     }
@@ -68,13 +68,13 @@ struct QEMUCoreReport: Equatable {
             return loadedCorePath.isEmpty ? (foundPath ?? "") : loadedCorePath
         }
         if bridgeReportsCore {
-            return "A core is loaded, but it does not match this brand and JIT state. Tap Test the core to reload it."
+            return "A core is loaded for another phone or mode. The next Boot loads the right core."
         }
         if foundInBundle {
-            return foundPath ?? "A core is inside the app bundle. Tap Test the core."
+            return "The app loads this core on Boot. The test is only a check."
         }
         if isFileFound {
-            return "A core file exists, but it is not loaded. Tap Test the core to see why."
+            return "A core file exists on this device. The app loads it on Boot."
         }
         return "This app bundle has no QEMU engine. Boot cannot start until a core is added."
     }
@@ -214,7 +214,8 @@ enum QEMUCoreSupport {
         for brand in [PhoneBrand.android, .linux, .windowsPhone] {
             let architectures: [PhoneArchitecture] = brand == .windowsPhone ? [.arm32, .x86] : [brand.architecture]
             for architecture in architectures {
-                if report(for: brand, architecture: architecture, jitEnabled: jit).isAvailable {
+                let coreReport = report(for: brand, architecture: architecture, jitEnabled: jit)
+                if coreReport.isAvailable || coreReport.isFileFound {
                     return true
                 }
             }

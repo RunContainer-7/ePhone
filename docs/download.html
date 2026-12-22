@@ -4,19 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Download ePhone · ePhone Docs</title>
-  <meta name="description" content="Download ePhone 2.2.6 build 57 for iPhone and iPad. Get the IPA, its SHA-256, install steps and what is new, in plain language.">
+  <meta name="description" content="Download ePhone 2.2.6 build 58 for iPhone and iPad. Get the IPA, its SHA-256, install steps and what is new, in plain language.">
   <link rel="icon" type="image/png" href="assets/icon.png">
   <link rel="apple-touch-icon" href="assets/icon.png">
   <link rel="stylesheet" href="assets/style.css">
   <meta name="theme-color" content="#06080b">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Download ePhone · ePhone Docs">
-  <meta property="og:description" content="Download ePhone 2.2.6 build 57 for iPhone and iPad. Get the IPA, its SHA-256, install steps and what is new, in plain language.">
+  <meta property="og:description" content="Download ePhone 2.2.6 build 58 for iPhone and iPad. Get the IPA, its SHA-256, install steps and what is new, in plain language.">
   <meta property="og:image" content="https://ephone-ios.github.io/ePhone/assets/icon.png">
   <meta property="og:url" content="https://ephone-ios.github.io/ePhone/download.html">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Download ePhone · ePhone Docs">
-  <meta name="twitter:description" content="Download ePhone 2.2.6 build 57 for iPhone and iPad. Get the IPA, its SHA-256, install steps and what is new, in plain language.">
+  <meta name="twitter:description" content="Download ePhone 2.2.6 build 58 for iPhone and iPad. Get the IPA, its SHA-256, install steps and what is new, in plain language.">
   <link rel="canonical" href="https://ephone-ios.github.io/ePhone/download.html">
   <script src="assets/site.js" defer></script>
 </head>
@@ -58,20 +58,20 @@
     <a href="build.html">Build from source</a>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/ePhone-ios/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v2.2.6 · build 57<br>iOS 15.0 or later</div>
+    <div class="side-meta">v2.2.6 · build 58<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
   <main class="content" id="content">
 <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Docs</a><span class="sep">/</span><span>Download</span></nav>
     <h1>Download ePhone</h1>
-    <p class="lead">Version 2.2.6, build 57. This is the free IPA for iPhone and iPad. It already contains the app and the emulator engines. You only need to sign it before you install it.</p>
+    <p class="lead">Version 2.2.6, build 58. This is the free IPA for iPhone and iPad. It already contains the app and the emulator engines. You only need to sign it before you install it.</p>
 
     <div class="download-card">
       <img class="dl-icon" src="assets/icon.png" alt="ePhone app icon">
       <div class="dl-main">
         <h3>ePhone 2.2.6</h3>
-        <p class="dl-sub">Ad-hoc IPA for iPhone and iPad. Build 57.</p>
+        <p class="dl-sub">Ad-hoc IPA for iPhone and iPad. Build 58.</p>
         <div class="dl-meta"><span>iOS 15.0+</span><span>·</span><span>63.9 MB</span><span>·</span><span>arm64</span></div>
         <div class="sha"><span class="sha-label">SHA-256</span><code id="sha-value">3fa344312407f8ae298864c6dc81e3a3297b5a4a9f5d0f6d903a9fa5ef5cd28c</code><button type="button" data-copy="#sha-value">copy</button></div>
       </div>
@@ -86,21 +86,21 @@
       <p>Apple does not let an ad-hoc IPA install from a browser. Sign it with a <strong>development certificate</strong> using AltStore, SideStore, Sideloadly, Feather, Scarlet or Xcode. A free Apple ID certificate lasts 7 days; a paid Apple Developer certificate lasts a year. On supported iOS versions you can install it directly with TrollStore or with LiveContainer after <strong>Force Sign</strong>. Keep the <code>Frameworks</code> folder: the emulator engines are inside it. Use a development certificate if you want the optional JIT mode; a distribution certificate turns JIT off. <a href="installation.html">Full install steps</a>.</p>
     </div>
 
-    <h2 id="new">What is new in build 57</h2>
-    <p>Build 57 fixes two problems that were reported after build 56 and makes the one-tap setup more reliable.</p>
+        <h2 id="new">What is new in build 58</h2>
+    <p>Build 58 frees the phone storage after each tile unpacks and removes the last boot limit without JIT.</p>
     <ul>
-      <li><strong>One-tap setup no longer stops partway with a decompression error.</strong> The app now checks the space the setup really needs: the archive, its unpacked image, and for a GSI phone the LineageOS base too. A full disk now says “Not enough free space” instead of a decompression error. The LuneOS image now unpacks as a stream, not in memory.</li>
-      <li><strong>Booting without JIT has no 3-boot limit.</strong> When the bundled engine copies are used up, ePhone makes a fresh copy of the engine in its temporary folder and keeps booting. Restart and reopen work all session.</li>
-      <li><strong>No more false “Core file found — not loaded” banner</strong> at launch, and a boot error names the engine file that is really in the app. Build 57 keeps every fix from earlier builds, including the JIT engine from build 56. <a href="core.html#loader">How the engine loads</a>.</li>
+      <li><strong>Downloaded archives are deleted after unpack.</strong> The ZIP or gzip file is removed as soon as it unpacks, so the archive does not stay on the phone. For a GSI phone, the LineageOS base archive is deleted first, before the GSI unpack starts. The old <code>FirmwareCache</code> folder from earlier builds is removed at launch.</li>
+      <li><strong>Booting without JIT works all session, even on a full phone.</strong> When the bundled engine copies are used up, ePhone clones the core into its temporary folder with no extra disk space (a plain copy is the fallback), loads it and deletes the file again. No engine file is needed from you.</li>
+      <li><strong>No more “Needs …” or “test a core” messages.</strong> ePhone loads the engine on Boot by itself, and the core screens show the built-in engine as installed. Build 58 keeps every fix from earlier builds, including the build 57 space check and unpack fixes. <a href="core.html#loader">How the engine loads</a>.</li>
     </ul>
 
-    <h2 id="inside">What is in this download</h2>
+<h2 id="inside">What is in this download</h2>
     <div class="table-wrap">
       <table>
         <thead><tr><th>Part</th><th>Size</th><th>What it does</th></tr></thead>
         <tbody>
           <tr><td>The ePhone app</td><td>—</td><td>SwiftUI interface, controls, downloads, phone library and the original iPhone test engine.</td></tr>
-          <tr><td>ARM engine (interpreter and JIT)</td><td>about 33.5 MB each</td><td>Runs Linux, Android and 32-bit ARM Windows phones. The app loads a fresh copy for every boot and makes new copies as needed, so there is no boot limit in one session.</td></tr>
+          <tr><td>ARM engine (interpreter and JIT)</td><td>about 33.5 MB each</td><td>Runs Linux, Android and 32-bit ARM Windows phones. The app loads a fresh copy for every boot and clones new copies as needed, so there is no boot limit in one session.</td></tr>
           <tr><td>x86 engine (interpreter and JIT)</td><td>about 28 MB each</td><td>Runs the 32-bit Windows 10 Mobile 14393 preset. It uses fresh copies the same way.</td></tr>
           <tr><td>Firmware</td><td>two 64 MB files plus small BIOS files</td><td>UEFI firmware for ARM64 and ARM32, and BIOS/VGA ROMs for x86. QuantumOS and the Linux phone start their kernels directly and do not need UEFI.</td></tr>
           <tr><td>The IPA itself</td><td>63.9 MB download</td><td>About 452 MB after install. It is compressed, so the engines take much more space once installed.</td></tr>
@@ -143,6 +143,7 @@
     <h2 id="record">Earlier versions</h2>
     <p>Here are the main changes from older builds. For the full commit history, see <a href="https://github.com/ePhone-ios/ePhone/commits/main">GitHub</a>.</p>
     <ul>
+      <li><strong>Build 57:</strong> free-space check for one-tap setup, clear “Not enough free space” errors, streaming gzip unpack for LuneOS, and fresh engine copies in the temporary folder so booting without JIT has no 3-boot limit.</li>
       <li><strong>Build 56:</strong> optional JIT engine for ARM and x86, a JIT panel with StikDebug help, and spare engine copies for repeat boots.</li>
       <li><strong>Build 53:</strong> safer boots, cleaner downloads, better error messages, real Android Home key and several crash fixes.</li>
       <li><strong>Build 52:</strong> QuantumOS v2 (no Linux wording on screen), one-time RAM tuning, spare engine copies so you can boot more than once per app launch, and failed downloads now clean up after themselves.</li>

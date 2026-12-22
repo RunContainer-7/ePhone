@@ -85,14 +85,15 @@ struct CoreSetupSheet: View {
     // MARK: - Header
 
     private var header: some View {
-        HStack(spacing: 12) {
+        let coreReady = report.isAvailable || report.isFileFound
+        return HStack(spacing: 12) {
             ZStack {
                 Circle()
-                    .fill((report.isAvailable ? Color.green : Color.orange).opacity(0.16))
+                    .fill((coreReady ? Color.green : Color.orange).opacity(0.16))
                     .frame(width: 52, height: 52)
-                Image(systemName: report.isAvailable ? "checkmark.seal.fill" : "cpu")
+                Image(systemName: coreReady ? "checkmark.seal.fill" : "cpu")
                     .font(.system(size: 21, weight: .bold))
-                    .foregroundColor(report.isAvailable ? .green : .orange)
+                    .foregroundColor(coreReady ? .green : .orange)
             }
             VStack(alignment: .leading, spacing: 3) {
                 Text(report.statusTitle)
@@ -106,7 +107,7 @@ struct CoreSetupSheet: View {
                            ? "A core for another mode is loaded"
                            : "This IPA has no QEMU engine")))
                     .font(.system(size: 11, weight: .semibold, design: .rounded))
-                    .foregroundColor(report.isAvailable ? .green.opacity(0.85) : .orange.opacity(0.9))
+                    .foregroundColor(coreReady ? .green.opacity(0.85) : .orange.opacity(0.9))
                     .lineLimit(2)
             }
         }
@@ -153,13 +154,13 @@ struct CoreSetupSheet: View {
             return "The QEMU core is loaded. Boot can start this phone."
         }
         if report.bridgeReportsCore {
-            return "A QEMU core is loaded for another brand or JIT mode. Tap Test the core to reload it for this phone."
+            return "A QEMU core is loaded for another brand or JIT mode. The next Boot loads the right core."
         }
         if report.foundInBundle {
-            return "The QEMU core is in this app bundle, but it is not loaded yet. Tap Test the core. If iOS refuses it, the loader error appears here."
+            return "The QEMU core is in this app bundle. Boot loads it automatically; the test below is only a check."
         }
         if report.isFileFound {
-            return "A QEMU core file is on this device, but it is not loaded. Tap Test the core to see the loader error."
+            return "A QEMU core file is on this device. Boot loads it automatically."
         }
         return "This app bundle has no QEMU core. Boot stops until a compatible core is added."
     }
@@ -172,10 +173,10 @@ struct CoreSetupSheet: View {
             return "The core is signed and loaded. Close this screen and tap Boot."
         }
         if report.bridgeReportsCore {
-            return "The loaded core does not match this phone. Stop any running phone, then tap Test the core to load the right one."
+            return "The loaded core does not match this phone. Stop any running phone; the next Boot loads the right core."
         }
         if report.foundInBundle {
-            return "A normal install can load only code signed with the app certificate. If you re-signed the IPA, keep the Frameworks folder and let the signing tool sign the dylib too."
+            return "Keep the Frameworks folder when you re-sign the IPA, so the signing tool signs the core too."
         }
         return "iOS does not let an app download new executable code and load it. A normal install needs the core inside the signed app. The import below only works on a device that allows unsigned code, for example TrollStore."
     }
@@ -329,7 +330,7 @@ struct CoreSetupSheet: View {
     private func importCore(_ url: URL) {
         do {
             let destination = try QEMUCoreSupport.importCore(from: url, for: brand)
-            message = "Added \(destination.lastPathComponent) to ePhone/cores. Tap Test the core."
+            message = "Added \(destination.lastPathComponent) to ePhone/cores. Boot loads it."
             messageIsError = false
             refresh()
         } catch {

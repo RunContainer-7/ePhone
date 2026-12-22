@@ -403,9 +403,9 @@ a catalogue entry and a brand row, not a new installer.
 - Add a catalogue entry `quantumos-arm64`: title "QuantumOS 1.0", download URL
   on the ePhone GitHub release `quantumos-v1`, SHA-256, about 32 MB,
   availability `.freeHosted`.
-- The one-tap flow is the existing pipeline: download or use a saved copy ->
-  verify SHA-256 -> extract -> install kernel, initramfs and disk -> write the
-  manifest -> library card. Opening the phone boots it.
+- The one-tap flow is the existing pipeline: download -> verify SHA-256 ->
+  extract -> install kernel, initramfs and disk -> write the manifest ->
+  library card. Opening the phone boots it.
 - Add a QuantumOS docs page, brand matrix row and README section. Say plainly
   that it is an ePhone project and that no phone boot has been seen until one
   is recorded.

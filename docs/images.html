@@ -58,7 +58,7 @@
     <a href="build.html">Build from source</a>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/ePhone-ios/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v2.2.6 · build 57<br>iOS 15.0 or later</div>
+    <div class="side-meta">v2.2.6 · build 58<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
@@ -96,7 +96,7 @@
           <tr><td>Compuxter / QuantumOS 1.0</td><td>This project</td><td>A 16 MB ZIP on the <code>quantumos-v2</code> release. One tap on the first tile. Offline in v1. <a href="quantumos.html">Guide</a>.</td></tr>
           <tr><td>ePhone Linux Phone 1.0 (Debian 12 + Phosh)</td><td>This project</td><td>A 606 MB ZIP on the <code>linux-phone-v1</code> release, SHA-256 checked. One tap on the Linux tile. <a href="linux.html">Guide</a>.</td></tr>
           <tr><td>Ubuntu Touch (UBports, PinePhone)</td><td>UBports' server</td><td>Root filesystem (362 MB), device package (30 MB) and keyring, each SHA-256 checked, unpacked as plain files under <code>ubuntutouch/</code>. Second Linux preset. Does not boot.</td></tr>
-          <tr><td>LineageOS 24 QEMU VM</td><td>jqssun/android-lineage-qemu release on GitHub</td><td>One 1.12 GB image. Serves the Pixel tile and is the hidden base for the GSI presets. One copy is saved in the app's cache. No Google apps.</td></tr>
+          <tr><td>LineageOS 24 QEMU VM</td><td>jqssun/android-lineage-qemu release on GitHub</td><td>One 1.12 GB image. Serves the Pixel tile and is the hidden base for the GSI presets. The archive is deleted after it unpacks. No Google apps.</td></tr>
           <tr><td>OpenHarmony 7.0 QEMU phone (ARM64)</td><td>harmony-contrib/ohos-qemu release</td><td>A 1.06 GB <code>.tar.gz</code>, SHA-256 checked, unpacked on the device. Mate tile preset. Up to 4 cores and 1–4 GB RAM.</td></tr>
           <tr><td>HyperOS 2 GSI</td><td>Community Internet Archive item (unofficial port by beyondgsi)</td><td>Raw 6.1 GB image. Xiaomi tile preset downloads it with the LineageOS base, checks its MD5 and attaches it as the third disk. Needs about 11 GB free.</td></tr>
           <tr><td>One UI 8 GSI</td><td>Community Internet Archive copy of a MysticGSI build</td><td>4.5 GB ZIP, unpacked to the largest system image. Samsung tile preset attaches it to the LineageOS base. Needs about 17 GB free.</td></tr>
@@ -140,7 +140,7 @@
     <h2 id="what-app-does">What the app does with downloads</h2>
     <ul>
       <li>One-tap images are checked with SHA-256 or MD5 before they are used.</li>
-      <li>One verified archive is saved in <code>Documents/FirmwareCache</code>. The next Android-family or Windows x86 phone links it instead of downloading it again. Only one archive is kept. <a href="data.html#cache">How the cache works</a>.</li>
+      <li>Every downloaded archive is deleted as soon as it has unpacked, so it does not stay on the phone. <a href="data.html#cache">How downloads are cleaned up</a>.</li>
       <li>If a download, checksum check or unpack fails, ePhone deletes the partial file, the temporary archive and the half-created phone folder. Leftover temporary files are cleared at launch.</li>
       <li>Vendor entries open a source page or accept a direct file link from you. ePhone never uploads your files.</li>
       <li>The iPhone tile downloads no Apple firmware. It opens the built-in test engine and only reads a kernelcache you pick.</li>

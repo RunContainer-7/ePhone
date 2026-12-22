@@ -30,7 +30,7 @@ struct JITStatusSheet: View {
     /// Name and build type of the core the bridge currently holds.
     private static func loadedCoreSummary() -> (text: String, isJIT: Bool) {
         guard ephone_qemu_core_available() == 1 else {
-            return ("No core loaded. Open Core setup and test a core before Boot.", false)
+            return ("Core in the app. Boot loads it automatically.", false)
         }
         let path = String(cString: ephone_qemu_core_path())
         let name = path.isEmpty ? "QEMU core" : (path as NSString).lastPathComponent
@@ -176,7 +176,7 @@ struct JITStatusSheet: View {
                 Image(systemName: coreInstalled ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
                     .font(.system(size: 11, weight: .bold))
                     .foregroundColor(coreInstalled ? (coreIsJIT ? .green : .white.opacity(0.7)) : .orange)
-                Text(coreInstalled ? coreSummary : "No matching core is loaded. Open Core setup and test a core before Boot.")
+                Text(coreInstalled ? coreSummary : "No core is in this app build.")
                     .font(.system(size: 11, weight: .medium, design: .rounded))
                     .foregroundColor(.white.opacity(0.65))
                     .fixedSize(horizontal: false, vertical: true)

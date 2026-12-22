@@ -35,6 +35,7 @@ typedef int (*EPhoneJitPrepareFn)(size_t bytes);
 typedef void (*EPhoneJitSetMappingFn)(void *rw, void *rx, size_t size);
 typedef int (*EPhoneJitGetMappingFn)(void **rw, void **rx, size_t *size);
 typedef const char *(*EPhoneJitRouteFn)(void);
+typedef int (*EPhoneClonefileFn)(const char *source, const char *destination, int flags);
 
 static const unsigned int kCSOpsStatus = 0;
 static const uint32_t kCSDebugged = 0x10000000u;
@@ -84,10 +85,12 @@ static char gLoadedPaths[24][PATH_MAX];
 static int gLoadedPathCount = 0;
 
 /* The bundled copies run out after a few boots in one app session. The bridge
-   then copies the bundled core to a fresh file in the temporary folder and
-   loads that copy, so one session can boot as often as it needs. A loaded
-   copy is never removed (dyld keeps the image mapped). The copy folder is
-   emptied on the first copy of each app launch. */
+   then clones the bundled core to a fresh file in the temporary folder (an
+   APFS copy-on-write clone, so it takes no disk space) and loads that copy,
+   so one session can boot as often as it needs, even on a full phone. The
+   file is deleted again right after dlopen: the loaded image stays mapped in
+   this process until the app closes. The copy folder is also emptied on the
+   first copy of each app launch. */
 static NSString *const kEPhoneRuntimeCoreFolder = @"ephone-cores";
 static int gRuntimeCoreCounter = 0;
 static int gRuntimeCoreSwept = 0;
@@ -375,13 +378,59 @@ static NSString *ephoneFirstCoreFile(NSString *stem) {
     return nil;
 }
 
+/* True when a path is a temporary core copy made by ephoneMakeRuntimeCoreCopy.
+   Bundled core files are never matched. */
+static BOOL ephoneIsRuntimeCorePath(NSString *path) {
+    if (path.length == 0) {
+        return NO;
+    }
+    NSString *folder = [[NSTemporaryDirectory() stringByAppendingPathComponent:kEPhoneRuntimeCoreFolder] stringByStandardizingPath];
+    NSString *prefix = [folder stringByAppendingString:@"/"];
+    return [[path stringByStandardizingPath] hasPrefix:prefix];
+}
+
+/* Deletes a temporary core copy. Call it after dlopen: the image is mapped in
+   this process and stays valid without the file, so the space comes back at
+   once. */
+static void ephoneDiscardRuntimeCoreFile(NSString *path) {
+    if (ephoneIsRuntimeCorePath(path)) {
+        [[NSFileManager defaultManager] removeItemAtPath:path error:NULL];
+    }
+}
+
+/* clonefile makes an APFS copy-on-write clone: a new file with the same signed
+   bytes that takes no extra disk space because it is never changed. Returns 1
+   when the clone exists. The caller falls back to a full copy when the
+   function or the clone is not available. */
+static int ephoneCloneFile(NSString *sourcePath, NSString *destinationPath) {
+    static EPhoneClonefileFn cloneFn = NULL;
+    static int resolved = 0;
+    pthread_mutex_lock(&gLock);
+    if (!resolved) {
+        cloneFn = (EPhoneClonefileFn)dlsym(RTLD_DEFAULT, "clonefile");
+        resolved = 1;
+    }
+    EPhoneClonefileFn fn = cloneFn;
+    pthread_mutex_unlock(&gLock);
+    const char *source = sourcePath.UTF8String;
+    const char *destination = destinationPath.UTF8String;
+    if (fn == NULL || source == NULL || destination == NULL) {
+        return 0;
+    }
+    return fn(source, destination, 0) == 0 ? 1 : 0;
+}
+
 /* Copies a bundled core to a fresh file in the temporary folder and returns
-   its path, or nil with a reason in errorOut. The name continues the bundled
-   -copyN pattern (copy10, copy11, ...), so the app's core report still maps it
-   to the base core name. */
-static NSString *ephoneMakeRuntimeCoreCopy(NSString *sourcePath, NSString **errorOut) {
+   its path, or nil with a reason in errorOut. The file is an APFS clone when
+   the system allows it, so no free space is needed; otherwise it is a normal
+   copy when allowClone is NO or the clone fails. The name continues the bundled -copyN pattern (copy10, copy11, ...),
+   so the app's core report still maps it to the base core name. */
+static NSString *ephoneMakeRuntimeCoreCopy(NSString *sourcePath, BOOL allowClone, BOOL *clonedOut, NSString **errorOut) {
     NSFileManager *fileManager = [NSFileManager defaultManager];
     NSString *folder = [NSTemporaryDirectory() stringByAppendingPathComponent:kEPhoneRuntimeCoreFolder];
+    if (clonedOut != NULL) {
+        *clonedOut = NO;
+    }
 
     pthread_mutex_lock(&gLock);
     BOOL sweep = (gRuntimeCoreSwept == 0);
@@ -436,7 +485,11 @@ static NSString *ephoneMakeRuntimeCoreCopy(NSString *sourcePath, NSString **erro
         return nil;
     }
 
-    if (![fileManager copyItemAtPath:sourcePath toPath:destination error:&error]) {
+    if (allowClone && ephoneCloneFile(sourcePath, destination)) {
+        if (clonedOut != NULL) {
+            *clonedOut = YES;
+        }
+    } else if (![fileManager copyItemAtPath:sourcePath toPath:destination error:&error]) {
         if (errorOut != NULL) {
             *errorOut = [NSString stringWithFormat:@"cannot copy the core to the temporary folder (%@)",
                          error.localizedDescription ?: @"unknown error"];
@@ -464,6 +517,7 @@ static int ephoneTryLoadCoreFile(NSString *path,
         const char *loadError = dlerror();
         [loadErrors addObject:[NSString stringWithFormat:@"%@: %@", path,
             loadError ? [NSString stringWithUTF8String:loadError] : @"unknown load error"]];
+        ephoneDiscardRuntimeCoreFile(path);
         return 0;
     }
 
@@ -474,6 +528,7 @@ static int ephoneTryLoadCoreFile(NSString *path,
     if (mainSymbol == NULL) {
         [loadErrors addObject:[NSString stringWithFormat:@"%@: loaded, but it exports no qemu_main", path]];
         dlclose(handle);
+        ephoneDiscardRuntimeCoreFile(path);
         return 0;
     }
 
@@ -492,6 +547,7 @@ static int ephoneTryLoadCoreFile(NSString *path,
             *jitFailureDetail = [NSString stringWithFormat:
                 @"%@ exports no ephone_qemu_prepare_jit", path];
             [loadErrors addObject:*jitFailureDetail];
+            ephoneDiscardRuntimeCoreFile(path);
             return 0;
         }
 
@@ -516,6 +572,7 @@ static int ephoneTryLoadCoreFile(NSString *path,
             *jitFailureDetail = [NSString stringWithFormat:
                 @"%@ could not get executable memory (in StikDebug, run Enable JIT for ePhone with universal.js)", path];
             [loadErrors addObject:*jitFailureDetail];
+            ephoneDiscardRuntimeCoreFile(path);
             return 0;
         }
 
@@ -578,7 +635,44 @@ static int ephoneTryLoadCoreFile(NSString *path,
     snprintf(gError, sizeof(gError), "%s", loadedMessage.UTF8String ?: "");
     pthread_mutex_unlock(&gLock);
 
+    /* The temporary copy has done its job. The image is mapped and stays
+       loaded until the app closes; deleting the file gives the space back. */
+    ephoneDiscardRuntimeCoreFile(path);
     return 1;
+}
+
+/* Loads a fresh temporary copy of one bundled core. A clone that dlopen
+   refuses gets one retry as a plain copy, because the failed copy is deleted
+   again before the retry. Returns 1 when the copy loaded. */
+static int ephoneTryRuntimeCore(NSString *source,
+                                BOOL isJITCore,
+                                BOOL jitRequested,
+                                const char *requestedKey,
+                                NSMutableArray<NSString *> *loadErrors,
+                                BOOL *jitUnavailable,
+                                BOOL *jitFallbackUsed,
+                                NSString **jitFailureDetail,
+                                NSString **runtimeError) {
+    for (int pass = 0; pass < 2; pass++) {
+        NSString *copyError = nil;
+        BOOL cloned = NO;
+        NSString *copyPath = ephoneMakeRuntimeCoreCopy(source, pass == 0, &cloned, &copyError);
+        if (copyPath == nil) {
+            if (runtimeError != NULL) {
+                *runtimeError = copyError;
+            }
+            return 0;
+        }
+        if (ephoneTryLoadCoreFile(copyPath, isJITCore, jitRequested, requestedKey,
+                                  loadErrors, jitUnavailable, jitFallbackUsed, jitFailureDetail)) {
+            return 1;
+        }
+        /* Only a clone is worth a second attempt: a plain copy failed as it is. */
+        if (!cloned || (isJITCore && jitUnavailable != NULL && *jitUnavailable)) {
+            return 0;
+        }
+    }
+    return 0;
 }
 
 int ephone_qemu_load_core(const char *binaryName, int jitEnabled) {
@@ -641,21 +735,16 @@ int ephone_qemu_load_core(const char *binaryName, int jitEnabled) {
         }
     }
 
-    /* Every bundled copy is in use (or no bundled copy loaded). Copy the
+    /* Every bundled copy is in use (or no bundled copy loaded). Clone the
        bundled core to a fresh file in the temporary folder and load that, so
        one app session can boot more than 3 ARM64 or 2 x86 times. */
     NSString *runtimeError = nil;
     if (jitEnabled != 0 && !jitUnavailable) {
         NSString *jitSource = ephoneFirstCoreFile([baseName stringByAppendingString:@"-jit"]);
-        if (jitSource != nil) {
-            NSString *copyError = nil;
-            NSString *copyPath = ephoneMakeRuntimeCoreCopy(jitSource, &copyError);
-            if (copyPath == nil) {
-                runtimeError = copyError;
-            } else if (ephoneTryLoadCoreFile(copyPath, YES, jitEnabled != 0, requestedKey,
-                                             loadErrors, &jitUnavailable, &jitFallbackUsed, &jitFailureDetail)) {
-                return 1;
-            }
+        if (jitSource != nil &&
+            ephoneTryRuntimeCore(jitSource, YES, jitEnabled != 0, requestedKey, loadErrors,
+                                 &jitUnavailable, &jitFallbackUsed, &jitFailureDetail, &runtimeError)) {
+            return 1;
         }
     }
     NSArray<NSString *> *interpreterStems = @[
@@ -667,14 +756,8 @@ int ephone_qemu_load_core(const char *binaryName, int jitEnabled) {
         if (source == nil) {
             continue;
         }
-        NSString *copyError = nil;
-        NSString *copyPath = ephoneMakeRuntimeCoreCopy(source, &copyError);
-        if (copyPath == nil) {
-            runtimeError = copyError;
-            continue;
-        }
-        if (ephoneTryLoadCoreFile(copyPath, NO, jitEnabled != 0, requestedKey, loadErrors,
-                                  &jitUnavailable, &jitFallbackUsed, &jitFailureDetail)) {
+        if (ephoneTryRuntimeCore(source, NO, jitEnabled != 0, requestedKey, loadErrors,
+                                 &jitUnavailable, &jitFallbackUsed, &jitFailureDetail, &runtimeError)) {
             return 1;
         }
     }
@@ -701,9 +784,15 @@ int ephone_qemu_load_core(const char *binaryName, int jitEnabled) {
             baseName, runtimeError.length > 0 ? runtimeError : @"unknown error"];
     } else if (foundAnyFile || loadErrors.count > 0) {
         NSString *detail = loadErrors.lastObject ?: @"The core did not export qemu_main.";
-        message = [NSString stringWithFormat:
-            @"The QEMU core file is present, but it did not load. %@ The dylib must be signed with the same certificate as the app, and the Frameworks folder must be inside the signed app.",
-            detail];
+        if ([detail rangeOfString:kEPhoneRuntimeCoreFolder].location != NSNotFound) {
+            message = [NSString stringWithFormat:
+                @"The QEMU core could not start. %@ Close ePhone fully from the app switcher, open it again and tap Boot.",
+                detail];
+        } else {
+            message = [NSString stringWithFormat:
+                @"The QEMU core file is present, but it did not load. %@ The dylib must be signed with the same certificate as the app, and the Frameworks folder must be inside the signed app.",
+                detail];
+        }
     } else {
         message = [NSString stringWithFormat:
             @"No QEMU core found. Add lib%@.dylib (interpreter) or lib%@-jit.dylib (JIT) to the app's Frameworks folder.",

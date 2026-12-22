@@ -58,7 +58,7 @@
     <a href="build.html">Build from source</a>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/ePhone-ios/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v2.2.6 · build 57<br>iOS 15.0 or later</div>
+    <div class="side-meta">v2.2.6 · build 58<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
@@ -109,7 +109,7 @@
       <li>When JIT is on, it tries the <code>-jit</code> name first. The JIT library exports <code>ephone_qemu_prepare_jit</code>, which the bridge calls to claim executable memory before the machine starts.</li>
       <li>If the JIT library cannot prepare memory, the app falls back to the interpreter library and writes the reason to the log.</li>
       <li>The engine must export <code>qemu_main</code> and <code>ephone_qemu_framebuffer</code>. If the frame hook is missing, the app unloads the library and refuses to boot. It does not draw a placeholder phone.</li>
-      <li>QEMU cannot start twice from one loaded library. Each boot loads an unused copy: first the bundled signed copies (base, <code>-copy2</code> and <code>-copy3</code> for ARM64; base and <code>-copy2</code> for x86, for both interpreter and JIT), then a fresh copy of the bundled core in the app's temporary folder (<code>tmp/ephone-cores/</code>). One app launch therefore has no boot limit. A loaded copy is never removed until the app closes; the temporary copy folder is emptied on the next launch. If even the fresh copy cannot be made or loaded, the error says why.</li>
+      <li>QEMU cannot start twice from one loaded library. Each boot loads an unused copy: first the bundled signed copies (base, <code>-copy2</code> and <code>-copy3</code> for ARM64; base and <code>-copy2</code> for x86, for both interpreter and JIT), then a fresh clone of the bundled core in the app's temporary folder (<code>tmp/ephone-cores/</code>). The clone uses APFS copy-on-write, so it takes no disk space; if the system refuses the clone, the app makes a plain copy. One app launch therefore has no boot limit. The temporary file is deleted again right after it loads; the loaded image stays in memory until the app closes.</li>
     </ul>
 
     <h2 id="hooks">What the adapter adds</h2>
@@ -165,7 +165,7 @@
       <li>No GPU acceleration. The guest uses a virtual display and the app copies frames on the CPU.</li>
       <li>No host keyboard. ePhone sends touch and a few hardware keys. Guests such as Phosh bring their own on-screen keyboard.</li>
       <li>No snapshots. The engine does not provide the save and load commands.</li>
-      <li>One loaded copy cannot start twice. Each boot loads another copy (bundled copies first, then a fresh copy in the temporary folder), so one app launch has no boot limit, but every loaded copy stays in memory until ePhone closes.</li>
+      <li>One loaded copy cannot start twice. Each boot loads another copy (bundled copies first, then an APFS clone in the temporary folder that is deleted right after it loads), so one app launch has no boot limit and, with APFS cloning, needs no extra disk space. Every loaded copy stays in memory until ePhone closes.</li>
       <li>The iPhone tile is separate and does not use these libraries.</li>
     </ul>
 
