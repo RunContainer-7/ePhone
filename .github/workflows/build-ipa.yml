@@ -165,10 +165,12 @@ jobs:
           /usr/bin/codesign --force --sign - --timestamp=none "$APP_PATH/Frameworks/libqemu-system-aarch64-jit.dylib"
           /usr/bin/codesign --force --sign - --timestamp=none "$APP_PATH/Frameworks/libqemu-system-x86_64-jit.dylib"
           # QEMU cannot be initialised twice in one loaded image. Extra copies
-          # of each core (interpreter and JIT) let one app session boot up to 3
-          # ARM64 phones and 2 x86 phones per core type: the bridge loads a
-          # fresh copy for every boot. The interpreter copies use the base
-          # name and are the default fallback; the JIT copies use -jit.
+          # of each core (interpreter and JIT) let the bridge load a fresh
+          # copy for every boot without copying: 3 ARM64 and 2 x86 boots per
+          # core type. After that the bridge copies the bundled core to its
+          # temporary folder and loads that copy. The interpreter copies use
+          # the base name and are the default fallback; the JIT copies use
+          # -jit.
           cp CoreArtifact/libqemu-system-aarch64.dylib "$APP_PATH/Frameworks/libqemu-system-aarch64-copy2.dylib"
           cp CoreArtifact/libqemu-system-aarch64.dylib "$APP_PATH/Frameworks/libqemu-system-aarch64-copy3.dylib"
           cp CoreArtifact/libqemu-system-x86_64.dylib "$APP_PATH/Frameworks/libqemu-system-x86_64-copy2.dylib"

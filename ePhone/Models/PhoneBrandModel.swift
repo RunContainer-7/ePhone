@@ -616,8 +616,9 @@ struct FirmwareCatalogItem: Identifiable, Codable, Hashable {
     /// True when the archive is a complete QEMU VM: its own disks, UEFI
     /// variables and kernel. The storage slider cannot resize such an image.
     var shipsOwnDisks: Bool = false
-    /// Size of the unpacked disk in MB when the archive must be unpacked beside
-    /// the download. Nil means the archive is the disk or fits a small margin.
+    /// Bytes in whole MB that the payload adds on disk when it is unpacked,
+    /// beside its archive. Nil means the archive is the disk or fits a small
+    /// margin. A base VM named by `basePresetID` is counted separately.
     var expandedSizeMB: Int? = nil
     /// Guest architecture this preset needs. Nil means the brand default.
     /// The Windows x86 preset sets this to .x86 so the app loads the x86 core.
@@ -640,6 +641,32 @@ struct FirmwareCatalogItem: Identifiable, Codable, Hashable {
     /// payload (Ubuntu Touch, LuneOS, Firefox OS, BlackBerry 10). Empty means
     /// the device folder itself.
     var plainFolder: String = ""
+
+    /// Free space the one-tap setup needs, in MB: the payload archive, its
+    /// unpacked files, the extra files and the base VM (archive and unpacked
+    /// disks) when the preset sits on one, plus a 256 MB margin.
+    var setupRequiredMB: Int {
+        var total = sizeMB + (expandedSizeMB ?? 0) + 256
+        for extra in extraFiles {
+            total += extra.sizeMB
+        }
+        if let base = FirmwareCatalog.item(withID: basePresetID) {
+            total += base.sizeMB + (base.expandedSizeMB ?? 0)
+        }
+        return total
+    }
+
+    /// The same requirement in bytes; the provisioner checks against this.
+    var setupRequiredBytes: Int64 {
+        Int64(setupRequiredMB) * 1_048_576
+    }
+
+    /// The requirement in whole GB, rounded up, for the UI and the docs. iOS
+    /// Storage shows decimal GB, so this label is never below the check
+    /// (16.4 GB is shown as 17 GB, not 16 GB).
+    var setupFreeSpaceGB: Int {
+        Int((Double(setupRequiredBytes) / 1_000_000_000).rounded(.up))
+    }
 
     /// Note to show, falling back to the policy for this class.
     var resolvedAvailabilityNote: String {
@@ -750,6 +777,8 @@ enum FirmwareCatalog {
             FirmwareExtraFile(url: ubuntuTouchDeviceURL, sizeMB: 30, sha256: ubuntuTouchDeviceSHA256, fileName: "ubports-device.tar.xz", folder: "ubuntutouch"),
             FirmwareExtraFile(url: ubuntuTouchKeyringURL, sizeMB: 1, sha256: ubuntuTouchKeyringSHA256, fileName: "ubports-keyring.tar.xz", folder: "ubuntutouch")
         ],
+        // The rootfs tar.xz unpacks to about 1.5 GB of plain files.
+        expandedSizeMB: 1500,
         plainFolder: "ubuntutouch"
     )
     /// A ready LineageOS image for the QEMU virt machine. It brings its own
@@ -761,6 +790,8 @@ enum FirmwareCatalog {
     static let lineageVMURL = "https://github.com/jqssun/android-lineage-qemu/releases/download/v2026.11.29/UTM-VM-lineage-24.0-20261129-jqssun-virtio_arm64only.zip"
     static let lineageVMSHA256 = "a3f70a6fb2b354fe15a18daeaaeae55617d0436c5e4a1e40b710adf51fcc2480"
     static let lineageVMSizeMB = 1071
+    /// The base archive unpacks to the two VM disks and the UEFI variables.
+    static let lineageVMExpandedMB = 2128
 
     static let androidLineageVM = FirmwareCatalogItem(
         id: "android-lineage-qemu-arm64",
@@ -774,7 +805,8 @@ enum FirmwareCatalog {
         sha256: lineageVMSHA256,
         availability: .ownerDownload,
         availabilityNote: "Built by the jqssun project from LineageOS. Downloaded from its GitHub release; ePhone does not mirror it. No Google apps.",
-        shipsOwnDisks: true
+        shipsOwnDisks: true,
+        expandedSizeMB: lineageVMExpandedMB
     )
 
     // One UI 8 (Android 16, ARM64) is a free community GSI port from Samsung
@@ -786,7 +818,8 @@ enum FirmwareCatalog {
     static let oneUIGSIURL = "https://archive.org/download/oneui-b-6q-16-f-741-bxxu-2-cyd-7-ab-20250415-mystic-gsi/Oneui-b6q-16-F741BXXU2CYD7-AB-20250415-MysticGSI.zip"
     static let oneUIGSIMD5 = "ba608ca92c6614691566591cec3843b4"
     static let oneUIGSISizeMB = 4285
-    /// The ZIP holds one 7.7 GB raw system.img, plus the 2.8 GB base VM.
+    /// The ZIP holds one 7.7 GB raw system.img. The base VM is counted
+    /// separately by setupRequiredMB.
     static let oneUIGSIExpandedMB = 7918
 
     static let samsungOneUIGSI = FirmwareCatalogItem(
@@ -799,7 +832,7 @@ enum FirmwareCatalog {
         sizeMB: oneUIGSISizeMB,
         qemuArgs: [],
         availability: .outsideDownload,
-        availabilityNote: "An unofficial One UI 8 GSI port from Samsung Galaxy Z Flip 6 (F741B) firmware by Mystic GSI, from a community Internet Archive copy of the MysticGSI ZIP. ePhone links to it and does not host it; Samsung's firmware terms apply and no open licence is granted. One tap also downloads the free LineageOS 24 VM (1.07 GB) as the base and attaches the One UI image as the third disk. Setup needs about 14 GB free. In the LineageOS boot menu, set SELinux to Permissive and choose Boot GSI from /dev/block/vdc. No One UI boot in ePhone has been seen.",
+        availabilityNote: "An unofficial One UI 8 GSI port from Samsung Galaxy Z Flip 6 (F741B) firmware by Mystic GSI, from a community Internet Archive copy of the MysticGSI ZIP. ePhone links to it and does not host it; Samsung's firmware terms apply and no open licence is granted. One tap also downloads the free LineageOS 24 VM (1.07 GB) as the base and attaches the One UI image as the third disk. Setup needs about 17 GB free. In the LineageOS boot menu, set SELinux to Permissive and choose Boot GSI from /dev/block/vdc. No One UI boot in ePhone has been seen.",
         shipsOwnDisks: true,
         expandedSizeMB: oneUIGSIExpandedMB,
         md5: oneUIGSIMD5,
@@ -813,8 +846,9 @@ enum FirmwareCatalog {
     static let oxygenOSGSIID = "oneplus-oxygenos-gsi"
     static let oxygenOSGSIURL = "https://sourceforge.net/projects/mystic-gsi-updates/files/Oxygen/Oxygenos-OP595DL1-16-1763388908922-AB-20260104-MysticGSI.zip/download"
     static let oxygenOSGSISizeMB = 4961
-    /// The ZIP holds one 9.5 GB raw system.img, plus the 2.8 GB base VM.
-    static let oxygenOSGSIExpandedMB = 12520
+    /// The ZIP holds one 9.5 GB raw system.img. The base VM is counted
+    /// separately by setupRequiredMB.
+    static let oxygenOSGSIExpandedMB = 9710
     static let oxygenOSGSISHA256 = "6f346e322ae76362e7823b081b49d7258412ae59b6c95319e825b659206b3210"
     static let oxygenOSGSIMD5 = "08791d2919a9103e72c85f92874f4b94"
 
@@ -829,7 +863,7 @@ enum FirmwareCatalog {
         qemuArgs: [],
         sha256: oxygenOSGSISHA256,
         availability: .outsideDownload,
-        availabilityNote: "An unofficial OxygenOS 16 GSI port from OnePlus (OP595DL1) firmware by Mystic GSI, from the project's free SourceForge folder. ePhone checks the SHA-256 of the 5.0 GB ZIP (one 9.5 GB system.img inside). ePhone links to it and does not host it; OnePlus firmware terms apply and no open licence is granted. SourceForge can show a browser check to scripts; if the download is refused, use the MysticCloud link in the Mystic GSI channel. One tap also downloads the free LineageOS 24 VM (1.07 GB) as the base and attaches the OxygenOS image as the third disk. Setup needs about 18 GB free. In the LineageOS boot menu, set SELinux to Permissive and choose Boot GSI from /dev/block/vdc. No OxygenOS boot in ePhone has been seen.",
+        availabilityNote: "An unofficial OxygenOS 16 GSI port from OnePlus (OP595DL1) firmware by Mystic GSI, from the project's free SourceForge folder. ePhone checks the SHA-256 of the 5.0 GB ZIP (one 9.5 GB system.img inside). ePhone links to it and does not host it; OnePlus firmware terms apply and no open licence is granted. SourceForge can show a browser check to scripts; if the download is refused, use the MysticCloud link in the Mystic GSI channel. One tap also downloads the free LineageOS 24 VM (1.07 GB) as the base and attaches the OxygenOS image as the third disk. Setup needs about 20 GB free. In the LineageOS boot menu, set SELinux to Permissive and choose Boot GSI from /dev/block/vdc. No OxygenOS boot in ePhone has been seen.",
         shipsOwnDisks: true,
         expandedSizeMB: oxygenOSGSIExpandedMB,
         md5: oxygenOSGSIMD5,
@@ -845,8 +879,6 @@ enum FirmwareCatalog {
     static let hyperOSGSIURL = "https://archive.org/download/hyperos-unicorn-15-os-2.0.3.0.-vlecnxm-ab-20261113-beyond-gsi/Hyperos-unicorn-15-OS2.0.3.0.VLECNXM-AB-20261113-BeyondGSI.img"
     static let hyperOSGSIMD5 = "38dcae470365d30b6a1ae1aa161d5a6a"
     static let hyperOSGSISizeMB = 6272
-    /// LineageOS ZIP (when not cached) plus its unpacked disks, in MB.
-    static let hyperOSGSIBaseMB = 2800
 
     static let xiaomiHyperOSGSI = FirmwareCatalogItem(
         id: hyperOSGSIID,
@@ -858,9 +890,8 @@ enum FirmwareCatalog {
         sizeMB: hyperOSGSISizeMB,
         qemuArgs: [],
         availability: .outsideDownload,
-        availabilityNote: "An unofficial HyperOS 2 GSI port from Xiaomi 12S Ultra firmware by beyondgsi, from a community Internet Archive item. ePhone links to it and does not host it; Xiaomi's firmware terms apply and no open licence is granted. One tap also downloads the free LineageOS 24 VM (1.07 GB) as the base and attaches the 6.1 GB raw image as the third disk. Setup needs about 9.5 GB free. In the LineageOS boot menu, set SELinux to Permissive and choose Boot GSI from /dev/block/vdc. A QEMU boot report exists for a different HyperOS 3 GSI; no HyperOS boot in ePhone has been seen.",
+        availabilityNote: "An unofficial HyperOS 2 GSI port from Xiaomi 12S Ultra firmware by beyondgsi, from a community Internet Archive item. ePhone links to it and does not host it; Xiaomi's firmware terms apply and no open licence is granted. One tap also downloads the free LineageOS 24 VM (1.07 GB) as the base and attaches the 6.1 GB raw image as the third disk. Setup needs about 11 GB free. In the LineageOS boot menu, set SELinux to Permissive and choose Boot GSI from /dev/block/vdc. A QEMU boot report exists for a different HyperOS 3 GSI; no HyperOS boot in ePhone has been seen.",
         shipsOwnDisks: true,
-        expandedSizeMB: hyperOSGSIBaseMB,
         md5: hyperOSGSIMD5,
         basePresetID: "android-lineage-qemu-arm64",
         guestSystem: "HyperOS 2.0.3.0"
@@ -875,8 +906,9 @@ enum FirmwareCatalog {
     static let oppoColorOSURL = "https://sourceforge.net/projects/mystic-gsi-updates/files/ColorOS/Coloros-OP64DDL1-16-1769698117230-AB-20260315-MysticGSI.zip/download"
     static let oppoColorOSMD5 = "4b77c93824bc1200d3ad1c11d60522d6"
     static let oppoColorOSSizeMB = 4318
-    /// The ZIP holds one 8.3 GB raw system.img, plus the 2.8 GB base VM.
-    static let oppoColorOSExpandedMB = 11300
+    /// The ZIP holds one 8.3 GB raw system.img. The base VM is counted
+    /// separately by setupRequiredMB.
+    static let oppoColorOSExpandedMB = 8500
 
     static let oppoColorOSGSI = FirmwareCatalogItem(
         id: oppoColorOSID,
@@ -888,7 +920,7 @@ enum FirmwareCatalog {
         sizeMB: oppoColorOSSizeMB,
         qemuArgs: [],
         availability: .outsideDownload,
-        availabilityNote: "An unofficial ColorOS 16 GSI port from OPPO/OnePlus ColorOS firmware (OP64DDL1) by Mystic GSI, from the project's free SourceForge folder. ePhone links to it and does not host it; the vendor's firmware terms apply and no open licence is granted. One tap also downloads the free LineageOS 24 VM (1.07 GB) as the base and attaches the ColorOS image as the third disk. Setup needs about 15 GB free. In the LineageOS boot menu, set SELinux to Permissive and choose Boot GSI from /dev/block/vdc. No ColorOS boot in ePhone has been seen.",
+        availabilityNote: "An unofficial ColorOS 16 GSI port from OPPO/OnePlus ColorOS firmware (OP64DDL1) by Mystic GSI, from the project's free SourceForge folder. ePhone links to it and does not host it; the vendor's firmware terms apply and no open licence is granted. One tap also downloads the free LineageOS 24 VM (1.07 GB) as the base and attaches the ColorOS image as the third disk. Setup needs about 18 GB free. In the LineageOS boot menu, set SELinux to Permissive and choose Boot GSI from /dev/block/vdc. No ColorOS boot in ePhone has been seen.",
         shipsOwnDisks: true,
         expandedSizeMB: oppoColorOSExpandedMB,
         md5: oppoColorOSMD5,
@@ -902,7 +934,8 @@ enum FirmwareCatalog {
     static let tecnoHiOSURL = "https://sourceforge.net/projects/nopsgsi/files/Hios-TECNO-CM5-15-112074-AB-20261211-NOPSGSI.zip/download"
     static let tecnoHiOSMD5 = "d8b98590b9da7bfb3fa34acd9e1c6995"
     static let tecnoHiOSSizeMB = 6371
-    static let tecnoHiOSExpandedMB = 13500
+    /// One 10.7 GB raw system image inside the ZIP.
+    static let tecnoHiOSExpandedMB = 10963
 
     static let tecnoHiOSGSI = FirmwareCatalogItem(
         id: tecnoHiOSID,
@@ -914,7 +947,7 @@ enum FirmwareCatalog {
         sizeMB: tecnoHiOSSizeMB,
         qemuArgs: [],
         availability: .outsideDownload,
-        availabilityNote: "An unofficial HiOS 15 GSI port for TECNO phones (CM5, build 112074, December 2026) from the free community NOPSGSI project on SourceForge. ePhone links to it and does not host it; the vendor's firmware terms apply and no open licence is granted. One tap also downloads the free LineageOS 24 VM (1.07 GB) as the base and attaches the HiOS image as the third disk. Setup needs about 20 GB free. In the LineageOS boot menu, set SELinux to Permissive and choose Boot GSI from /dev/block/vdc. No HiOS boot in ePhone has been seen.",
+        availabilityNote: "An unofficial HiOS 15 GSI port for TECNO phones (CM5, build 112074, December 2026) from the free community NOPSGSI project on SourceForge. ePhone links to it and does not host it; the vendor's firmware terms apply and no open licence is granted. One tap also downloads the free LineageOS 24 VM (1.07 GB) as the base and attaches the HiOS image as the third disk. Setup needs about 22 GB free. In the LineageOS boot menu, set SELinux to Permissive and choose Boot GSI from /dev/block/vdc. No HiOS boot in ePhone has been seen.",
         shipsOwnDisks: true,
         expandedSizeMB: tecnoHiOSExpandedMB,
         md5: tecnoHiOSMD5,
@@ -928,7 +961,8 @@ enum FirmwareCatalog {
     static let infinixXOSURL = "https://sourceforge.net/projects/nopsgsi/files/xos-Infinix-X6882-14-260116V1721-AB-20261129-nopsgsi.zip/download"
     static let infinixXOSMD5 = "5e2451501fb0d3b7128f8b13b12bc797"
     static let infinixXOSSizeMB = 5163
-    static let infinixXOSExpandedMB = 12000
+    /// One 9.0 GB raw system image inside the ZIP.
+    static let infinixXOSExpandedMB = 9233
 
     static let infinixXOSGSI = FirmwareCatalogItem(
         id: infinixXOSID,
@@ -940,7 +974,7 @@ enum FirmwareCatalog {
         sizeMB: infinixXOSSizeMB,
         qemuArgs: [],
         availability: .outsideDownload,
-        availabilityNote: "An unofficial XOS 14 GSI port for Infinix phones (X6882, build 260116V1721, November 2026) from the free community NOPSGSI project on SourceForge. ePhone links to it and does not host it; the vendor's firmware terms apply and no open licence is granted. One tap also downloads the free LineageOS 24 VM (1.07 GB) as the base and attaches the XOS image as the third disk. Setup needs about 17 GB free. In the LineageOS boot menu, set SELinux to Permissive and choose Boot GSI from /dev/block/vdc. No XOS boot in ePhone has been seen.",
+        availabilityNote: "An unofficial XOS 14 GSI port for Infinix phones (X6882, build 260116V1721, November 2026) from the free community NOPSGSI project on SourceForge. ePhone links to it and does not host it; the vendor's firmware terms apply and no open licence is granted. One tap also downloads the free LineageOS 24 VM (1.07 GB) as the base and attaches the XOS image as the third disk. Setup needs about 19 GB free. In the LineageOS boot menu, set SELinux to Permissive and choose Boot GSI from /dev/block/vdc. No XOS boot in ePhone has been seen.",
         shipsOwnDisks: true,
         expandedSizeMB: infinixXOSExpandedMB,
         md5: infinixXOSMD5,
@@ -1040,7 +1074,8 @@ enum FirmwareCatalog {
         qemuArgs: [],
         sha256: openHarmonySHA256,
         availability: .ownerDownload,
-        availabilityNote: "OpenHarmony 7.0 arm64 phone image from the harmony-contrib/ohos-qemu release. ePhone checks the SHA-256 and sets up the upstream six-disk boot recipe with up to 4 cores, never more than the iPhone has. RAM is recommended for this iPhone (up to 4 GB) and can be set from 1 to 4 GB. Upstream warns that TCG can be too slow for a reliable boot and the ePhone core is an interpreter, so no phone boot is claimed yet. The archive is 1.06 GB and needs several GB free to unpack."
+        availabilityNote: "OpenHarmony 7.0 arm64 phone image from the harmony-contrib/ohos-qemu release. ePhone checks the SHA-256 and sets up the upstream six-disk boot recipe with up to 4 cores, never more than the iPhone has. RAM is recommended for this iPhone (up to 4 GB) and can be set from 1 to 4 GB. Upstream warns that TCG can be too slow for a reliable boot and the ePhone core is an interpreter, so no phone boot is claimed yet. The archive is 1.06 GB and needs about 5 GB free to unpack.",
+        expandedSizeMB: 2900
     )
 
     // Fire OS is Amazon's proprietary Android-based system for Fire tablets.
@@ -1099,7 +1134,7 @@ enum FirmwareCatalog {
         qemuArgs: [],
         sha256: windowsPhoneX86SHA256,
         availability: .outsideDownload,
-        availabilityNote: "Microsoft's Windows 10 Mobile 14393 x86 emulator disk, from a community Internet Archive ZIP. ePhone links to it and does not host it. The ZIP is about 2.2 GB and holds a 2.9 GB VHD; setup needs about 5.5 GB free. It runs on the x86 core with software emulation. No iPhone boot has been seen yet, and it is much slower than a PC.",
+        availabilityNote: "Microsoft's Windows 10 Mobile 14393 x86 emulator disk, from a community Internet Archive ZIP. ePhone links to it and does not host it. The ZIP is about 2.2 GB and holds a 2.9 GB VHD; setup needs about 6 GB free. It runs on the x86 core with software emulation. No iPhone boot has been seen yet, and it is much slower than a PC.",
         shipsOwnDisks: true,
         expandedSizeMB: windowsPhoneX86ExpandedMB,
         guestArchitecture: .x86

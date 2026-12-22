@@ -384,14 +384,14 @@ struct CreatePhoneSheetView: View {
                         .disabled(provisioner.isBusy)
 
                     if selectedBrand == .windowsPhone && preset.guestArchitecture == .x86 && pendingImportURL == nil && customURL.isEmpty {
-                        Label("Downloads a 2.2 GB x86 Windows 10 Mobile ZIP from the Internet Archive, then unpacks a 2.9 GB dynamic VHD that can grow to 10 GB. It needs the x86 core, about 5.5 GB free at setup and is very slow on iPhone. ePhone does not host it.",
+                        Label("Downloads a 2.2 GB x86 Windows 10 Mobile ZIP from the Internet Archive, then unpacks a 2.9 GB dynamic VHD that can grow to 10 GB. It needs the x86 core, about 6 GB free at setup and is very slow on iPhone. ePhone does not host it.",
                               systemImage: "exclamationmark.triangle")
                             .font(.system(size: 9, weight: .medium, design: .rounded))
                             .foregroundColor(.orange.opacity(0.85))
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     if preset.basePresetID != nil && pendingImportURL == nil && customURL.isEmpty {
-                        Label("One tap downloads the free LineageOS 24 VM (1.07 GB) as the base and the \(preset.sizeText) \(preset.guestSystem ?? "GSI") image. Setup needs about \((preset.sizeMB + (preset.expandedSizeMB ?? 2800) + 1023) / 1024) GB free. In the LineageOS boot menu, set SELinux to Permissive and choose Boot GSI from /dev/block/vdc. ePhone does not host the GSI, no licence is granted, this preset is experimental and unproven, and no \(preset.guestSystem ?? "GSI") boot in ePhone has been seen.",
+                        Label("One tap downloads the free LineageOS 24 VM (1.07 GB) as the base and the \(preset.sizeText) \(preset.guestSystem ?? "GSI") image. Setup needs about \(preset.setupFreeSpaceGB) GB free. In the LineageOS boot menu, set SELinux to Permissive and choose Boot GSI from /dev/block/vdc. ePhone does not host the GSI, no licence is granted, this preset is experimental and unproven, and no \(preset.guestSystem ?? "GSI") boot in ePhone has been seen.",
                               systemImage: "exclamationmark.triangle")
                             .font(.system(size: 9, weight: .medium, design: .rounded))
                             .foregroundColor(.orange.opacity(0.85))
@@ -505,7 +505,7 @@ struct CreatePhoneSheetView: View {
                         }
                         ramHeadroomNote
                     }
-                    Label("This downloads Microsoft's x86 Windows 10 Mobile 14393 emulator disk from a community Internet Archive ZIP. ePhone does not host it. The ZIP is about 2.2 GB and unpacks to a 2.9 GB dynamic VHD, so setup needs about 5.5 GB free. The VHD grows as Windows writes (10 GB virtual size), so keep free space for it. The x86 core runs as an interpreter without StikDebug JIT: the first boot can take a very long time or may not finish. The storage slider does not apply.",
+                    Label("This downloads Microsoft's x86 Windows 10 Mobile 14393 emulator disk from a community Internet Archive ZIP. ePhone does not host it. The ZIP is about 2.2 GB and unpacks to a 2.9 GB dynamic VHD, so setup needs about 6 GB free. The VHD grows as Windows writes (10 GB virtual size), so keep free space for it. The x86 core runs as an interpreter without StikDebug JIT: the first boot can take a very long time or may not finish. The storage slider does not apply.",
                           systemImage: "exclamationmark.triangle")
                         .font(.system(size: 9, weight: .medium, design: .rounded))
                         .foregroundColor(.orange.opacity(0.85))
@@ -523,7 +523,7 @@ struct CreatePhoneSheetView: View {
                         }
                         ramHeadroomNote
                     }
-                    Label("The setup downloads the free LineageOS 24 VM as the base and attaches the \(preset.guestSystem ?? "GSI") image as the third disk. It needs about \((preset.sizeMB + (preset.expandedSizeMB ?? 2800) + 1023) / 1024) GB free. After setup, boot it and, in the LineageOS boot menu, set SELinux to Permissive and choose Boot GSI from /dev/block/vdc. The RAM slider starts at the value recommended for this iPhone (up to 4 GB, with 512 MB kept free for iOS when the preset would take the whole headroom) and can be lowered. The GSI is an outside community copy, not from ePhone. No open licence is granted, the preset is experimental and unproven, and no \(preset.guestSystem ?? "GSI") boot in ePhone has been seen.",
+                    Label("The setup downloads the free LineageOS 24 VM as the base and attaches the \(preset.guestSystem ?? "GSI") image as the third disk. It needs about \(preset.setupFreeSpaceGB) GB free. After setup, boot it and, in the LineageOS boot menu, set SELinux to Permissive and choose Boot GSI from /dev/block/vdc. The RAM slider starts at the value recommended for this iPhone (up to 4 GB, with 512 MB kept free for iOS when the preset would take the whole headroom) and can be lowered. The GSI is an outside community copy, not from ePhone. No open licence is granted, the preset is experimental and unproven, and no \(preset.guestSystem ?? "GSI") boot in ePhone has been seen.",
                           systemImage: "exclamationmark.triangle")
                         .font(.system(size: 9, weight: .medium, design: .rounded))
                         .foregroundColor(.orange.opacity(0.85))

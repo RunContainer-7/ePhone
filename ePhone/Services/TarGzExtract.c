@@ -471,10 +471,16 @@ int64_t ephone_extract_tar_gz(const char *archivePath,
                 failed = 1;
                 break;
             }
+            errno = 0;
             FILE *output = fopen(outputPath, "wb");
             if (output == NULL) {
-                ephoneTarSetErrorFormat(errorBuffer, errorBufferSize,
-                                        "Cannot write the extracted file: %s", strerror(errno));
+                if (errno == ENOSPC || errno == EDQUOT) {
+                    ephoneTarSetError(errorBuffer, errorBufferSize,
+                                      "Not enough free space to unpack the image. Free some space and try again.");
+                } else {
+                    ephoneTarSetErrorFormat(errorBuffer, errorBufferSize,
+                                            "Cannot write the extracted file: %s", strerror(errno));
+                }
                 failed = 1;
                 break;
             }
@@ -487,9 +493,11 @@ int64_t ephone_extract_tar_gz(const char *archivePath,
                     failed = 1;
                     break;
                 }
+                errno = 0;
                 if (fwrite(buffer, 1, wanted, output) != wanted) {
-                    if (errno == ENOSPC) {
-                        ephoneTarSetError(errorBuffer, errorBufferSize, "Not enough free space to unpack the image.");
+                    if (errno == ENOSPC || errno == EDQUOT) {
+                        ephoneTarSetError(errorBuffer, errorBufferSize,
+                                          "Not enough free space to unpack the image. Free some space and try again.");
                     } else {
                         ephoneTarSetError(errorBuffer, errorBufferSize, "Cannot write the extracted file.");
                     }
@@ -498,9 +506,15 @@ int64_t ephone_extract_tar_gz(const char *archivePath,
                 }
                 remaining -= wanted;
             }
+            errno = 0;
             if (fclose(output) != 0 && !failed) {
-                ephoneTarSetError(errorBuffer, errorBufferSize,
-                                  "Cannot close the extracted file. The disk may be full.");
+                if (errno == ENOSPC || errno == EDQUOT) {
+                    ephoneTarSetError(errorBuffer, errorBufferSize,
+                                      "Not enough free space to unpack the image. Free some space and try again.");
+                } else {
+                    ephoneTarSetError(errorBuffer, errorBufferSize,
+                                      "Cannot close the extracted file. The disk may be full.");
+                }
                 failed = 1;
             }
             if (failed) {

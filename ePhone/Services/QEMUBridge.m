@@ -75,13 +75,22 @@ static int gCoreDirty = 0;
 static int gLoadedCoreIsJIT = 0;
 
 /* QEMU cannot be initialised twice in one loaded image, and dlclose of a
-   loaded QEMU image is unsafe. Each boot loads a fresh bundled copy of the
-   core (copy1, copy2, ...), and every opened image stays resident until the
-   app exits. gCoreDirty is 1 after the loaded image has been started once. */
+   loaded QEMU image is unsafe. Each boot loads a fresh copy of the core
+   (copy1, copy2, ...), and every opened image stays resident until the app
+   exits. gCoreDirty is 1 after the loaded image has been started once. */
 static void *gLoadedHandles[24] = { NULL };
 static int gLoadedHandleCount = 0;
 static char gLoadedPaths[24][PATH_MAX];
 static int gLoadedPathCount = 0;
+
+/* The bundled copies run out after a few boots in one app session. The bridge
+   then copies the bundled core to a fresh file in the temporary folder and
+   loads that copy, so one session can boot as often as it needs. A loaded
+   copy is never removed (dyld keeps the image mapped). The copy folder is
+   emptied on the first copy of each app launch. */
+static NSString *const kEPhoneRuntimeCoreFolder = @"ephone-cores";
+static int gRuntimeCoreCounter = 0;
+static int gRuntimeCoreSwept = 0;
 
 static _Atomic int gRunning = 0;
 static _Atomic int gLastExitCode = -1;
@@ -345,6 +354,233 @@ static NSArray<NSString *> *ephoneSearchDirectories(void) {
     return directories;
 }
 
+/* First bundled file for a stem: lib<stem>.dylib, then lib<stem>-copy2.dylib
+   and so on, in search folder order. Nil when no file exists. */
+static NSString *ephoneFirstCoreFile(NSString *stem) {
+    NSMutableArray<NSString *> *names = [NSMutableArray array];
+    [names addObject:[NSString stringWithFormat:@"lib%@.dylib", stem]];
+    for (int copy = 2; copy <= 8; copy++) {
+        [names addObject:[NSString stringWithFormat:@"lib%@-copy%d.dylib", stem, copy]];
+    }
+    NSArray<NSString *> *directories = ephoneSearchDirectories();
+    NSFileManager *fileManager = [NSFileManager defaultManager];
+    for (NSString *name in names) {
+        for (NSString *directory in directories) {
+            NSString *path = [directory stringByAppendingPathComponent:name];
+            if ([fileManager fileExistsAtPath:path]) {
+                return path;
+            }
+        }
+    }
+    return nil;
+}
+
+/* Copies a bundled core to a fresh file in the temporary folder and returns
+   its path, or nil with a reason in errorOut. The name continues the bundled
+   -copyN pattern (copy10, copy11, ...), so the app's core report still maps it
+   to the base core name. */
+static NSString *ephoneMakeRuntimeCoreCopy(NSString *sourcePath, NSString **errorOut) {
+    NSFileManager *fileManager = [NSFileManager defaultManager];
+    NSString *folder = [NSTemporaryDirectory() stringByAppendingPathComponent:kEPhoneRuntimeCoreFolder];
+
+    pthread_mutex_lock(&gLock);
+    BOOL sweep = (gRuntimeCoreSwept == 0);
+    gRuntimeCoreSwept = 1;
+    pthread_mutex_unlock(&gLock);
+    if (sweep) {
+        [fileManager removeItemAtPath:folder error:NULL];
+    }
+
+    NSError *error = nil;
+    if (![fileManager createDirectoryAtPath:folder withIntermediateDirectories:YES attributes:nil error:&error]) {
+        if (errorOut != NULL) {
+            *errorOut = [NSString stringWithFormat:@"cannot create the copy folder (%@)",
+                         error.localizedDescription ?: @"unknown error"];
+        }
+        return nil;
+    }
+
+    NSString *stem = sourcePath.lastPathComponent;
+    if ([stem hasSuffix:@".dylib"]) {
+        stem = [stem substringToIndex:stem.length - 6];
+    }
+    NSRange copyRange = [stem rangeOfString:@"-copy" options:NSBackwardsSearch];
+    if (copyRange.location != NSNotFound) {
+        NSString *suffix = [stem substringFromIndex:copyRange.location + copyRange.length];
+        BOOL numeric = suffix.length > 0;
+        for (NSUInteger index = 0; index < suffix.length && numeric; index++) {
+            unichar character = [suffix characterAtIndex:index];
+            numeric = (character >= '0' && character <= '9');
+        }
+        if (numeric) {
+            stem = [stem substringToIndex:copyRange.location];
+        }
+    }
+
+    NSString *destination = nil;
+    for (int attempt = 0; attempt < 64 && destination == nil; attempt++) {
+        pthread_mutex_lock(&gLock);
+        gRuntimeCoreCounter += 1;
+        int number = 9 + gRuntimeCoreCounter;
+        pthread_mutex_unlock(&gLock);
+        NSString *candidate = [folder stringByAppendingPathComponent:
+            [NSString stringWithFormat:@"%@-copy%d.dylib", stem, number]];
+        if (![fileManager fileExistsAtPath:candidate]) {
+            destination = candidate;
+        }
+    }
+    if (destination == nil) {
+        if (errorOut != NULL) {
+            *errorOut = @"no free copy name in the temporary folder";
+        }
+        return nil;
+    }
+
+    if (![fileManager copyItemAtPath:sourcePath toPath:destination error:&error]) {
+        if (errorOut != NULL) {
+            *errorOut = [NSString stringWithFormat:@"cannot copy the core to the temporary folder (%@)",
+                         error.localizedDescription ?: @"unknown error"];
+        }
+        return nil;
+    }
+    return destination;
+}
+
+/* Tries to load one core file. Returns 1 when the core is loaded and ready
+   (the caller returns 1 at once), 0 otherwise. jitUnavailable is set when a
+   JIT core loaded but could not get executable memory, so the remaining JIT
+   copies are skipped and the interpreter core is used instead. */
+static int ephoneTryLoadCoreFile(NSString *path,
+                                 BOOL isJITCore,
+                                 BOOL jitRequested,
+                                 NSString *requestedKey,
+                                 NSMutableArray<NSString *> *loadErrors,
+                                 BOOL *jitUnavailable,
+                                 BOOL *jitFallbackUsed,
+                                 NSString **jitFailureDetail) {
+    dlerror();
+    void *handle = dlopen(path.UTF8String, RTLD_NOW | RTLD_LOCAL);
+    if (handle == NULL) {
+        const char *loadError = dlerror();
+        [loadErrors addObject:[NSString stringWithFormat:@"%@: %@", path,
+            loadError ? [NSString stringWithUTF8String:loadError] : @"unknown load error"]];
+        return 0;
+    }
+
+    EPhoneQemuMainFn mainSymbol = (EPhoneQemuMainFn)dlsym(handle, "qemu_main");
+    if (mainSymbol == NULL) {
+        mainSymbol = (EPhoneQemuMainFn)dlsym(handle, "ephone_qemu_main");
+    }
+    if (mainSymbol == NULL) {
+        [loadErrors addObject:[NSString stringWithFormat:@"%@: loaded, but it exports no qemu_main", path]];
+        dlclose(handle);
+        return 0;
+    }
+
+    if (isJITCore) {
+        /* Claim the TCG code buffer while StikDebug is attached and can
+           prepare it, or reuse the region kept from an earlier JIT core
+           copy in this app session. If no region can be had, skip the
+           rest of the JIT copies and load the interpreter core below.
+           The JIT image is left resident (never dlclose a QEMU image);
+           its path is not remembered so a later load can retry it. */
+        EPhoneJitPrepareFn prepareJIT =
+            (EPhoneJitPrepareFn)dlsym(handle, "ephone_qemu_prepare_jit");
+        if (prepareJIT == NULL) {
+            *jitFallbackUsed = YES;
+            *jitUnavailable = YES;
+            *jitFailureDetail = [NSString stringWithFormat:
+                @"%@ exports no ephone_qemu_prepare_jit", path];
+            [loadErrors addObject:*jitFailureDetail];
+            return 0;
+        }
+
+        void *sessionRw = NULL;
+        void *sessionRx = NULL;
+        size_t sessionSize = 0;
+        pthread_mutex_lock(&gLock);
+        sessionRw = gSessionJitRw;
+        sessionRx = gSessionJitRx;
+        sessionSize = gSessionJitSize;
+        pthread_mutex_unlock(&gLock);
+
+        EPhoneJitSetMappingFn setJITMapping =
+            (EPhoneJitSetMappingFn)dlsym(handle, "ephone_qemu_set_jit_mapping");
+        if (sessionRw != NULL && sessionRx != NULL && setJITMapping != NULL) {
+            setJITMapping(sessionRw, sessionRx, sessionSize);
+        }
+
+        if (prepareJIT(kEPhoneJitTBSizeBytes) != 1) {
+            *jitFallbackUsed = YES;
+            *jitUnavailable = YES;
+            *jitFailureDetail = [NSString stringWithFormat:
+                @"%@ could not get executable memory (in StikDebug, run Enable JIT for ePhone with universal.js)", path];
+            [loadErrors addObject:*jitFailureDetail];
+            return 0;
+        }
+
+        if (sessionRw == NULL) {
+            /* First JIT copy in this session: keep the prepared region
+               so later copies can reuse it after StikDebug detaches. */
+            EPhoneJitGetMappingFn getJITMapping =
+                (EPhoneJitGetMappingFn)dlsym(handle, "ephone_qemu_get_jit_mapping");
+            EPhoneJitRouteFn routeFn =
+                (EPhoneJitRouteFn)dlsym(handle, "ephone_qemu_jit_route");
+            void *rw = NULL;
+            void *rx = NULL;
+            size_t size = 0;
+            if (getJITMapping != NULL &&
+                getJITMapping(&rw, &rx, &size) == 1 &&
+                rw != NULL && rx != NULL && size > 0) {
+                const char *route = routeFn != NULL ? routeFn() : NULL;
+                pthread_mutex_lock(&gLock);
+                if (gSessionJitRw == NULL) {
+                    gSessionJitRw = rw;
+                    gSessionJitRx = rx;
+                    gSessionJitSize = size;
+                    snprintf(gSessionJitRoute, sizeof(gSessionJitRoute), "%s",
+                             route != NULL ? route : "JIT");
+                }
+                pthread_mutex_unlock(&gLock);
+            }
+        }
+    }
+
+    NSString *loadedMessage = nil;
+    if (*jitFallbackUsed || (jitRequested && !isJITCore)) {
+        loadedMessage = @"QEMU interpreter core loaded: the JIT core was not used (executable memory was not granted, or its copies were used already).";
+    } else if (isJITCore) {
+        char route[32] = "";
+        pthread_mutex_lock(&gLock);
+        snprintf(route, sizeof(route), "%s", gSessionJitRoute);
+        pthread_mutex_unlock(&gLock);
+        loadedMessage = [NSString stringWithFormat:@"QEMU core loaded. JIT memory: %s.",
+                         route[0] != '\0' ? route : "ready"];
+    } else {
+        loadedMessage = @"QEMU core loaded.";
+    }
+
+    pthread_mutex_lock(&gLock);
+    gLibraryHandle = handle;
+    gQemuMain = mainSymbol;
+    gFramebuffer = (EPhoneFramebufferFn)dlsym(handle, "ephone_qemu_framebuffer");
+    gCopyFrame = (EPhoneCopyFrameFn)dlsym(handle, "ephone_qemu_copy_frame");
+    gTouch = (EPhoneTouchFn)dlsym(handle, "ephone_qemu_touch");
+    gKey = (EPhoneKeyFn)dlsym(handle, "ephone_qemu_key");
+    gHMP = (EPhoneHMPFn)dlsym(handle, "ephone_qemu_hmp");
+    gQuit = (EPhoneQuitFn)dlsym(handle, "ephone_qemu_quit");
+    gIsInterpreter = (EPhoneInterpreterFn)dlsym(handle, "ephone_qemu_is_interpreter");
+    gCoreDirty = 0;
+    gLoadedCoreIsJIT = isJITCore ? 1 : 0;
+    snprintf(gCorePath, sizeof(gCorePath), "%s", path.UTF8String ?: "");
+    ephoneRememberLoadedPathLocked(path.UTF8String);
+    snprintf(gLoadedBinaryName, sizeof(gLoadedBinaryName), "%s", requestedKey);
+    snprintf(gError, sizeof(gError), "%s", loadedMessage.UTF8String ?: "");
+    pthread_mutex_unlock(&gLock);
+
+    return 1;
+}
+
 int ephone_qemu_load_core(const char *binaryName, int jitEnabled) {
     if (binaryName == NULL) {
         ephoneSetError(@"The QEMU core name is empty.");
@@ -378,11 +614,11 @@ int ephone_qemu_load_core(const char *binaryName, int jitEnabled) {
     NSMutableArray<NSString *> *loadErrors = [NSMutableArray array];
     BOOL foundAnyFile = NO;
     BOOL foundUnusedFile = NO;
-    BOOL foundLoadedInterpreter = NO;
     BOOL jitUnavailable = NO;
     BOOL jitFallbackUsed = NO;
     NSString *jitFailureDetail = nil;
 
+    /* First use the bundled copies that have not been loaded in this session. */
     for (NSString *fileName in fileNames) {
         BOOL isJITCore = [fileName rangeOfString:@"-jit"].location != NSNotFound;
         if (isJITCore && jitUnavailable) {
@@ -395,149 +631,75 @@ int ephone_qemu_load_core(const char *binaryName, int jitEnabled) {
             }
             foundAnyFile = YES;
             if (ephonePathWasLoaded(path)) {
-                if (!isJITCore) {
-                    foundLoadedInterpreter = YES;
-                }
                 continue;
             }
             foundUnusedFile = YES;
-
-            dlerror();
-            void *handle = dlopen(path.UTF8String, RTLD_NOW | RTLD_LOCAL);
-            if (handle == NULL) {
-                const char *loadError = dlerror();
-                [loadErrors addObject:[NSString stringWithFormat:@"%@: %@", path,
-                    loadError ? [NSString stringWithUTF8String:loadError] : @"unknown load error"]];
-                continue;
+            if (ephoneTryLoadCoreFile(path, isJITCore, jitEnabled != 0, requestedKey,
+                                      loadErrors, &jitUnavailable, &jitFallbackUsed, &jitFailureDetail)) {
+                return 1;
             }
+        }
+    }
 
-            EPhoneQemuMainFn mainSymbol = (EPhoneQemuMainFn)dlsym(handle, "qemu_main");
-            if (mainSymbol == NULL) {
-                mainSymbol = (EPhoneQemuMainFn)dlsym(handle, "ephone_qemu_main");
+    /* Every bundled copy is in use (or no bundled copy loaded). Copy the
+       bundled core to a fresh file in the temporary folder and load that, so
+       one app session can boot more than 3 ARM64 or 2 x86 times. */
+    NSString *runtimeError = nil;
+    if (jitEnabled != 0 && !jitUnavailable) {
+        NSString *jitSource = ephoneFirstCoreFile([baseName stringByAppendingString:@"-jit"]);
+        if (jitSource != nil) {
+            NSString *copyError = nil;
+            NSString *copyPath = ephoneMakeRuntimeCoreCopy(jitSource, &copyError);
+            if (copyPath == nil) {
+                runtimeError = copyError;
+            } else if (ephoneTryLoadCoreFile(copyPath, YES, jitEnabled != 0, requestedKey,
+                                             loadErrors, &jitUnavailable, &jitFallbackUsed, &jitFailureDetail)) {
+                return 1;
             }
-            if (mainSymbol == NULL) {
-                [loadErrors addObject:[NSString stringWithFormat:@"%@: loaded, but it exports no qemu_main", path]];
-                dlclose(handle);
-                continue;
-            }
-
-            if (isJITCore) {
-                /* Claim the TCG code buffer while StikDebug is attached and can
-                   prepare it, or reuse the region kept from an earlier JIT core
-                   copy in this app session. If no region can be had, skip the
-                   rest of the JIT copies and load the interpreter core below.
-                   The JIT image is left resident (never dlclose a QEMU image);
-                   its path is not remembered so a later load can retry it. */
-                EPhoneJitPrepareFn prepareJIT =
-                    (EPhoneJitPrepareFn)dlsym(handle, "ephone_qemu_prepare_jit");
-                if (prepareJIT == NULL) {
-                    jitFallbackUsed = YES;
-                    jitUnavailable = YES;
-                    jitFailureDetail = [NSString stringWithFormat:
-                        @"%@ exports no ephone_qemu_prepare_jit", path];
-                    [loadErrors addObject:jitFailureDetail];
-                    break;
-                }
-
-                void *sessionRw = NULL;
-                void *sessionRx = NULL;
-                size_t sessionSize = 0;
-                pthread_mutex_lock(&gLock);
-                sessionRw = gSessionJitRw;
-                sessionRx = gSessionJitRx;
-                sessionSize = gSessionJitSize;
-                pthread_mutex_unlock(&gLock);
-
-                EPhoneJitSetMappingFn setJITMapping =
-                    (EPhoneJitSetMappingFn)dlsym(handle, "ephone_qemu_set_jit_mapping");
-                if (sessionRw != NULL && sessionRx != NULL && setJITMapping != NULL) {
-                    setJITMapping(sessionRw, sessionRx, sessionSize);
-                }
-
-                if (prepareJIT(kEPhoneJitTBSizeBytes) != 1) {
-                    jitFallbackUsed = YES;
-                    jitUnavailable = YES;
-                    jitFailureDetail = [NSString stringWithFormat:
-                        @"%@ could not get executable memory (in StikDebug, run Enable JIT for ePhone with universal.js)", path];
-                    [loadErrors addObject:jitFailureDetail];
-                    break;
-                }
-
-                if (sessionRw == NULL) {
-                    /* First JIT copy in this session: keep the prepared region
-                       so later copies can reuse it after StikDebug detaches. */
-                    EPhoneJitGetMappingFn getJITMapping =
-                        (EPhoneJitGetMappingFn)dlsym(handle, "ephone_qemu_get_jit_mapping");
-                    EPhoneJitRouteFn routeFn =
-                        (EPhoneJitRouteFn)dlsym(handle, "ephone_qemu_jit_route");
-                    void *rw = NULL;
-                    void *rx = NULL;
-                    size_t size = 0;
-                    if (getJITMapping != NULL &&
-                        getJITMapping(&rw, &rx, &size) == 1 &&
-                        rw != NULL && rx != NULL && size > 0) {
-                        const char *route = routeFn != NULL ? routeFn() : NULL;
-                        pthread_mutex_lock(&gLock);
-                        if (gSessionJitRw == NULL) {
-                            gSessionJitRw = rw;
-                            gSessionJitRx = rx;
-                            gSessionJitSize = size;
-                            snprintf(gSessionJitRoute, sizeof(gSessionJitRoute), "%s",
-                                     route != NULL ? route : "JIT");
-                        }
-                        pthread_mutex_unlock(&gLock);
-                    }
-                }
-            }
-
-            NSString *loadedMessage = nil;
-            if (jitFallbackUsed || (jitEnabled != 0 && !isJITCore)) {
-                loadedMessage = @"QEMU interpreter core loaded: the JIT core was not used (executable memory was not granted, or its copies were used already).";
-            } else if (isJITCore) {
-                char route[32] = "";
-                pthread_mutex_lock(&gLock);
-                snprintf(route, sizeof(route), "%s", gSessionJitRoute);
-                pthread_mutex_unlock(&gLock);
-                loadedMessage = [NSString stringWithFormat:@"QEMU core loaded. JIT memory: %s.",
-                                 route[0] != '\0' ? route : "ready"];
-            } else {
-                loadedMessage = @"QEMU core loaded.";
-            }
-
-            pthread_mutex_lock(&gLock);
-            gLibraryHandle = handle;
-            gQemuMain = mainSymbol;
-            gFramebuffer = (EPhoneFramebufferFn)dlsym(handle, "ephone_qemu_framebuffer");
-            gCopyFrame = (EPhoneCopyFrameFn)dlsym(handle, "ephone_qemu_copy_frame");
-            gTouch = (EPhoneTouchFn)dlsym(handle, "ephone_qemu_touch");
-            gKey = (EPhoneKeyFn)dlsym(handle, "ephone_qemu_key");
-            gHMP = (EPhoneHMPFn)dlsym(handle, "ephone_qemu_hmp");
-            gQuit = (EPhoneQuitFn)dlsym(handle, "ephone_qemu_quit");
-            gIsInterpreter = (EPhoneInterpreterFn)dlsym(handle, "ephone_qemu_is_interpreter");
-            gCoreDirty = 0;
-            gLoadedCoreIsJIT = isJITCore ? 1 : 0;
-            snprintf(gCorePath, sizeof(gCorePath), "%s", path.UTF8String ?: "");
-            ephoneRememberLoadedPathLocked(path.UTF8String);
-            snprintf(gLoadedBinaryName, sizeof(gLoadedBinaryName), "%s", requestedKey);
-            snprintf(gError, sizeof(gError), "%s", loadedMessage.UTF8String ?: "");
-            pthread_mutex_unlock(&gLock);
-
+        }
+    }
+    NSArray<NSString *> *interpreterStems = @[
+        [baseName stringByAppendingString:@"-interp"],
+        baseName
+    ];
+    for (NSString *stem in interpreterStems) {
+        NSString *source = ephoneFirstCoreFile(stem);
+        if (source == nil) {
+            continue;
+        }
+        NSString *copyError = nil;
+        NSString *copyPath = ephoneMakeRuntimeCoreCopy(source, &copyError);
+        if (copyPath == nil) {
+            runtimeError = copyError;
+            continue;
+        }
+        if (ephoneTryLoadCoreFile(copyPath, NO, jitEnabled != 0, requestedKey, loadErrors,
+                                  &jitUnavailable, &jitFallbackUsed, &jitFailureDetail)) {
             return 1;
         }
     }
 
     NSString *message = nil;
     if (jitFailureDetail != nil) {
-        NSString *hint = foundLoadedInterpreter
-            ? @" The interpreter copies have also been used in this session. Close ePhone completely (swipe it away in the app switcher) and open it again."
-            : @"";
-        message = [NSString stringWithFormat:@"The JIT core could not start: %@.%@",
-            jitFailureDetail, hint];
-    } else if (foundAnyFile && !foundUnusedFile) {
+        /* Skip the JIT detail itself: the interpreter error is what is missing. */
+        NSString *interpreterDetail = runtimeError;
+        for (NSString *entry in [loadErrors reverseObjectEnumerator]) {
+            if (![entry isEqualToString:jitFailureDetail]) {
+                interpreterDetail = entry;
+                break;
+            }
+        }
+        if (interpreterDetail.length == 0) {
+            interpreterDetail = @"no interpreter core file was found";
+        }
         message = [NSString stringWithFormat:
-            @"All bundled copies of the %@ QEMU core have already been used in this app session. Close ePhone completely (swipe it away in the app switcher) and open it again to boot this phone. Each session has fresh copies for 3 ARM64 boots and 2 x86 boots per core type.",
-            baseName];
-    } else if (foundAnyFile) {
+            @"The JIT core could not start: %@. The interpreter core could not be loaded either: %@",
+            jitFailureDetail, interpreterDetail];
+    } else if (foundAnyFile && !foundUnusedFile && loadErrors.count == 0) {
+        message = [NSString stringWithFormat:
+            @"All bundled copies of the %@ QEMU core have already been used in this app session, and the app could not make a fresh copy: %@.",
+            baseName, runtimeError.length > 0 ? runtimeError : @"unknown error"];
+    } else if (foundAnyFile || loadErrors.count > 0) {
         NSString *detail = loadErrors.lastObject ?: @"The core did not export qemu_main.";
         message = [NSString stringWithFormat:
             @"The QEMU core file is present, but it did not load. %@ The dylib must be signed with the same certificate as the app, and the Frameworks folder must be inside the signed app.",

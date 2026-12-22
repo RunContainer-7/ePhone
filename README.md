@@ -65,16 +65,16 @@ toolchain used by xtool.
 - One-click creation pipeline with five live steps:
   1. isolated folder under `Documents/ePhones/<UUID>/`
   2. firmware download with percentage, transferred bytes and MB/s
-  3. archive extraction (streaming ZIP/DEFLATE, XZ) and virtual disk creation
+  3. archive extraction (streaming ZIP/DEFLATE, TAR.GZ and GZIP, XZ) and virtual disk creation
   4. brand boot files (IPSW restore plan, boot.img kernel + ramdisk, UEFI/VHD,
      or the two disks and UEFI variables of a ready Android VM)
   5. `instance.json` and `isProvisioned = true`
 - Manual import of `.ipsw`, `.img`, `.vhd`, `.iso`, `.zip`, `.xz` or `.tar.gz` files. A streaming tar.gz extractor unpacks the OpenHarmony package without holding it in memory.
 - Compuxter / QuantumOS 1.0 on the first tile: a real 16 MB image with its own custom kernel, initramfs and a 512 MB root disk with the project's own framebuffer shell (`quantum-shell`), built-in apps (Store, Notes, Calculator, Files, Clock, Gallery, Settings) and a local Store that installs the Orbit and Focus add-ons. It boots its kernel directly with no UEFI or Tianocore firmware, and ePhone shows a Compuxter boot screen until the shell draws Home. Fully offline. CI boots it in QEMU, taps through every built-in app and installs and opens the Store add-ons, with screenshots; an iPhone boot is not yet observed. The published `quantumos-v2` asset is frozen so its pinned SHA-256 does not change.
 - Experimental OpenHarmony 7.0 preset on the Huawei Mate tile: downloads the upstream arm64 QEMU phone package from harmony-contrib/ohos-qemu, checks its SHA-256, sets up the kernel, ramdisk and six raw disks with serials, and boots it with the upstream TCG recipe. Upstream warns TCG can be too slow and ePhone is an interpreter; no phone boot is seen yet.
-- Experimental HyperOS 2 GSI preset on the Xiaomi tile: one tap downloads the free LineageOS 24 VM (1.07 GB, SHA-256 checked) as the base and a raw 6.1 GB HyperOS 2.0.3.0 (Android 15, ARM64) system image from a community Internet Archive item (unofficial port by beyondgsi; ePhone links to it and does not host it; no open licence). The app checks the archive MD5, converts a sparse image if needed and attaches the GSI as the third disk (vdc). Setup needs about 9.5 GB free. In the LineageOS boot menu, set SELinux to Permissive and choose Boot GSI from /dev/block/vdc. With a GSI attached the VM uses up to 8 cores, never more than the iPhone has; RAM comes from the preset's Guest RAM slider (1 to 4 GB), capped by iOS headroom. No HyperOS boot in ePhone has been seen.
-- Experimental One UI 8 GSI preset on the Samsung tile: one tap downloads the free LineageOS 24 VM (1.07 GB, SHA-256 checked) as the base and a 4.5 GB One UI 8 (Android 16, ARM64) GSI ZIP from a community Internet Archive copy of the MysticGSI build `Oneui-b6q-16-F741BXXU2CYD7-AB-20250415-MysticGSI.zip` (port from Galaxy Z Flip 6 F741B firmware; ePhone links to it, does not host it, no open licence). The app checks the MD5, unpacks the largest system image and attaches it as the third disk (vdc). Setup needs about 14 GB free. In the LineageOS boot menu, set SELinux to Permissive and choose Boot GSI from /dev/block/vdc. No One UI boot in ePhone has been seen.
-- Experimental OxygenOS 16 GSI preset on the new OnePlus tile: one tap downloads the free LineageOS 24 VM as the base and the 5.0 GB `Oxygenos-OP595DL1-16-1763388908922-AB-20260104-MysticGSI.zip` from Mystic GSI on SourceForge (SHA-256 `6f346e32…b3210`, port from OnePlus OP595DL1 firmware), unpacks its 9.5 GB `system.img` and attaches it as the third disk. Setup needs about 18 GB free. No OxygenOS boot in ePhone has been seen. SourceForge can show a browser check to scripts; if the in-app download is refused, the Mystic GSI channel has a MysticCloud link.
+- Experimental HyperOS 2 GSI preset on the Xiaomi tile: one tap downloads the free LineageOS 24 VM (1.07 GB, SHA-256 checked) as the base and a raw 6.1 GB HyperOS 2.0.3.0 (Android 15, ARM64) system image from a community Internet Archive item (unofficial port by beyondgsi; ePhone links to it and does not host it; no open licence). The app checks the archive MD5, converts a sparse image if needed and attaches the GSI as the third disk (vdc). Setup needs about 11 GB free. In the LineageOS boot menu, set SELinux to Permissive and choose Boot GSI from /dev/block/vdc. With a GSI attached the VM uses up to 8 cores, never more than the iPhone has; RAM comes from the preset's Guest RAM slider (1 to 4 GB), capped by iOS headroom. No HyperOS boot in ePhone has been seen.
+- Experimental One UI 8 GSI preset on the Samsung tile: one tap downloads the free LineageOS 24 VM (1.07 GB, SHA-256 checked) as the base and a 4.5 GB One UI 8 (Android 16, ARM64) GSI ZIP from a community Internet Archive copy of the MysticGSI build `Oneui-b6q-16-F741BXXU2CYD7-AB-20250415-MysticGSI.zip` (port from Galaxy Z Flip 6 F741B firmware; ePhone links to it, does not host it, no open licence). The app checks the MD5, unpacks the largest system image and attaches it as the third disk (vdc). Setup needs about 17 GB free. In the LineageOS boot menu, set SELinux to Permissive and choose Boot GSI from /dev/block/vdc. No One UI boot in ePhone has been seen.
+- Experimental OxygenOS 16 GSI preset on the new OnePlus tile: one tap downloads the free LineageOS 24 VM as the base and the 5.0 GB `Oxygenos-OP595DL1-16-1763388908922-AB-20260104-MysticGSI.zip` from Mystic GSI on SourceForge (SHA-256 `6f346e32…b3210`, port from OnePlus OP595DL1 firmware), unpacks its 9.5 GB `system.img` and attaches it as the third disk. Setup needs about 20 GB free. No OxygenOS boot in ePhone has been seen. SourceForge can show a browser check to scripts; if the in-app download is refused, the Mystic GSI channel has a MysticCloud link.
 - Experimental ePhone Linux Phone 1.0 preset on the Linux tile (default): one tap downloads the 606 MB ZIP (SHA-256 `a2ee2569…ed616`) from the `linux-phone-v1` release, unpacks the 6 GB root disk, arm64 kernel and initramfs, creates an 8 GB data disk and boots the kernel directly on QEMU virt with no UEFI and no GRUB. It runs Debian 12 ARM64 with GDM autologin and Phosh (user `ephone`, password `ephone`), a user-mode network card, virtio tablet and keyboard. A PC QEMU test on 20 December 2026 reached the Phosh app grid at 720 × 1440; an iPhone boot has not been seen yet, and the interpreter is slow. A second preset, **PinePhone / Ubuntu Touch (files only, experimental)**, downloads the UBports rootfs (362 MB), device package (30 MB) and keyring, checks all three SHA-256 values and unpacks plain files under `ubuntutouch/`; it does not boot because the PinePhone kernel targets Allwinner A64, not QEMU virt.
 - Experimental ColorOS 16 GSI preset on the new OPPO tile: one tap downloads the free LineageOS 24 VM as the base and the 4.5 GB `Coloros-OP64DDL1-16-1769698117230-AB-20260315-MysticGSI.zip` from Mystic GSI on SourceForge (MD5 `4b77c93824bc1200d3ad1c11d60522d6`, contains one 8.3 GB `system.img`), checked and attached as the third disk. Real file downloaded and MD5 matched on this PC. No ColorOS boot seen.
 - Experimental HiOS 15 GSI preset on the new Tecno tile: one tap downloads the free LineageOS 24 VM as the base and the 6.7 GB `Hios-TECNO-CM5-15-112074-AB-20261211-NOPSGSI.zip` from the free NOPSGSI project on SourceForge (MD5 `d8b98590b9da7bfb3fa34acd9e1c6995`). The app checks the MD5 and attaches the HiOS image as the third disk. The SourceForge download was too slow for this PC (about 0.4 MB/s), so the file was not downloaded here; no HiOS boot seen.
@@ -84,7 +84,7 @@ toolchain used by xtool.
 - Experimental BlackBerry 10 files preset on the new BlackBerry tile: one tap downloads BlackBerry's own BlackBerry 10 Device Simulator for Linux (`BlackBerry10Simulator-Installer-BB10_3_1-2576-Linux-201503090030.bin`, 1.16 GB, MD5 `656be03a81498b498aeb759cc95e05d6`) from a community Internet Archive copy, checks the MD5 and keeps it as a plain file under `blackberry/`. No BlackBerry 10 boot in ePhone yet: the simulator is a VMware-style VM, not a QEMU virt image.
 - Fire OS, not available yet: the Amazon tile shows Fire OS and offers no LineageOS stand-in. Amazon publishes only block update files; ePhone downloaded the real Fire HD 10 13th gen Fire OS 8 update (1.5 GB) and tried the community repack route, but no Fire OS image boots in ePhone's QEMU virt machine yet.
 - Every tile is marked experimental until a boot on a real iPhone is confirmed. Only the Pixel tile keeps LineageOS 24 as a choice; on the Xiaomi, Samsung and OnePlus tiles the same VM is only the hidden base disk under the GSI.
-- Experimental Windows 10 Mobile 14393 x86 preset on the Windows Phone tile: downloads a 2.2 GB community Internet Archive ZIP (outside source, not hosted by ePhone), checks its SHA-256, unpacks a 2.9 GB dynamic VHD (10 GB virtual size, grows as Windows writes) and boots it on the x86 core with q35, Core 2 Duo, 2 cores, 1536 MB RAM by default, an IDE disk, std VGA, USB tablet and an e1000 network card. Setup needs about 5.5 GB free; the saved ZIP is reused for the next Windows x86 phone. A PC QEMU test reached the Windows 10 Mobile Start screen at 1024 × 768; the app fits it into the portrait bezel with black bars. An iPhone boot has not been seen yet, and the interpreter will be much slower.
+- Experimental Windows 10 Mobile 14393 x86 preset on the Windows Phone tile: downloads a 2.2 GB community Internet Archive ZIP (outside source, not hosted by ePhone), checks its SHA-256, unpacks a 2.9 GB dynamic VHD (10 GB virtual size, grows as Windows writes) and boots it on the x86 core with q35, Core 2 Duo, 2 cores, 1536 MB RAM by default, an IDE disk, std VGA, USB tablet and an e1000 network card. Setup needs about 6 GB free; the saved ZIP is reused for the next Windows x86 phone. A PC QEMU test reached the Windows 10 Mobile Start screen at 1024 × 768; the app fits it into the portrait bezel with black bars. An iPhone boot has not been seen yet, and the interpreter will be much slower.
 - Original ARMv6 + Thumb engine on the iPhone tile: 128 MB machine, 320 × 480
   framebuffer, UART, VIC, timer, NAND command/FIFO subset, CLCD registers and a
   built-in S5L8900 platform test.
@@ -165,8 +165,9 @@ toolchain used by xtool.
   updates in one step); a failed download, checksum check or unpack deletes the
   partial file, the temporary archive and the half-created phone folder, and the
   app clears leftover temporary download files at launch; each boot loads a fresh
-  signed copy of its QEMU core (3 ARM64 copies, 2 x86 copies per app launch,
-  never unloaded) so a relaunch no longer re-initialises a used core; the app
+  signed copy of its QEMU core (the bundled copies first, then a fresh copy in
+  the temporary folder, never unloaded) so a relaunch no longer re-initialises
+  a used core; the app
   checks boot files before loading a core, cancels a boot whose screen closed
   and reports a QEMU fatal error as a normal screen state.
 - Core Setup: lists the exact core names and folders, imports a `.dylib`,
@@ -255,6 +256,9 @@ libqemu-system-x86_64-jit.dylib      28.2 MB  TCG JIT (x86)
 
 The IPA also carries `-copy2` and `-copy3` ARM64 copies and `-copy2` x86
 copies of both core types. The IPA linked from the docs contains all of these.
+When those copies are used up, the bridge copies the bundled core to a fresh
+file in its temporary folder (`tmp/ephone-cores/`) and loads that copy, so one
+app session has no boot limit. The folder is emptied on the next app launch.
 **An app-only build cannot boot Linux or Windows Phone.** The iPhone path uses
 the original engine compiled into the app and does not load this core. The
 in-app **Core Setup** sheet lists the exact names and folders, imports a
@@ -389,7 +393,7 @@ TrustZone. No Lumia image is verified, and this path is not device-tested.
 Microsoft's Windows Phone 8.1 image is older, but a PC test stopped at the
 loading spinner. Windows Phone 7 uses an XDE ROM, not a QEMU disk.
 
-A 2.2 GB archive needs about 5.5 GB free so the ZIP and the unpacked VHD can
+A 2.2 GB archive needs about 6 GB free so the ZIP and the unpacked VHD can
 coexist. The ZIP stays in the one-file cache and is reused for the next Windows
 x86 phone. The VHD is not resized by the storage slider; keep free space for
 its growth as Windows writes.
@@ -524,7 +528,18 @@ to several gigabytes.
 XZ archives are decompressed in memory and limited to 1.5 GB compressed. ZIP
 extraction streams to disk and supports ZIP64. TAR.GZ extraction streams to
 disk too, checks tar header checksums, rejects unsafe paths and checks free
-space before each file.
+space before each file. GZIP (single file, for the LuneOS disk image) streams
+through a fixed 256 KiB zlib buffer, so a multi-gigabyte image never sits in
+memory, and checks the gzip trailer. A full disk is reported as a free-space
+error, not as a damaged archive.
+
+The one-tap setup checks free space before the first download: the payload
+archive and its unpacked files, the extra files and, for a GSI preset, the
+LineageOS base archive (1.07 GB) and its unpacked disks (2.13 GB), plus a
+256 MB margin, and `setupFreeSpaceGB` rounds that up to whole decimal GB (the
+unit iOS Storage shows): about 17 GB for One UI 8, 20 GB for OxygenOS 16,
+18 GB for ColorOS 16, 22 GB for HiOS 15, 19 GB for XOS 14 and 11 GB for
+HyperOS 2. The pre-check is skipped for a local file import or a custom link.
 
 Android-family phones accept a raw ARM64 GSI in the phone menu (**Add System
 Image (GSI)**). QEMU attaches it as the third disk (`vdc`). In the LineageOS boot

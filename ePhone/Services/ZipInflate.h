@@ -22,4 +22,13 @@ int64_t ephone_inflate_raw(const char *sourcePath,
                            char * _Nullable errorBuffer,
                            size_t errorBufferSize);
 
+/// Decompresses a single gzip file such as a LuneOS .wic.gz image into a new
+/// file at `destinationPath`, streaming through a fixed 256 KiB buffer so the
+/// image never sits in memory. Returns the number of bytes written, or -1 on
+/// failure.
+int64_t ephone_gunzip_file(const char *sourcePath,
+                           const char *destinationPath,
+                           char * _Nullable errorBuffer,
+                           size_t errorBufferSize);
+
 NS_ASSUME_NONNULL_END

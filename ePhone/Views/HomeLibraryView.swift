@@ -17,7 +17,6 @@ struct HomeLibraryView: View {
     @State private var activeAlert: LibraryAlert?
     @State private var jitStatus = JITDetector.current()
     @State private var coreInstalled = false
-    @State private var coreFileFound = false
     @State private var coreSetupBrand: PhoneBrand = .android
     @State private var coreSetupArchitecture: PhoneArchitecture = .aarch64
 
@@ -224,13 +223,11 @@ struct HomeLibraryView: View {
                         .foregroundColor(.orange)
                 }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(coreFileFound ? "Core file found — not loaded" : "Emulator core missing")
+                    Text("Emulator core missing")
                         .font(.system(size: 12, weight: .bold, design: .rounded))
                         .foregroundColor(.white.opacity(0.9))
                         .lineLimit(1)
-                    Text(coreFileFound
-                         ? "Tap to test it. An unsigned file will not load."
-                         : "Boot cannot start. Tap to add or test a core.")
+                    Text("Boot cannot start. Tap to add or test a core.")
                         .font(.system(size: 9, weight: .medium, design: .rounded))
                         .foregroundColor(.white.opacity(0.4))
                         .lineLimit(1)
@@ -398,8 +395,11 @@ struct HomeLibraryView: View {
             coreSetupArchitecture = .aarch64
         }
         let report = QEMUCoreSupport.report(for: coreSetupBrand, architecture: coreSetupArchitecture)
-        coreInstalled = report.isAvailable
-        coreFileFound = report.isFileFound
+        // A core in the bundle or in Documents/cores is loaded when a phone
+        // boots, so a found core file counts as installed. Asking for a core
+        // loaded right now showed "Core file found — not loaded" on every
+        // fresh launch, before the first boot had loaded anything.
+        coreInstalled = report.isAvailable || report.isFileFound
     }
 
     private func clone(_ instance: VirtualPhoneInstance) {

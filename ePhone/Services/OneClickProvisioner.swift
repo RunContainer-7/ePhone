@@ -279,15 +279,20 @@ final class OneClickProvisioner: NSObject, ObservableObject {
                                                 createdAt: Date())
 
             // Step 2: obtain the firmware.
-            // The x86 Windows ZIP (2.2 GB) is unpacked beside the download
-            // into a 2.9 GB VHD. Check the peak usage plus a 256 MB margin
-            // before the download starts. When the ZIP is already cached, the
-            // hard link costs no extra space, so the check stays conservative.
-            if let expandedMB = preset.expandedSizeMB {
-                // The Windows x86 ZIP and its VHD, or the LineageOS base and
-                // the raw HyperOS GSI, exist together during setup.
-                let peakMB = Int64(preset.sizeMB) + Int64(expandedMB)
-                let needed = peakMB * 1_048_576 + 268_435_456
+            // Check the peak usage plus a 256 MB margin before the first
+            // download starts. The peak holds the payload archive and its
+            // unpacked files, the extra files and, for a base preset, the
+            // LineageOS archive (1,071 MB, kept for the next phone) and its
+            // unpacked disks (2,128 MB). Without the base terms a GSI setup
+            // could start with too little space and fail partway through
+            // unpacking with a write error. A cached archive still counts,
+            // because it already uses that space.
+            // A local import or a custom link does not use the catalogue
+            // file, so the catalogue sizes do not apply to it. The extractors
+            // still report a full disk when they write.
+            let usesCatalogLink = localFile == nil && downloadLink == preset.downloadURL
+            if usesCatalogLink {
+                let needed = preset.setupRequiredBytes
                 let free = AppPaths.freeSpaceBytes()
                 if free > 0, free < needed {
                     throw ArchiveError.noSpaceNeeded(requiredBytes: needed, freeBytes: free)

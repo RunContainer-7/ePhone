@@ -5,6 +5,7 @@
 
 #import "ZipInflate.h"
 
+#import <errno.h>
 #import <stdio.h>
 #import <string.h>
 #import <zlib.h>
@@ -14,6 +15,17 @@ static void ephoneSetInflateError(char *buffer, size_t size, NSString *message) 
         return;
     }
     snprintf(buffer, size, "%s", message.UTF8String ?: "Inflate failed.");
+}
+
+/* A full disk gets its own message, because the same write code also fails
+   for other reasons. The Swift layer turns messages that start with "Not
+   enough free space" into a free-space error, not a decompression error. */
+static void ephoneSetWriteError(char *buffer, size_t size, int errorNumber, NSString *fallback) {
+    if (errorNumber == ENOSPC || errorNumber == EDQUOT) {
+        ephoneSetInflateError(buffer, size, @"Not enough free space to unpack the image. Free some space and try again.");
+    } else {
+        ephoneSetInflateError(buffer, size, fallback);
+    }
 }
 
 int64_t ephone_inflate_raw(const char *sourcePath,
@@ -40,10 +52,12 @@ int64_t ephone_inflate_raw(const char *sourcePath,
         return -1;
     }
 
+    errno = 0;
     FILE *destination = fopen(destinationPath, "wb");
     if (destination == NULL) {
+        int openError = errno;
         fclose(source);
-        ephoneSetInflateError(errorBuffer, errorBufferSize, @"Cannot create the output file.");
+        ephoneSetWriteError(errorBuffer, errorBufferSize, openError, @"Cannot create the output file.");
         return -1;
     }
 
@@ -106,9 +120,10 @@ int64_t ephone_inflate_raw(const char *sourcePath,
 
         size_t produced = bufferSize - stream.avail_out;
         if (produced > 0) {
+            errno = 0;
             if (fwrite(output, 1, produced, destination) != produced) {
                 failure = 1;
-                ephoneSetInflateError(errorBuffer, errorBufferSize, @"Cannot write the extracted file.");
+                ephoneSetWriteError(errorBuffer, errorBufferSize, errno, @"Cannot write the extracted file.");
                 break;
             }
             written += produced;
@@ -130,8 +145,15 @@ int64_t ephone_inflate_raw(const char *sourcePath,
     free(output);
     fclose(source);
 
-    if (fflush(destination) != 0 || fclose(destination) != 0) {
-        ephoneSetInflateError(errorBuffer, errorBufferSize, @"Cannot close the extracted file.");
+    errno = 0;
+    int flushFailed = fflush(destination) != 0;
+    int flushError = errno;
+    errno = 0;
+    int closeFailed = fclose(destination) != 0;
+    int closeError = errno;
+    if (flushFailed || closeFailed) {
+        ephoneSetWriteError(errorBuffer, errorBufferSize, flushFailed ? flushError : closeError,
+                            @"Cannot close the extracted file.");
         return -1;
     }
 
@@ -146,5 +168,90 @@ int64_t ephone_inflate_raw(const char *sourcePath,
         return -1;
     }
 
+    return (int64_t)written;
+}
+
+int64_t ephone_gunzip_file(const char *sourcePath,
+                           const char *destinationPath,
+                           char *errorBuffer,
+                           size_t errorBufferSize) {
+    if (sourcePath == NULL || destinationPath == NULL) {
+        ephoneSetInflateError(errorBuffer, errorBufferSize, @"Missing source or destination path.");
+        return -1;
+    }
+
+    gzFile source = gzopen(sourcePath, "rb");
+    if (source == NULL) {
+        ephoneSetInflateError(errorBuffer, errorBufferSize, @"Cannot open the archive.");
+        return -1;
+    }
+
+    errno = 0;
+    FILE *destination = fopen(destinationPath, "wb");
+    if (destination == NULL) {
+        int openError = errno;
+        gzclose(source);
+        ephoneSetWriteError(errorBuffer, errorBufferSize, openError, @"Cannot create the output file.");
+        return -1;
+    }
+
+    const size_t bufferSize = 256 * 1024;
+    uint8_t *buffer = malloc(bufferSize);
+    if (buffer == NULL) {
+        fclose(destination);
+        gzclose(source);
+        ephoneSetInflateError(errorBuffer, errorBufferSize, @"Out of memory for the inflate buffers.");
+        return -1;
+    }
+
+    uint64_t written = 0;
+    int failure = 0;
+    for (;;) {
+        int received = gzread(source, buffer, (unsigned int)bufferSize);
+        if (received < 0) {
+            int zlibError = 0;
+            const char *message = gzerror(source, &zlibError);
+            NSString *detail = [NSString stringWithFormat:@"The gzip file is damaged: %s",
+                                message != NULL ? message : "zlib error"];
+            ephoneSetInflateError(errorBuffer, errorBufferSize, detail);
+            failure = 1;
+            break;
+        }
+        if (received == 0) {
+            break;
+        }
+        errno = 0;
+        if (fwrite(buffer, 1, (size_t)received, destination) != (size_t)received) {
+            ephoneSetWriteError(errorBuffer, errorBufferSize, errno, @"Cannot write the extracted file.");
+            failure = 1;
+            break;
+        }
+        written += (uint64_t)received;
+    }
+
+    free(buffer);
+
+    errno = 0;
+    int flushFailed = fflush(destination) != 0;
+    int flushError = errno;
+    errno = 0;
+    int closeFailed = fclose(destination) != 0;
+    int closeError = errno;
+    if (!failure && (flushFailed || closeFailed)) {
+        ephoneSetWriteError(errorBuffer, errorBufferSize, flushFailed ? flushError : closeError,
+                            @"Cannot close the extracted file.");
+        failure = 1;
+    }
+
+    int closeStatus = gzclose(source);
+    if (!failure && closeStatus != Z_OK) {
+        ephoneSetInflateError(errorBuffer, errorBufferSize,
+                              @"The gzip checksum or trailer is wrong. The file is damaged.");
+        failure = 1;
+    }
+
+    if (failure) {
+        return -1;
+    }
     return (int64_t)written;
 }

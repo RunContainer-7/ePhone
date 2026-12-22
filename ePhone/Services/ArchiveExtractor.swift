@@ -16,6 +16,7 @@ enum ArchiveError: LocalizedError {
     case unsafePath(String)
     case encryptionUnsupported
     case noSpaceNeeded(requiredBytes: Int64, freeBytes: Int64)
+    case noSpace(String)
     case decompressionFailed(String)
 
     var errorDescription: String? {
@@ -32,6 +33,8 @@ enum ArchiveError: LocalizedError {
             return "Encrypted archives are not supported. Use an unencrypted firmware file."
         case .noSpaceNeeded(let required, let free):
             return "Not enough free space. Need \(ByteCountFormatter.string(fromByteCount: required, countStyle: .file)), have \(ByteCountFormatter.string(fromByteCount: free, countStyle: .file))."
+        case .noSpace(let detail):
+            return detail
         case .decompressionFailed(let detail):
             return "Decompression failed: \(detail)"
         }
@@ -321,10 +324,14 @@ struct ArchiveExtractor {
 
             switch entry.method {
             case 0:
-                try copyRange(from: handle,
-                              offset: Int64(dataOffset),
-                              length: Int64(entry.compressedSize),
-                              to: destination)
+                do {
+                    try copyRange(from: handle,
+                                  offset: Int64(dataOffset),
+                                  length: Int64(entry.compressedSize),
+                                  to: destination)
+                } catch {
+                    throw mapWriteError(error)
+                }
             case 8:
                 try inflateEntry(sourcePath: archive.path,
                                  sourceOffset: dataOffset,
@@ -363,8 +370,31 @@ struct ArchiveExtractor {
         }
         if written < 0 {
             let message = String(cString: errorBuffer)
-            throw ArchiveError.decompressionFailed(message.isEmpty ? "The DEFLATE stream is damaged." : message)
+            throw mapDecoderError(message.isEmpty ? "The DEFLATE stream is damaged." : message)
         }
+    }
+
+    /// Maps a message from the C decoders. A full disk gets a clear free-space
+    /// error instead of a decompression error.
+    private static func mapDecoderError(_ message: String) -> ArchiveError {
+        if message.hasPrefix("Not enough free space") {
+            return .noSpace(message)
+        }
+        return .decompressionFailed(message)
+    }
+
+    /// Maps a Foundation write error. A full disk gets the same clear message.
+    private static func mapWriteError(_ error: Error) -> ArchiveError {
+        if let archiveError = error as? ArchiveError {
+            return archiveError
+        }
+        let nsError = error as NSError
+        let outOfSpace = (nsError.domain == NSCocoaErrorDomain && nsError.code == NSFileWriteOutOfSpaceError)
+            || (nsError.domain == NSPOSIXErrorDomain && nsError.code == Int(ENOSPC))
+        if outOfSpace {
+            return .noSpace("Not enough free space to unpack the image. Free some space and try again.")
+        }
+        return .unreadableArchive(error.localizedDescription)
     }
 
     private static func copyRange(from handle: FileHandle,
@@ -433,7 +463,7 @@ struct ArchiveExtractor {
         do {
             try output.write(to: destination, options: .atomic)
         } catch {
-            throw ArchiveError.unreadableArchive(error.localizedDescription)
+            throw mapWriteError(error)
         }
 
         progress(1.0)
@@ -454,7 +484,7 @@ struct ArchiveExtractor {
         }
         if count < 0 {
             let message = String(cString: errorBuffer)
-            throw ArchiveError.decompressionFailed(message.isEmpty ? "The tar.gz archive could not be unpacked." : message)
+            throw mapDecoderError(message.isEmpty ? "The tar.gz archive could not be unpacked." : message)
         }
         progress(1.0)
         let archiveURL = archive.standardizedFileURL
@@ -464,32 +494,26 @@ struct ArchiveExtractor {
     // MARK: - GZIP (single file)
 
     /// Decompresses a single gzip file such as a LuneOS .wic.gz disk image and
-    /// writes the plain uncompressed file beside it.
+    /// writes the plain uncompressed file beside it. The C decoder streams
+    /// through a fixed 256 KiB buffer, so a multi-gigabyte image never sits in
+    /// memory (the old in-memory path needed about 4 GB of RAM for LuneOS).
     private static func gunzip(archive: URL,
                                to directory: URL,
                                progress: @escaping (Double) -> Void) throws -> [URL] {
         progress(0.05)
-        let compressed: Data
-        do {
-            compressed = try Data(contentsOf: archive, options: .mappedIfSafe)
-        } catch {
-            throw ArchiveError.unreadableArchive(error.localizedDescription)
-        }
-        let unpacked: Data
-        do {
-            unpacked = try GzipArchive.unarchive(archive: compressed)
-        } catch {
-            throw ArchiveError.decompressionFailed("The gzip file could not be unpacked: \(error.localizedDescription)")
-        }
-        progress(0.9)
         let name = archive.lastPathComponent.lowercased().hasSuffix(".gz")
             ? String(archive.lastPathComponent.dropLast(3))
             : archive.lastPathComponent + ".out"
         let destination = directory.appendingPathComponent(name)
-        do {
-            try unpacked.write(to: destination, options: .atomic)
-        } catch {
-            throw ArchiveError.decompressionFailed(error.localizedDescription)
+        var errorBuffer = [CChar](repeating: 0, count: 512)
+        let written = archive.path.withCString { source in
+            destination.path.withCString { target in
+                ephone_gunzip_file(source, target, &errorBuffer, errorBuffer.count)
+            }
+        }
+        if written < 0 {
+            let message = String(cString: errorBuffer)
+            throw mapDecoderError(message.isEmpty ? "The gzip file is damaged." : message)
         }
         progress(1.0)
         return [destination]
@@ -541,7 +565,11 @@ struct ArchiveExtractor {
             if FileManager.default.fileExists(atPath: destination.path) {
                 try FileManager.default.removeItem(at: destination)
             }
-            try contents.write(to: destination, options: .atomic)
+            do {
+                try contents.write(to: destination, options: .atomic)
+            } catch {
+                throw mapWriteError(error)
+            }
             result.append(destination)
             if result.count % 500 == 0 {
                 progress(min(0.95, 0.4 + Double(result.count) / Double(max(entries.count, 1)) * 0.55))
