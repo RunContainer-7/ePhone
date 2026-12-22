@@ -93,7 +93,7 @@ enum BrandTheme {
         case .quantumOS: return "atom"
         case .iphone: return "applelogo"
         case .android: return "android"
-        case .linux: return "terminal.fill"
+        case .linux: return "phone.fill"
         case .xiaomi: return "circle.hexagongrid.fill"
         case .samsung: return "s.circle.fill"
         case .huawei: return "h.circle.fill"

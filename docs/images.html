@@ -58,7 +58,7 @@
     <a href="build.html">Build from source</a>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/ePhone-ios/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v2.2.6 · build 58<br>iOS 15.0 or later</div>
+    <div class="side-meta">v2.2.6 · build 59<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
@@ -71,7 +71,7 @@
     <ol class="steps">
       <li>
         <h3>Free images can be hosted</h3>
-        <p>If the image and the software behind it are free, ePhone can offer a copy. Compuxter / QuantumOS and ePhone Linux Phone 1.0 are built by this project. Ubuntu Touch is free software and comes from UBports' own server.</p>
+        <p>If the image and the software behind it are free, ePhone can offer a copy. Compuxter / QuantumOS is built by this project. Ubuntu Touch is free software and comes from UBports' own server.</p>
       </li>
       <li>
         <h3>Owner images stay with the owner</h3>
@@ -79,7 +79,7 @@
       </li>
       <li>
         <h3>Outside copies are linked, not hosted</h3>
-        <p>Some files live on a community archive instead of the owner's server, such as the Windows 10 Mobile ZIP and the HyperOS 2, One UI 8, OxygenOS 16, ColorOS 16, HiOS 15 and XOS 14 images. The app downloads them from the listed source and does not mirror them. The owner's terms still apply.</p>
+        <p>Some files live on a community archive instead of the owner's server, such as the Windows 10 Mobile ZIP and the HyperOS 2, One UI 8, OxygenOS 16, ColorOS 16, HiOS 15 and XOS 14 images. The app downloads them from the listed source and does not mirror them. The OxygenOS 16, ColorOS 16, HiOS 15 and XOS 14 ZIPs live on SourceForge: the app opens each SourceForge download page and streams the file from its mirror. The owner's terms still apply.</p>
       </li>
       <li>
         <h3>Your images stay yours</h3>
@@ -94,21 +94,20 @@
         <thead><tr><th>Image</th><th>Source</th><th>How ePhone gets it</th></tr></thead>
         <tbody>
           <tr><td>Compuxter / QuantumOS 1.0</td><td>This project</td><td>A 16 MB ZIP on the <code>quantumos-v2</code> release. One tap on the first tile. Offline in v1. <a href="quantumos.html">Guide</a>.</td></tr>
-          <tr><td>ePhone Linux Phone 1.0 (Debian 12 + Phosh)</td><td>This project</td><td>A 606 MB ZIP on the <code>linux-phone-v1</code> release, SHA-256 checked. One tap on the Linux tile. <a href="linux.html">Guide</a>.</td></tr>
-          <tr><td>Ubuntu Touch (UBports, PinePhone)</td><td>UBports' server</td><td>Root filesystem (362 MB), device package (30 MB) and keyring, each SHA-256 checked, unpacked as plain files under <code>ubuntutouch/</code>. Second Linux preset. Does not boot.</td></tr>
+          <tr><td>Ubuntu Touch (UBports, PinePhone)</td><td>UBports' server</td><td>Root filesystem (362 MB), device package (30 MB) and keyring, each SHA-256 checked, unpacked as plain files under <code>ubuntutouch/</code>. The Linux tile's only preset. Does not boot yet. <a href="linux.html">Guide</a>.</td></tr>
           <tr><td>LineageOS 24 QEMU VM</td><td>jqssun/android-lineage-qemu release on GitHub</td><td>One 1.12 GB image. Serves the Pixel tile and is the hidden base for the GSI presets. The archive is deleted after it unpacks. No Google apps.</td></tr>
           <tr><td>OpenHarmony 7.0 QEMU phone (ARM64)</td><td>harmony-contrib/ohos-qemu release</td><td>A 1.06 GB <code>.tar.gz</code>, SHA-256 checked, unpacked on the device. Mate tile preset. Up to 4 cores and 1–4 GB RAM.</td></tr>
           <tr><td>HyperOS 2 GSI</td><td>Community Internet Archive item (unofficial port by beyondgsi)</td><td>Raw 6.1 GB image. Xiaomi tile preset downloads it with the LineageOS base, checks its MD5 and attaches it as the third disk. Needs about 11 GB free.</td></tr>
           <tr><td>One UI 8 GSI</td><td>Community Internet Archive copy of a MysticGSI build</td><td>4.5 GB ZIP, unpacked to the largest system image. Samsung tile preset attaches it to the LineageOS base. Needs about 17 GB free.</td></tr>
-          <tr><td>OxygenOS 16 GSI</td><td>Mystic GSI folder on SourceForge</td><td>5.0 GB ZIP with a 9.5 GB system image, SHA-256 checked. OnePlus tile preset. Needs about 20 GB free.</td></tr>
-          <tr><td>ColorOS 16 GSI</td><td>Mystic GSI folder on SourceForge</td><td>4.5 GB ZIP with an 8.3 GB system image, MD5 checked. OPPO tile preset. Needs about 18 GB free, including the LineageOS base.</td></tr>
-          <tr><td>HiOS 15 GSI</td><td>NOPSGSI folder on SourceForge</td><td>6.7 GB ZIP, MD5 checked. Tecno tile preset. Needs about 22 GB free, including the LineageOS base.</td></tr>
-          <tr><td>XOS 14 GSI</td><td>NOPSGSI folder on SourceForge</td><td>5.4 GB ZIP, MD5 checked. Infinix tile preset. Needs about 19 GB free, including the LineageOS base.</td></tr>
+          <tr><td>OxygenOS 16 GSI</td><td>Mystic GSI folder on SourceForge</td><td>5.0 GB ZIP with a 9.5 GB system image, SHA-256 checked. OnePlus tile preset; the app opens the SourceForge download page and streams the file from the mirror. Needs about 20 GB free.</td></tr>
+          <tr><td>ColorOS 16 GSI</td><td>Mystic GSI folder on SourceForge</td><td>4.5 GB ZIP with an 8.3 GB system image, MD5 checked. OPPO tile preset; the app opens the SourceForge download page and streams the file from the mirror. Needs about 18 GB free, including the LineageOS base.</td></tr>
+          <tr><td>HiOS 15 GSI</td><td>NOPSGSI folder on SourceForge</td><td>6.7 GB ZIP, MD5 checked. Tecno tile preset; the app opens the SourceForge download page and streams the file from the mirror. Needs about 22 GB free, including the LineageOS base.</td></tr>
+          <tr><td>XOS 14 GSI</td><td>NOPSGSI folder on SourceForge</td><td>5.4 GB ZIP, MD5 checked. Infinix tile preset; the app opens the SourceForge download page and streams the file from the mirror. Needs about 19 GB free, including the LineageOS base.</td></tr>
           <tr><td>LuneOS webOS (PinePhone)</td><td>webOS-ports GitHub release</td><td>1.64 GB <code>.wic.gz</code>, SHA-256 checked, unpacked to a plain file under <code>webos/</code>. Palm tile. Does not boot yet.</td></tr>
           <tr><td>Firefox OS 1.3 stock firmware</td><td>Community Internet Archive copy</td><td>114 MB <code>.tar.xz</code>, MD5 checked, unpacked to plain files under <code>firefoxos/</code>. Alcatel tile. Does not boot yet.</td></tr>
           <tr><td>BlackBerry 10 Device Simulator</td><td>Community Internet Archive copy</td><td>1.16 GB Linux installer, MD5 checked, kept as a plain file under <code>blackberry/</code>. BlackBerry tile. Does not boot yet.</td></tr>
+          <tr><td>Fire OS 8.3.3.8 update (Fire HD 10, 13th Gen)</td><td>Amazon's update server</td><td>1.4 GB <code>.bin</code> block update, SHA-256 checked, kept as a plain file under <code>fireos/</code>. Amazon tile. It is not a disk image, so it does not boot yet.</td></tr>
           <tr><td>Windows 10 Mobile 14393 (x86)</td><td>Community Internet Archive ZIP</td><td>2.2 GB ZIP with a 2.9 GB VHD, SHA-256 checked. Windows Phone x86 preset. Needs about 6 GB free; reached the Start screen in a PC test.</td></tr>
-          <tr><td>Windows 10 ARM32 VHD</td><td>You supply it</td><td>A licensed, prepared 32-bit ARM VHD. The app reads it locally and never uploads it. A Lumia firmware file is not a VHD.</td></tr>
         </tbody>
       </table>
     </div>
@@ -120,10 +119,10 @@
         <tbody>
           <tr><td>One UI (Samsung)</td><td>One-tap GSI preset, unproven</td><td>Third-party One UI 8 image from a community copy. No One UI boot in QEMU is documented yet. The Galaxy tile downloads it with the LineageOS base.</td></tr>
           <tr><td>HyperOS (Xiaomi)</td><td>One-tap GSI preset, unproven</td><td>Third-party HyperOS 2 image from a community copy. A different HyperOS 3 image has a QEMU boot report from another project. The Redmi tile preset is still untested in ePhone.</td></tr>
-          <tr><td>Fire OS (Amazon)</td><td>Not available yet</td><td>Amazon publishes tablet update files, not a disk image. A community repack of the Fire HD 10 update does not boot on ePhone's QEMU machine yet. No stand-in is offered.</td></tr>
+          <tr><td>Fire OS (Amazon)</td><td>One-tap files preset, unproven</td><td>The real Fire OS 8.3.3.8 block update from Amazon's server, kept as a plain file under <code>fireos/</code>. It is not a disk image, so no boot yet. A community repack exists for the Android Emulator, not for ePhone's QEMU machine. No LineageOS stand-in.</td></tr>
           <tr><td>OpenHarmony (Huawei)</td><td>One-tap preset, unproven</td><td>A ready ARM64 QEMU phone package from harmony-contrib. Upstream warns that emulation can be too slow for a reliable boot. HarmonyOS itself is proprietary and is not offered.</td></tr>
           <tr><td>Windows 10 Mobile 14393 (x86)</td><td>One-tap preset, PC test reached Start screen</td><td>The disk comes from a community Internet Archive ZIP, not from Microsoft's server. It runs on the x86 engine. No iPhone boot has been seen yet.</td></tr>
-          <tr><td>Windows 10 ARM32</td><td>Bring your own VHD</td><td>The second Windows Phone preset takes a prepared 32-bit ARM VHD. The stock engine is not patched for the PC-only TrustZone recipe, so a VHD alone is not claimed to boot. Lumia firmware is device-only.</td></tr>
+          <tr><td>Windows 10 ARM32</td><td>PC guide only</td><td>Not a tile preset. The PC recipe takes a prepared 32-bit ARM VHD; the stock engine is not patched for the PC-only TrustZone step, so a VHD alone is not claimed to boot. Lumia firmware is device-only.</td></tr>
           <tr><td>Windows Phone 8.1 and 7</td><td>Not offered</td><td>Windows Phone 8.1 is x86 inside a Microsoft installer; an unpacked copy stopped at the loading spinner in a PC test. Windows Phone 7 uses an emulator ROM format, not a bootable VHD.</td></tr>
         </tbody>
       </table>
@@ -142,7 +141,7 @@
       <li>One-tap images are checked with SHA-256 or MD5 before they are used.</li>
       <li>Every downloaded archive is deleted as soon as it has unpacked, so it does not stay on the phone. <a href="data.html#cache">How downloads are cleaned up</a>.</li>
       <li>If a download, checksum check or unpack fails, ePhone deletes the partial file, the temporary archive and the half-created phone folder. Leftover temporary files are cleared at launch.</li>
-      <li>Vendor entries open a source page or accept a direct file link from you. ePhone never uploads your files.</li>
+      <li>Vendor entries open their source page, a direct file link, or a SourceForge file link (the app resolves it to the mirror), and accept a direct file link from you. ePhone never uploads your files.</li>
       <li>The iPhone tile downloads no Apple firmware. It opens the built-in test engine and only reads a kernelcache you pick.</li>
     </ul>
 

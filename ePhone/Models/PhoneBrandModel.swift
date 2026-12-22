@@ -151,13 +151,13 @@ enum PhoneBrand: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .quantumOS: return "QuantumOS 1.0 · experimental"
         case .iphone: return "Platform test · not real iOS"
-        case .linux: return "Debian 12 + Phosh · experimental"
+        case .linux: return "Ubuntu Touch · experimental"
         // Every brand tile shows the real system name, marked experimental.
         // It stays experimental until a boot on a real iPhone is confirmed.
         case .xiaomi: return "HyperOS 2 GSI · experimental"
         case .samsung: return "One UI 8 GSI · experimental"
         case .huawei: return "OpenHarmony 7.0 · experimental"
-        case .amazon: return "Fire OS · not available yet"
+        case .amazon: return "Fire OS 8 · experimental"
         case .oneplus: return "OxygenOS 16 GSI · experimental"
         case .palm: return "webOS (experimental)"
         case .oppo: return "ColorOS (experimental)"
@@ -199,7 +199,7 @@ enum PhoneBrand: String, Codable, CaseIterable, Identifiable {
     /// True for the brands that use an Android boot path.
     var isAndroidFamily: Bool {
         switch self {
-        case .android, .xiaomi, .samsung, .huawei, .amazon, .oneplus, .oppo, .tecno, .infinix: return true
+        case .android, .xiaomi, .samsung, .huawei, .oneplus, .oppo, .tecno, .infinix: return true
         case .iphone, .linux, .quantumOS, .windowsPhone, .palm, .alcatel, .blackberry: return false
         }
     }
@@ -231,11 +231,11 @@ enum PhoneBrand: String, Codable, CaseIterable, Identifiable {
         case .quantumOS: return "Compuxter / QuantumOS 1.0 (Built-in, experimental)"
         case .iphone: return "ePhone Engine platform test (not real iOS)"
         case .android: return "Pixel / LineageOS 24 (QEMU VM, experimental)"
-        case .linux: return "Debian / Phosh Linux Phone (one tap, experimental)"
+        case .linux: return "PinePhone / Ubuntu Touch (files only, experimental)"
         case .xiaomi: return "Redmi / HyperOS 2 GSI (one tap setup)"
         case .samsung: return "Galaxy / One UI 8 GSI (one tap setup)"
         case .huawei: return "Mate / OpenHarmony 7.0 (QEMU phone)"
-        case .amazon: return "Fire / Fire OS (not available yet)"
+        case .amazon: return "Fire / Fire OS 8 (files only, experimental)"
         case .oneplus: return "OnePlus / OxygenOS 16 GSI (one tap setup)"
         case .palm: return "Palm / LuneOS (webOS, files only, experimental)"
         case .oppo: return "OPPO / ColorOS GSI (one tap setup)"
@@ -253,7 +253,7 @@ enum PhoneBrand: String, Codable, CaseIterable, Identifiable {
         case .quantumOS: return "atom"
         case .iphone: return "iphone.homebutton"
         case .android: return "circle.grid.2x2.fill"
-        case .linux: return "terminal.fill"
+        case .linux: return "phone.fill"
         case .xiaomi: return "sparkles"
         case .samsung: return "square.stack.3d.up.fill"
         case .huawei: return "globe"
@@ -382,7 +382,7 @@ enum PhoneBrand: String, Codable, CaseIterable, Identifiable {
     /// True for the Android-family launchers that show a navigation bar.
     var usesAndroidNavigationBar: Bool {
         switch self {
-        case .android, .xiaomi, .samsung, .huawei, .amazon, .oneplus, .oppo, .tecno, .infinix: return true
+        case .android, .xiaomi, .samsung, .huawei, .oneplus, .oppo, .tecno, .infinix: return true
         case .iphone, .linux, .quantumOS, .windowsPhone, .palm, .alcatel, .blackberry: return false
         }
     }
@@ -634,12 +634,9 @@ struct FirmwareCatalogItem: Identifiable, Codable, Hashable {
     var extraFiles: [FirmwareExtraFile] = []
     /// Guest system name for a one-tap GSI preset, e.g. "One UI 8".
     var guestSystem: String? = nil
-    /// True for a tile whose real system has no working image yet. The tile
-    /// stays visible with a clear "not available yet" message and no stand-in.
-    var notAvailableYet: Bool = false
     /// Sub-folder under the device folder that receives an unpacked plain-file
-    /// payload (Ubuntu Touch, LuneOS, Firefox OS, BlackBerry 10). Empty means
-    /// the device folder itself.
+    /// payload (Ubuntu Touch, LuneOS, Firefox OS, BlackBerry 10, Fire OS).
+    /// Empty means the device folder itself.
     var plainFolder: String = ""
 
     /// Free space the one-tap setup needs, in MB: the payload archive, its
@@ -675,10 +672,16 @@ struct FirmwareCatalogItem: Identifiable, Codable, Hashable {
 
     /// True when the URL looks like a file the downloader can stream.
     /// Source pages are shown as "Source page" and need a local file or a
-    /// direct link from the user.
+    /// direct link from the user. SourceForge file links end in "/download"
+    /// and send the real file to the app, so the file name just before
+    /// "/download" counts.
     var isDirectFileURL: Bool {
         guard let url = URL(string: downloadURL) else { return false }
-        let extensionName = url.pathExtension.lowercased()
+        var path = url.path
+        if path.lowercased().hasSuffix("/download") {
+            path = String(path.dropLast("/download".count))
+        }
+        let extensionName = (path as NSString).pathExtension.lowercased()
         let known = ["zip", "ipsw", "xz", "img", "bin", "qcow2", "iso", "vhd", "vhdx", "tar", "gz"]
         return known.contains(extensionName)
     }
@@ -721,38 +724,12 @@ enum FirmwareCatalog {
         shipsOwnDisks: true
     )
 
-    // ePhone Linux Phone 1.0 is a real Debian 12 ARM64 + Phosh phone image
-    // built in this repository and hosted on the ePhone release page. The ZIP
-    // holds the arm64 kernel (Image), the initramfs and a 6 GB ext4 root disk.
-    // QEMU boots the kernel directly on the virt machine with no UEFI and no
-    // GRUB; the app creates a data disk for /home. GDM logs in as ephone
-    // (password ephone) and starts Phosh. A PC QEMU test on 20 December 2026
-    // reached the Phosh app grid at 720 x 1440; an iPhone boot is not observed
-    // yet and the interpreter is slow. The release asset SHA-256 is pinned.
-    static let linuxPhoneID = "linux-phone-phosh-arm64"
-    static let linuxPhoneURL = "https://github.com/RunContainer-7/ePhone/releases/download/linux-phone-v1/ePhone-Linux-Phone-1.0.zip"
-    static let linuxPhoneSHA256 = "a2ee2569dc5e9e816210275f8700ef040afabaeeae828628a97eeae39dfed616"
-
-    static let linuxPhone = FirmwareCatalogItem(
-        id: linuxPhoneID,
-        brand: .linux,
-        title: "Debian / Phosh Linux Phone (one tap, experimental)",
-        version: "Debian 12 · Phosh · ARM64 · experimental",
-        downloadURL: linuxPhoneURL,
-        archiveType: .zip,
-        sizeMB: 606,
-        qemuArgs: [],
-        sha256: linuxPhoneSHA256,
-        availability: .freeHosted,
-        availabilityNote: "ePhone Linux Phone 1.0: Debian 12 ARM64 with Phosh and GDM autologin, built in this repository. One tap downloads the 606 MB ZIP (SHA-256 checked), unpacks the 6 GB root disk, the kernel and the initramfs, and creates a data disk for /home. It boots its own kernel directly on QEMU virt with no UEFI and no GRUB. Login is ephone / ephone. The image is free software and every file is editable. A PC QEMU test reached the Phosh app grid at 720 × 1440; an iPhone boot has not been seen yet, and the interpreter is slow. Experimental and unproven.",
-        expandedSizeMB: 6144
-    )
-
-    // Ubuntu Touch (UBports) for the PinePhone is free software. UBports
-    // publishes it as a system-image update: a rootfs tar.xz (about 362 MB),
-    // a device tar.xz (about 30 MB) and a keyring. The three files live on
-    // UBports' own server. ePhone links to them, checks each SHA-256 and
-    // unpacks them to plain files the user can change.
+    // Ubuntu Touch (UBports) for the PinePhone is free software, and it is
+    // the only Linux preset. UBports publishes it as a system-image update:
+    // a rootfs tar.xz (about 362 MB), a device tar.xz (about 30 MB) and a
+    // keyring. The three files come in one tap from UBports' own server.
+    // ePhone links to them, checks each SHA-256 and unpacks them to plain
+    // files the user can change.
     static let ubuntuTouchID = "linux-ubuntutouch-pinephone"
     static let ubuntuTouchRootfsURL = "https://system-image.ubports.com/pool/ubports-0c802f412bf028e1664fe39e54ea58fe6d180131161773bda89efdadecc79ad0.tar.xz"
     static let ubuntuTouchRootfsSHA256 = "a3e2ca282fbf1eab7ce5f33b3d2ab75aa00f7f6b2d8057b09a3e9a909e508049"
@@ -862,7 +839,7 @@ enum FirmwareCatalog {
         qemuArgs: [],
         sha256: oxygenOSGSISHA256,
         availability: .outsideDownload,
-        availabilityNote: "An unofficial OxygenOS 16 GSI port from OnePlus (OP595DL1) firmware by Mystic GSI, from the project's free SourceForge folder. ePhone checks the SHA-256 of the 5.0 GB ZIP (one 9.5 GB system.img inside). ePhone links to it and does not host it; OnePlus firmware terms apply and no open licence is granted. SourceForge can show a browser check to scripts; if the download is refused, use the MysticCloud link in the Mystic GSI channel. One tap also downloads the free LineageOS 24 VM (1.07 GB) as the base and attaches the OxygenOS image as the third disk. Setup needs about 20 GB free. In the LineageOS boot menu, set SELinux to Permissive and choose Boot GSI from /dev/block/vdc. No OxygenOS boot in ePhone has been seen.",
+        availabilityNote: "An unofficial OxygenOS 16 GSI port from OnePlus (OP595DL1) firmware by Mystic GSI, from the project's free SourceForge folder. ePhone checks the SHA-256 of the 5.0 GB ZIP (one 9.5 GB system.img inside). ePhone links to it and does not host it; OnePlus firmware terms apply and no open licence is granted. One tap also downloads the free LineageOS 24 VM (1.07 GB) as the base and attaches the OxygenOS image as the third disk. Setup needs about 20 GB free. In the LineageOS boot menu, set SELinux to Permissive and choose Boot GSI from /dev/block/vdc. No OxygenOS boot in ePhone has been seen.",
         shipsOwnDisks: true,
         expandedSizeMB: oxygenOSGSIExpandedMB,
         md5: oxygenOSGSIMD5,
@@ -1078,38 +1055,31 @@ enum FirmwareCatalog {
     )
 
     // Fire OS is Amazon's proprietary Android-based system for Fire tablets.
-    // Amazon publishes block update files, not a disk image, and no Fire OS
-    // image has been made to work in ePhone yet. The tile stays with a clear
-    // "not available yet" state and does not use LineageOS as a stand-in.
-    static let amazonFireOS = FirmwareCatalogItem(
-        id: "amazon-fire-os",
-        brand: .amazon,
-        title: "Fire / Fire OS (not available yet)",
-        version: "Fire OS 8 · not available yet · experimental",
-        downloadURL: "https://www.amazon.com/gp/help/customer/display.html?nodeId=G2JXLC4L34GX73TE",
-        archiveType: .raw,
-        sizeMB: 0,
-        qemuArgs: [],
-        availability: .userImport,
-        availabilityNote: "Fire OS is not available yet. Amazon publishes Fire OS only as block update files for Fire tablets, and a repack for ePhone's QEMU virt machine does not boot yet. The tile shows Fire OS and no stand-in system; no LineageOS choice is offered here. This entry opens Amazon's own update page. No ePhone preset downloads Fire OS yet.",
-        notAvailableYet: true
-    )
+    // Amazon publishes block update files, not a disk image. The Fire HD 10
+    // (13th Gen) Fire OS 8.3.3.8 update comes from Amazon's own update bucket;
+    // the SHA-256 is from the fireos-archive list. ePhone checks it and keeps
+    // the file as a plain file under fireos/. No Fire OS boot in ePhone yet:
+    // the community repack (worthdoingbadly/fireos-android-emulator-repack)
+    // builds an Android Emulator image that does not boot on QEMU virt.
+    static let amazonFireOSID = "amazon-fire-os"
+    static let amazonFireOSURL = "https://fireos-tablet-src.s3.us-west-2.amazonaws.com/4amHNOvwW4KDYd5xDz75MnJ9nn/update-Fire_HD10_13th_Gen-RS8338_user_3339_0030132734852.bin"
+    static let amazonFireOSSHA256 = "4de7898ce718a11e924f33eb9ba504e59c26d79d86515c457d3ac45c44e79e0e"
+    static let amazonFireOSSizeMB = 1396
 
-    static let androidGSI = FirmwareCatalogItem(
-        id: "android-aosp-arm64",
-        brand: .android,
-        title: "AOSP GSI (bring a boot image)",
-        version: "Android 17 AOSP GSI (ARM64)",
-        downloadURL: "https://dl.google.com/developers/android/cinnamonbun/images/gsi/aosp_arm64-exp-DP11.261109.008-17035420-a06d64a4.zip",
-        archiveType: .zip,
-        sizeMB: 1900,
-        qemuArgs: [
-            "-device", "virtio-tablet",
-            "-device", "virtio-keyboard",
-            "-append", "console=ttyAMA0 androidboot.hardware=ranchu androidboot.selinux=permissive"
-        ],
+    static let amazonFireOS = FirmwareCatalogItem(
+        id: amazonFireOSID,
+        brand: .amazon,
+        title: "Fire / Fire OS 8 (files only, experimental)",
+        version: "Fire OS 8.3.3.8 · Fire HD 10 · ARM64 · experimental · unproven",
+        downloadURL: amazonFireOSURL,
+        archiveType: .raw,
+        sizeMB: amazonFireOSSizeMB,
+        qemuArgs: [],
+        sha256: amazonFireOSSHA256,
         availability: .ownerDownload,
-        availabilityNote: "A GSI is not a full phone. You must add a matching kernel and boot image."
+        availabilityNote: "Amazon's own Fire OS 8.3.3.8 update file for the Fire HD 10 (13th Gen), the real Fire OS block update (1.4 GB) from Amazon's update server. ePhone checks the SHA-256 and keeps it as a plain file under fireos/ in the phone folder. It is a block update file, not a disk image, so no Fire OS boot in ePhone yet: the community repack worthdoingbadly/fireos-android-emulator-repack builds an Android Emulator image from it, and that image does not boot on ePhone's QEMU virt machine. Amazon's terms apply; ePhone does not host the file. Experimental and unproven.",
+        guestSystem: "Fire OS 8.3.3.8",
+        plainFolder: "fireos"
     )
 
     // Windows 10 Mobile build 14393 is the oldest Microsoft phone emulator
@@ -1139,19 +1109,6 @@ enum FirmwareCatalog {
         guestArchitecture: .x86
     )
 
-    static let windowsPhoneVHD = FirmwareCatalogItem(
-        id: "windowsphone-10-arm32",
-        brand: .windowsPhone,
-        title: "Windows disk (bring an ARM32 VHD)",
-        version: "32-bit ARM Windows · experimental",
-        downloadURL: "https://betawiki.net/wiki/Windows_10_build_15035",
-        archiveType: .raw,
-        sizeMB: 3200,
-        qemuArgs: [],
-        availability: .userImport,
-        availabilityNote: "A licensed 32-bit ARM Windows VHD must come from you. Microsoft's phone emulator images are x86; use the x86 preset for those. On a PC, build 15035 needs a prepared VHD, Linaro 32-bit ARM UEFI 15.10/15.12, an ARM32 virtio-blk driver and a TrustZone-forced QEMU build. The stock ePhone core is not patched, so importing a VHD alone is not claimed to boot."
-    )
-
     /// Entries offered as normal create paths. The iPhone row does not offer an
     /// Apple image in this sheet.
     static let defaultItems: [FirmwareCatalogItem] = [
@@ -1168,11 +1125,8 @@ enum FirmwareCatalog {
         palmLuneOS,
         alcatelFirefoxOS,
         blackberry10Simulator,
-        androidGSI,
-        linuxPhone,
         linuxUbuntuTouch,
-        windowsPhoneX86,
-        windowsPhoneVHD
+        windowsPhoneX86
     ]
 
     /// Every catalogue entry. Kept separate from the create list so a policy

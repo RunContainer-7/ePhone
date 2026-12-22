@@ -397,20 +397,6 @@ struct CreatePhoneSheetView: View {
                             .foregroundColor(.orange.opacity(0.85))
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    if preset.notAvailableYet {
-                        Label("Fire OS is not available yet. This tile shows the real system name and no stand-in. No preset downloads Fire OS yet.",
-                              systemImage: "exclamationmark.triangle")
-                            .font(.system(size: 9, weight: .medium, design: .rounded))
-                            .foregroundColor(.orange.opacity(0.85))
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    if selectedBrand == .windowsPhone && preset.guestArchitecture != .x86 && pendingImportURL == nil && customURL.isEmpty {
-                        Label("Windows Phone needs a bootable ARM32 VHD. Import a file or paste a direct link. No image ships.",
-                              systemImage: "info.circle")
-                            .font(.system(size: 9, weight: .medium, design: .rounded))
-                            .foregroundColor(.orange.opacity(0.85))
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
                     if selectedBrand != .windowsPhone && pendingImportURL == nil && !preset.isDirectFileURL && customURL.isEmpty {
                         Label("This entry links to a download page. Add a direct link or import a file.",
                               systemImage: "info.circle")
@@ -528,30 +514,6 @@ struct CreatePhoneSheetView: View {
                         .font(.system(size: 9, weight: .medium, design: .rounded))
                         .foregroundColor(.orange.opacity(0.85))
                         .fixedSize(horizontal: false, vertical: true)
-                } else if preset.id == FirmwareCatalog.linuxPhoneID {
-                    VStack(spacing: 14) {
-                        sliderRow(title: "Guest RAM",
-                                  value: SystemMetrics.ramText(ramMB),
-                                  binding: Binding<Double>(get: { Double(ramMB) }, set: { ramMB = Int($0) }),
-                                  range: ramRange(brand: selectedBrand, preset: preset),
-                                  step: 256)
-                        sliderRow(title: "Data disk (/home)",
-                                  value: "\(storageGB) GB",
-                                  binding: Binding<Double>(get: { Double(storageGB) }, set: { storageGB = Int($0) }),
-                                  range: 4.0...64.0,
-                                  step: 2)
-                        VStack(alignment: .leading, spacing: 6) {
-                            resourceFact(title: "CPU", value: "2 cores")
-                            resourceFact(title: "Root disk", value: "6 GB (fixed)")
-                            resourceFact(title: "Display", value: "720 × 1440")
-                        }
-                        ramHeadroomNote
-                    }
-                    Label("ePhone Linux Phone 1.0: Debian 12 ARM64 with Phosh and GDM autologin. One tap downloads the 606 MB ZIP from the ePhone GitHub release, checks the SHA-256, unpacks the 6 GB root disk, kernel and initramfs and creates the data disk. It boots its own kernel directly on QEMU virt with no UEFI and no GRUB. Login is ephone / ephone (also the sudo password). A PC QEMU test reached the Phosh app grid at 720 × 1440; an iPhone boot has not been seen yet, and software emulation is slow. The files are plain and editable. Experimental and unproven.",
-                          systemImage: "shippingbox")
-                        .font(.system(size: 9, weight: .medium, design: .rounded))
-                        .foregroundColor(.white.opacity(0.55))
-                        .fixedSize(horizontal: false, vertical: true)
                 } else if preset.id == FirmwareCatalog.ubuntuTouchID {
                     VStack(alignment: .leading, spacing: 6) {
                         resourceFact(title: "Format", value: "Plain files (ubuntutouch/)")
@@ -559,6 +521,17 @@ struct CreatePhoneSheetView: View {
                         resourceFact(title: "Checks", value: "SHA-256 on all three files")
                     }
                     Label("Ubuntu Touch by UBports for the PinePhone (16.04, arm64). One tap downloads the rootfs (362 MB), the device package (30 MB) and the keyring from UBports' own server, checks all three SHA-256 values and unpacks them to plain files under ubuntutouch/. Nothing is wrapped: the kernel, disks and system files are normal files you can change, and Ubuntu Touch includes the OpenStore for apps. No boot in ePhone yet: the PinePhone kernel targets its Allwinner A64 hardware, not the QEMU virt board. Experimental and unproven.",
+                          systemImage: "exclamationmark.triangle")
+                        .font(.system(size: 9, weight: .medium, design: .rounded))
+                        .foregroundColor(.orange.opacity(0.85))
+                        .fixedSize(horizontal: false, vertical: true)
+                } else if preset.id == FirmwareCatalog.amazonFireOSID {
+                    VStack(alignment: .leading, spacing: 6) {
+                        resourceFact(title: "Format", value: "Plain file (fireos/)")
+                        resourceFact(title: "File", value: "Fire OS 8.3.3.8 update, 1.4 GB")
+                        resourceFact(title: "Checks", value: "SHA-256")
+                    }
+                    Label("Amazon's own Fire OS 8.3.3.8 update for the Fire HD 10 (13th Gen, arm64). One tap downloads the real block update file (1.4 GB) from Amazon's update server, checks its SHA-256 and keeps it as a plain file under fireos/. It is not a disk image, so no Fire OS boot in ePhone yet: the community repack worthdoingbadly/fireos-android-emulator-repack builds an Android Emulator image from it, and that image does not boot on ePhone's QEMU virt machine. Amazon's terms apply. Experimental and unproven.",
                           systemImage: "exclamationmark.triangle")
                         .font(.system(size: 9, weight: .medium, design: .rounded))
                         .foregroundColor(.orange.opacity(0.85))
@@ -782,7 +755,7 @@ struct CreatePhoneSheetView: View {
     }
 
     private var canStartCreation: Bool {
-        !provisioner.isBusy && selectedBrand.hasShippedCore && !needsLocalImage && !preset.notAvailableYet
+        !provisioner.isBusy && selectedBrand.hasShippedCore && !needsLocalImage
     }
 
     private var createBar: some View {
@@ -852,13 +825,11 @@ struct CreatePhoneSheetView: View {
                         }
                         Text(provisioner.isBusy
                              ? "Working…"
-                             : (preset.notAvailableYet
-                                ? "Not available yet"
-                                : (needsLocalImage
-                                   ? "Import a file first"
-                                   : (provisioner.phase == .failed
-                                      ? "Retry"
-                                      : (pendingImportURL == nil ? "Create ePhone" : "Install local file")))))
+                             : (needsLocalImage
+                                ? "Import a file first"
+                                : (provisioner.phase == .failed
+                                   ? "Retry"
+                                   : (pendingImportURL == nil ? "Create ePhone" : "Install local file"))))
                             .font(.system(size: 13, weight: .heavy, design: .rounded))
                     }
                     .foregroundColor(.black)
@@ -871,11 +842,9 @@ struct CreatePhoneSheetView: View {
             }
 
             if provisioner.phase == .idle {
-                Text(preset.notAvailableYet
-                     ? "Fire OS is not available yet."
-                     : (needsLocalImage
-                        ? "Import a \(selectedBrand.firmwareFormat.displayName) file, or paste a direct link."
-                        : "Downloads \(preset.sizeText) · \(presetArchitecture.displayName)"))
+                Text(needsLocalImage
+                     ? "Import a \(selectedBrand.firmwareFormat.displayName) file, or paste a direct link."
+                     : "Downloads \(preset.sizeText) · \(presetArchitecture.displayName)")
                     .font(.system(size: 8, weight: .medium, design: .rounded))
                     .foregroundColor(.white.opacity(0.3))
             }
@@ -1010,8 +979,8 @@ struct CreatePhoneSheetView: View {
         coreInstalled = QEMUCoreSupport.report(for: brand, architecture: architecture).isFileFound
     }
 
-    /// RAM and core check follow the preset, so switching between the x86
-    /// Windows preset and the ARM32 VHD preset picks the right default and core.
+    /// RAM and core check follow the preset, so each brand preset picks the
+    /// right default and core.
     private func applyPresetDefaults(_ item: FirmwareCatalogItem) {
         ramMB = defaultRAM(for: selectedBrand, preset: item)
         if item.shipsOwnDisks {

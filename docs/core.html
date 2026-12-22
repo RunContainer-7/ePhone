@@ -58,7 +58,7 @@
     <a href="build.html">Build from source</a>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/ePhone-ios/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v2.2.6 · build 58<br>iOS 15.0 or later</div>
+    <div class="side-meta">v2.2.6 · build 59<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
@@ -82,7 +82,7 @@
           <tr><td>Build recipe</td><td>Husk, pinned in <code>Core/build-core-ios.sh</code></td></tr>
           <tr><td>Target</td><td>arm64 iOS 15.0 or later. QEMU targets ARM (<code>aarch64-softmmu</code>) and x86 (<code>x86_64-softmmu</code>).</td></tr>
           <tr><td>CPU mode</td><td>TCG interpreter in the base-name libraries; stock TCG JIT with a split W^X memory allocator in the <code>-jit</code> libraries.</td></tr>
-          <tr><td>Libraries</td><td><code>libqemu-system-aarch64.dylib</code> runs Linux, Android and 32-bit ARM Windows. <code>libqemu-system-x86_64.dylib</code> runs Windows 10 Mobile. Each comes in an interpreter and a JIT version, plus spare signed copies in the IPA.</td></tr>
+          <tr><td>Libraries</td><td><code>libqemu-system-aarch64.dylib</code> runs Linux and Android. <code>libqemu-system-x86_64.dylib</code> runs Windows 10 Mobile. Each comes in an interpreter and a JIT version, plus spare signed copies in the IPA.</td></tr>
           <tr><td>Firmware</td><td>AArch64 and ARM32 UEFI firmware, plus <code>pcbios/</code> with SeaBIOS, the VGA ROM and the e1000 network ROMs.</td></tr>
           <tr><td>License</td><td>GPL-2.0-or-later, like QEMU.</td></tr>
         </tbody>
@@ -137,12 +137,10 @@
       <table>
         <thead><tr><th>Guest</th><th>How QEMU starts it</th></tr></thead>
         <tbody>
-          <tr><td>ePhone Linux Phone 1.0</td><td>Direct kernel boot on <code>virt</code> with 2 cores, 720 × 1440 display, virtio disks, tablet, keyboard, entropy and a user-mode network card. No UEFI and no GRUB.</td></tr>
           <tr><td>Compuxter / QuantumOS</td><td>Direct kernel boot on <code>virt</code>, 2 cores, 480 × 1040 display, no UEFI.</td></tr>
           <tr><td>LineageOS 24 (Pixel)</td><td>UEFI firmware, two virtio disks, a UEFI variable store, USB input, virtio network and entropy.</td></tr>
           <tr><td>GSI phones</td><td>The LineageOS machine with the vendor system image attached as a third disk.</td></tr>
           <tr><td>Windows 10 Mobile 14393 (x86)</td><td><code>q35</code> machine, Core 2 Duo, 2 cores, IDE disk, standard VGA, USB tablet and keyboard, e1000 network card and the bundled BIOS ROMs.</td></tr>
-          <tr><td>Windows Phone ARM32 VHD</td><td><code>virt</code> machine, Cortex-A15, 32-bit ARM UEFI firmware and the supplied VHD. Experimental and not device-tested.</td></tr>
           <tr><td>iPhone tile</td><td>Not QEMU. It opens the <a href="engine.html">original ARMv6 engine</a>.</td></tr>
         </tbody>
       </table>
@@ -163,7 +161,7 @@
     <ul>
       <li>No audio. QEMU always starts with audio disabled.</li>
       <li>No GPU acceleration. The guest uses a virtual display and the app copies frames on the CPU.</li>
-      <li>No host keyboard. ePhone sends touch and a few hardware keys. Guests such as Phosh bring their own on-screen keyboard.</li>
+      <li>No host keyboard. ePhone sends touch and a few hardware keys. Guests that have an on-screen keyboard bring their own.</li>
       <li>No snapshots. The engine does not provide the save and load commands.</li>
       <li>One loaded copy cannot start twice. Each boot loads another copy (bundled copies first, then an APFS clone in the temporary folder that is deleted right after it loads), so one app launch has no boot limit and, with APFS cloning, needs no extra disk space. Every loaded copy stays in memory until ePhone closes.</li>
       <li>The iPhone tile is separate and does not use these libraries.</li>

@@ -4,19 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Download ePhone · ePhone Docs</title>
-  <meta name="description" content="Download ePhone 2.2.6 build 58 for iPhone and iPad. Get the IPA, its SHA-256, install steps and what is new, in plain language.">
+  <meta name="description" content="Download ePhone 2.2.6 build 59 for iPhone and iPad. Get the IPA, its SHA-256, install steps and what is new, in plain language.">
   <link rel="icon" type="image/png" href="assets/icon.png">
   <link rel="apple-touch-icon" href="assets/icon.png">
   <link rel="stylesheet" href="assets/style.css">
   <meta name="theme-color" content="#06080b">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Download ePhone · ePhone Docs">
-  <meta property="og:description" content="Download ePhone 2.2.6 build 58 for iPhone and iPad. Get the IPA, its SHA-256, install steps and what is new, in plain language.">
+  <meta property="og:description" content="Download ePhone 2.2.6 build 59 for iPhone and iPad. Get the IPA, its SHA-256, install steps and what is new, in plain language.">
   <meta property="og:image" content="https://ephone-ios.github.io/ePhone/assets/icon.png">
   <meta property="og:url" content="https://ephone-ios.github.io/ePhone/download.html">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Download ePhone · ePhone Docs">
-  <meta name="twitter:description" content="Download ePhone 2.2.6 build 58 for iPhone and iPad. Get the IPA, its SHA-256, install steps and what is new, in plain language.">
+  <meta name="twitter:description" content="Download ePhone 2.2.6 build 59 for iPhone and iPad. Get the IPA, its SHA-256, install steps and what is new, in plain language.">
   <link rel="canonical" href="https://ephone-ios.github.io/ePhone/download.html">
   <script src="assets/site.js" defer></script>
 </head>
@@ -58,20 +58,20 @@
     <a href="build.html">Build from source</a>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/ePhone-ios/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v2.2.6 · build 58<br>iOS 15.0 or later</div>
+    <div class="side-meta">v2.2.6 · build 59<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
   <main class="content" id="content">
 <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Docs</a><span class="sep">/</span><span>Download</span></nav>
     <h1>Download ePhone</h1>
-    <p class="lead">Version 2.2.6, build 58. This is the free IPA for iPhone and iPad. It already contains the app and the emulator engines. You only need to sign it before you install it.</p>
+    <p class="lead">Version 2.2.6, build 59. This is the free IPA for iPhone and iPad. It already contains the app and the emulator engines. You only need to sign it before you install it.</p>
 
     <div class="download-card">
       <img class="dl-icon" src="assets/icon.png" alt="ePhone app icon">
       <div class="dl-main">
         <h3>ePhone 2.2.6</h3>
-        <p class="dl-sub">Ad-hoc IPA for iPhone and iPad. Build 58.</p>
+        <p class="dl-sub">Ad-hoc IPA for iPhone and iPad. Build 59.</p>
         <div class="dl-meta"><span>iOS 15.0+</span><span>·</span><span>63.9 MB</span><span>·</span><span>arm64</span></div>
         <div class="sha"><span class="sha-label">SHA-256</span><code id="sha-value">703d95c9c2fdb05b0b9900369f43d57ddb09f44574e82bf88056f62dd4f6543a</code><button type="button" data-copy="#sha-value">copy</button></div>
       </div>
@@ -86,12 +86,13 @@
       <p>Apple does not let an ad-hoc IPA install from a browser. Sign it with a <strong>development certificate</strong> using AltStore, SideStore, Sideloadly, Feather, Scarlet or Xcode. A free Apple ID certificate lasts 7 days; a paid Apple Developer certificate lasts a year. On supported iOS versions you can install it directly with TrollStore or with LiveContainer after <strong>Force Sign</strong>. Keep the <code>Frameworks</code> folder: the emulator engines are inside it. Use a development certificate if you want the optional JIT mode; a distribution certificate turns JIT off. <a href="installation.html">Full install steps</a>.</p>
     </div>
 
-        <h2 id="new">What is new in build 58</h2>
-    <p>Build 58 frees the phone storage after each tile unpacks and removes the last boot limit without JIT.</p>
+        <h2 id="new">What is new in build 59</h2>
+    <p>Build 59 gives every tile one working one-tap preset, adds a Fire OS 8 download to the Amazon tile, and makes the Linux tile Ubuntu Touch only.</p>
     <ul>
-      <li><strong>Downloaded archives are deleted after unpack.</strong> The ZIP or gzip file is removed as soon as it unpacks, so the archive does not stay on the phone. For a GSI phone, the LineageOS base archive is deleted first, before the GSI unpack starts. The old <code>FirmwareCache</code> folder from earlier builds is removed at launch.</li>
-      <li><strong>Booting without JIT works all session, even on a full phone.</strong> When the bundled engine copies are used up, ePhone clones the core into its temporary folder with no extra disk space (a plain copy is the fallback), loads it and deletes the file again. No engine file is needed from you.</li>
-      <li><strong>No more “Needs …” or “test a core” messages.</strong> ePhone loads the engine on Boot by itself, and the core screens show the built-in engine as installed. Build 58 keeps every fix from earlier builds, including the build 57 space check and unpack fixes. <a href="core.html#loader">How the engine loads</a>.</li>
+      <li><strong>OPPO, OnePlus, Tecno and Infinix download in one tap again.</strong> Their SourceForge links end in <code>/download</code>, so ePhone treated them as web pages and showed <strong>SOURCE PAGE</strong> with the Create button off. Build 59 reads the file name before <code>/download</code>: the tile now shows <strong>DIRECT FILE</strong> and streams the ZIP from the SourceForge mirror.</li>
+      <li><strong>One preset per tile.</strong> The Linux tile now offers only <strong>PinePhone / Ubuntu Touch</strong> by UBports, as plain files; the Debian 12 + Phosh terminal image is gone. The extra AOSP GSI and Windows ARM32 VHD presets are gone too. The Pixel tile keeps LineageOS 24 and the Windows Phone tile keeps the x86 preset, so every tile has one preset.</li>
+      <li><strong>Amazon Fire OS download.</strong> The Amazon tile now has a one-tap preset for the real Fire OS 8.3.3.8 update for the Fire HD 10 (13th Gen): 1.4 GB from Amazon's own update server. ePhone checks its SHA-256 and keeps it as a plain file under <code>fireos/</code>. It is a block update file, not a disk image, so it does not boot yet. No community Fire OS image boots on ePhone's QEMU machine yet; only Android Emulator repack scripts exist.</li>
+      <li><strong>LineageOS is not offered on Xiaomi.</strong> The Xiaomi tile offers only HyperOS 2. The LineageOS 24 VM stays only as the hidden base disk that the GSI presets boot on.</li>
     </ul>
 
 <h2 id="inside">What is in this download</h2>
@@ -100,14 +101,14 @@
         <thead><tr><th>Part</th><th>Size</th><th>What it does</th></tr></thead>
         <tbody>
           <tr><td>The ePhone app</td><td>—</td><td>SwiftUI interface, controls, downloads, phone library and the original iPhone test engine.</td></tr>
-          <tr><td>ARM engine (interpreter and JIT)</td><td>about 33.5 MB each</td><td>Runs Linux, Android and 32-bit ARM Windows phones. The app loads a fresh copy for every boot and clones new copies as needed, so there is no boot limit in one session.</td></tr>
+          <tr><td>ARM engine (interpreter and JIT)</td><td>about 33.5 MB each</td><td>Runs Android phones and imported Linux disks. The app loads a fresh copy for every boot and clones new copies as needed, so there is no boot limit in one session.</td></tr>
           <tr><td>x86 engine (interpreter and JIT)</td><td>about 28 MB each</td><td>Runs the 32-bit Windows 10 Mobile 14393 preset. It uses fresh copies the same way.</td></tr>
-          <tr><td>Firmware</td><td>two 64 MB files plus small BIOS files</td><td>UEFI firmware for ARM64 and ARM32, and BIOS/VGA ROMs for x86. QuantumOS and the Linux phone start their kernels directly and do not need UEFI.</td></tr>
+          <tr><td>Firmware</td><td>two 64 MB files plus small BIOS files</td><td>UEFI firmware for ARM64, and BIOS/VGA ROMs for x86. QuantumOS starts its kernel directly and does not need UEFI.</td></tr>
           <tr><td>The IPA itself</td><td>63.9 MB download</td><td>About 452 MB after install. It is compressed, so the engines take much more space once installed.</td></tr>
         </tbody>
       </table>
     </div>
-    <p>Guest systems such as Linux, Android and Windows are separate disk images. The app downloads some for you; for others you supply the image. <a href="images.html">How images work</a>.</p>
+    <p>Guest systems such as Android and Windows are separate disk images. The app downloads most for you; for others you supply the image. <a href="images.html">How images work</a>.</p>
 
     <h2 id="install">Install in three steps</h2>
     <ol class="steps">
@@ -128,9 +129,9 @@
     <h2 id="other-os">How to run another system</h2>
     <p>ePhone is the emulator. The other phone's system is a separate disk image.</p>
     <ul>
-      <li><strong>One tap inside the app:</strong> Compuxter (QuantumOS), ePhone Linux Phone 1.0, the Pixel LineageOS 24 phone, the extra system image (GSI) presets on Xiaomi, Samsung, OnePlus, OPPO, Tecno and Infinix, the Huawei OpenHarmony 7.0 preset, the Windows 10 Mobile 14393 x86 preset, and the Palm webOS, Alcatel Firefox OS and BlackBerry 10 files presets. The three files presets download plain files and do not boot yet.</li>
-      <li><strong>You bring the image:</strong> the Windows Phone ARM32 virtual disk (VHD), an AOSP system image, or a vendor system image you are allowed to use.</li>
-      <li><strong>Not available:</strong> Fire OS on the Amazon tile, and a finished iPhone OS boot on the iPhone tile.</li>
+      <li><strong>One tap inside the app:</strong> Compuxter (QuantumOS), the Pixel LineageOS 24 phone, the system image (GSI) presets on Xiaomi, Samsung, OnePlus, OPPO, Tecno and Infinix, the Huawei OpenHarmony 7.0 preset, Ubuntu Touch on the Linux tile, the Fire OS 8 update on the Amazon tile, the Windows 10 Mobile 14393 x86 preset, and the Palm webOS, Alcatel Firefox OS and BlackBerry 10 files presets. The Ubuntu Touch, Fire OS and other files presets download plain files and do not boot yet.</li>
+      <li><strong>You bring the image:</strong> a vendor system image you are allowed to use, or any image that matches the tile and CPU type.</li>
+      <li><strong>Not available:</strong> a finished iPhone OS boot on the iPhone tile.</li>
     </ul>
     <p>Read the <a href="images.html">images page</a> for sources and rules.</p>
 
@@ -148,7 +149,7 @@
       <li><strong>Build 53:</strong> safer boots, cleaner downloads, better error messages, real Android Home key and several crash fixes.</li>
       <li><strong>Build 52:</strong> QuantumOS v2 (no Linux wording on screen), one-time RAM tuning, spare engine copies so you can boot more than once per app launch, and failed downloads now clean up after themselves.</li>
       <li><strong>Build 50:</strong> the <strong>My iPhone</strong> panel checks your device and recommends RAM and CPU cores for each phone. <strong>Optimise all phones</strong> applies it in one tap.</li>
-      <li><strong>Build 48:</strong> ePhone Linux Phone 1.0 (Debian 12 + Phosh) one-tap preset, plus a RAM button on every phone card.</li>
+      <li><strong>Build 48:</strong> a one-tap Linux preset (removed in build 59), plus a RAM button on every phone card.</li>
       <li><strong>Build 45:</strong> six new experimental tiles: Palm (webOS), OPPO (ColorOS), Tecno (HiOS), Infinix (XOS), Alcatel (Firefox OS) and BlackBerry (BlackBerry 10).</li>
       <li><strong>Build 42:</strong> the Windows 10 Mobile 14393 x86 preset and the x86 engine.</li>
       <li><strong>Build 41:</strong> QuantumOS 1.0 on the Compuxter tile, with its own kernel, shell, apps and local store.</li>

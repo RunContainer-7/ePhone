@@ -191,7 +191,7 @@ final class QEMUEngineManager: ObservableObject {
         guard instance.brand.hasShippedCore else {
             let reason = instance.brand.coreUnavailableReason
                 ?? "This build has no core for \(instance.brand.displayName)."
-            state = .failed(reason + " Create a Linux phone to use the shipped ARM64 core.")
+            state = .failed(reason)
             appendLog("Boot blocked: \(reason)")
             return
         }

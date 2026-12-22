@@ -58,7 +58,7 @@
     <a href="build.html">Build from source</a>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/ePhone-ios/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v2.2.6 · build 58<br>iOS 15.0 or later</div>
+    <div class="side-meta">v2.2.6 · build 59<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
@@ -77,7 +77,7 @@
       <li>An iPhone or iPad with iOS or iPadOS 15.0 or later.</li>
       <li>A way to install the IPA: AltStore, SideStore, Sideloadly, Feather, Scarlet, LiveContainer or Xcode. TrollStore works on the iOS versions it supports. The <a href="installation.html">installation page</a> explains each one.</li>
       <li>An Apple ID certificate, or TrollStore. A free Apple ID certificate lasts 7 days. A paid Apple Developer certificate lasts a year. TrollStore needs no certificate.</li>
-      <li>Free space and a Wi-Fi connection for the image download. Compuxter needs under 1 GB. The Linux phone needs about 8 GB. Android needs about 6 GB. GSI phones need 11–22 GB. Windows 10 Mobile needs about 6 GB.</li>
+      <li>Free space and a Wi-Fi connection for the image download. Compuxter needs under 1 GB. Ubuntu Touch files need about 3 GB. Android needs about 6 GB. GSI phones need 11–22 GB. Fire OS 8 needs about 2 GB. Windows 10 Mobile needs about 6 GB.</li>
     </ul>
 
     <h2 id="steps">Your first phone</h2>
@@ -120,13 +120,12 @@
     <p><a href="quantumos.html">Read the QuantumOS guide</a> for the app list, screenshots and limits.</p>
 
     <h2 id="linux">Try the Linux phone</h2>
-    <p>Pick <strong>Linux</strong> and keep the first preset, <strong>Debian / Phosh Linux Phone</strong>. It uses ePhone Linux Phone 1.0, which is Debian 12 with the Phosh phone interface.</p>
+    <p>Pick <strong>Linux</strong>. It has one preset, <strong>PinePhone / Ubuntu Touch (files only)</strong>, by UBports.</p>
     <ul>
-      <li>Choose guest RAM from 1 to 4 GB (2 GB by default) and a data disk from 4 to 64 GB (8 GB by default).</li>
-      <li>The download is 606 MB. Keep about 8 GB free during setup.</li>
-      <li>A PC test reached the Phosh app grid in about 200 seconds. On an iPhone it can take much longer, and no iPhone boot has been seen yet.</li>
-      <li>The login is <code>ephone</code> with password <code>ephone</code>.</li>
-      <li>The second preset, <strong>Ubuntu Touch (files only)</strong>, downloads plain files but does not boot.</li>
+      <li>The download is about 392 MB in three files. Keep about 3 GB free during setup.</li>
+      <li>The files unpack under <code>ubuntutouch/</code>. Everything is a plain file you can read and edit.</li>
+      <li>It does not boot yet: the PinePhone kernel does not target ePhone's QEMU board. There is no RAM slider for this preset.</li>
+      <li>The old Debian 12 + Phosh preset is not offered any more.</li>
     </ul>
     <p><a href="linux.html">Read the Linux phone guide</a> for all details.</p>
 
@@ -145,7 +144,7 @@
       <li>The download is 2.2 GB. Keep about 6 GB free. The disk unpacks to 2.9 GB and can grow up to 10 GB as Windows writes to it.</li>
       <li>It uses 1536 MB of RAM by default and 2 cores.</li>
       <li>A PC test reached the Windows 10 Mobile Start screen. No iPhone boot has been seen yet, and this path is very slow without JIT.</li>
-      <li>The second preset takes a 32-bit ARM Windows virtual disk (VHD) that you supply. A Lumia firmware file is not a VHD.</li>
+      <li>The tile has no other preset. A 32-bit ARM build 15035 VHD is only a PC guide, and a Lumia firmware file is not a disk.</li>
     </ul>
     <p><a href="brands.html#windows">Read the Windows Phone notes</a>.</p>
 
@@ -155,17 +154,16 @@
     <h2 id="ram">Change RAM later</h2>
     <p>Every phone card has a <strong>RAM</strong> button. Tap it, choose a value and tap <strong>Save</strong>. The new value is used at the next boot.</p>
     <ul>
-      <li>The range depends on the system: 512–2048 MB for QuantumOS, 1024–2048 MB for Windows 10 Mobile, 1024–4096 MB for Linux, GSI and OpenHarmony, and 2048–4096 MB for the plain LineageOS phone.</li>
+      <li>The range depends on the system: 512–2048 MB for QuantumOS, 1024–2048 MB for Windows 10 Mobile, 1024–4096 MB for GSI and OpenHarmony, and 2048–4096 MB for the plain LineageOS phone.</li>
       <li>Every range is capped by the memory iOS lets ePhone use. A lower value leaves more memory for iOS.</li>
       <li>Tap the <strong>My iPhone</strong> banner to see your iPhone's model, CPU cores and memory. Its sheet shows the recommended RAM and CPU cores for every phone, and <strong>Optimise all phones</strong> sets the recommended RAM on every phone in one tap.</li>
-      <li>Plain-files presets (Ubuntu Touch, webOS, Firefox OS, BlackBerry 10) do not start an emulator, so they have no RAM setting.</li>
+      <li>Plain-files presets (Ubuntu Touch, webOS, Firefox OS, BlackBerry 10, Fire OS 8) do not start an emulator, so they have no RAM setting.</li>
     </ul>
 
     <h2 id="first-boot">What the first boot looks like</h2>
     <p>ePhone only shows frames that come from the guest system. It never draws a fake screen. A first boot can take several minutes without JIT.</p>
     <ul>
       <li><strong>Compuxter:</strong> a Compuxter boot screen, then the QuantumOS home screen.</li>
-      <li><strong>Linux:</strong> a waiting screen, then the Phosh lock screen and app grid.</li>
       <li><strong>Android and Windows Phone:</strong> firmware first, then the guest's own boot screen. Windows 10 Mobile shows a blue Windows logo on black first.</li>
       <li>If the screen stays black or waiting for a long time, check the app log and <code>serial.log</code> in the phone folder. <a href="troubleshooting.html#black">What to check</a>.</li>
     </ul>
@@ -175,7 +173,7 @@
       <a class="card" href="linux.html">
         <span class="card-kicker">Guide</span>
         <h3>Linux phone</h3>
-        <p>What the Debian 12 + Phosh preset sets up, what happens during boot and its current limits.</p>
+        <p>What the Ubuntu Touch files preset downloads, where the files go and its current limits.</p>
         <span class="card-go">Linux guide →</span>
       </a>
       <a class="card" href="brands.html">

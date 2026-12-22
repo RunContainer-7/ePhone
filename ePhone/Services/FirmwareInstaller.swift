@@ -89,12 +89,12 @@ struct FirmwareInstaller {
                                       directory: directory,
                                       files: allFiles,
                                       log: log)
-        case .palm, .alcatel, .blackberry:
+        case .palm, .alcatel, .blackberry, .amazon:
             return try installPlainFiles(instance: instance,
                                          catalogItem: catalogItem,
                                          directory: directory,
                                          log: log)
-        case .android, .xiaomi, .samsung, .amazon, .oneplus, .oppo, .tecno, .infinix:
+        case .android, .xiaomi, .samsung, .oneplus, .oppo, .tecno, .infinix:
             return try installAndroid(instance: instance,
                                       catalogItem: catalogItem,
                                       directory: directory,
@@ -517,11 +517,11 @@ struct FirmwareInstaller {
                               installedAt: Date())
     }
 
-    // MARK: - Plain files (LuneOS, Firefox OS, BlackBerry 10)
+    // MARK: - Plain files (LuneOS, Firefox OS, BlackBerry 10, Fire OS)
 
-    /// Installs a preset whose download is a real image unpacked to plain,
-    /// editable files (webos/, firefoxos/, blackberry/). No boot is claimed:
-    /// the image targets phone or simulator hardware, not QEMU virt.
+    /// Installs a preset whose download is kept as plain, editable files
+    /// (webos/, firefoxos/, blackberry/, fireos/). No boot is claimed: the
+    /// image targets phone, tablet or simulator hardware, not QEMU virt.
     private static func installPlainFiles(instance: VirtualPhoneInstance,
                                           catalogItem: FirmwareCatalogItem?,
                                           directory: URL,
@@ -537,11 +537,20 @@ struct FirmwareInstaller {
         }
         log("\(instance.brand.displayName): \(plain.count) plain file(s) under \(folder)/.")
         let systemName = catalogItem?.guestSystem ?? instance.brand.platformLine
-        let notes = [
-            "\(systemName) from \(catalogItem?.title ?? instance.brand.displayName). ePhone checks the download checksum before unpacking it.",
-            "Everything is a plain file you can change: \(folder)/ holds the unpacked system files. There is no locked wrapper.",
-            "No boot in ePhone yet. This image targets its phone hardware (or a VMware-style simulator), not the QEMU virt board, so ePhone has not booted it. Experimental and unproven."
-        ]
+        let notes: [String]
+        if instance.brand == .amazon {
+            notes = [
+                "\(systemName) from Amazon's own update server for the Fire HD 10 (13th Gen). ePhone checks the SHA-256 and keeps the block update file as a plain file under fireos/.",
+                "The file is an Amazon block update, not a disk image. Building a bootable system image from it needs a PC repack: see the community project worthdoingbadly/fireos-android-emulator-repack.",
+                "No boot in ePhone yet: the repacked Android Emulator image does not boot on the QEMU virt machine. Experimental and unproven."
+            ]
+        } else {
+            notes = [
+                "\(systemName) from \(catalogItem?.title ?? instance.brand.displayName). ePhone checks the download checksum before unpacking it.",
+                "Everything is a plain file you can change: \(folder)/ holds the unpacked system files. There is no locked wrapper.",
+                "No boot in ePhone yet. This image targets its phone hardware (or a VMware-style simulator), not the QEMU virt board, so ePhone has not booted it. Experimental and unproven."
+            ]
+        }
         return DeviceManifest(primaryDisk: "\(folder)/\(plain.first?.lastPathComponent ?? "")",
                               userDataDisk: nil,
                               snapshotDisk: nil,
@@ -632,12 +641,7 @@ struct FirmwareInstaller {
             // fixed serials so Linux finds them as /dev/vda and /dev/vdb.
             biosName = nil
             notes.append("The Linux kernel (kernel) and initramfs (initrd.img) boot directly on QEMU virt. No UEFI firmware and no GRUB are used.")
-            if catalogItem?.id == FirmwareCatalog.linuxPhoneID {
-                notes.append("Debian 12 ARM64 with Phosh. GDM logs in as ephone (password ephone) and starts Phosh. /home is the data disk, which is created on first boot.")
-                notes.append("The disk, kernel and initramfs are normal files in the device folder. Nothing is locked and the kernel is not signed.")
-                notes.append("A PC QEMU test on 20 December 2026 reached the Phosh app grid at 720 × 1440. An iPhone boot has not been seen yet, and the interpreter is slow.")
-            }
-            notes.append("The app adds a QEMU user-mode network card (guest 10.0.2.15, host 10.0.2.2), a virtio tablet and a virtio keyboard, so Phosh can be used with touch and has no network setup step.")
+            notes.append("The app adds a QEMU user-mode network card (guest 10.0.2.15, host 10.0.2.2), a virtio tablet and a virtio keyboard, so the guest can be used with touch and has no network setup step.")
             notes.append("The guest uses 2 cores. RAM comes from the phone's Guest RAM setting, capped by the memory headroom iOS gives ePhone. Change it from the phone card at any time.")
             log("Attached the Linux kernel and initramfs for direct boot (no UEFI).")
         } else {

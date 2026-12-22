@@ -58,7 +58,7 @@
     <a href="build.html">Build from source</a>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/ePhone-ios/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v2.2.6 · build 58<br>iOS 15.0 or later</div>
+    <div class="side-meta">v2.2.6 · build 59<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
@@ -78,7 +78,7 @@
         <thead><tr><th>Brand</th><th>System</th><th>How you get it</th><th>Status</th></tr></thead>
         <tbody>
           <tr><td><strong>Compuxter</strong></td><td>QuantumOS 1.0 (free, built by this project)</td><td>One tap in the app, 16 MB</td><td><span class="pill info">Boots in PC test · apps open</span></td></tr>
-          <tr><td><strong>Linux</strong></td><td>Debian 12 + Phosh (ePhone Linux Phone 1.0); Ubuntu Touch files preset</td><td>One tap in the app, 606 MB; files preset about 392 MB</td><td><span class="pill info">PC test reached Phosh</span></td></tr>
+          <tr><td><strong>Linux</strong></td><td>Ubuntu Touch files preset (UBports, PinePhone)</td><td>One tap, plain files, about 392 MB</td><td><span class="pill warn">Files only</span></td></tr>
           <tr><td><strong>iPhone</strong></td><td>ePhone test engine (iPhone 3G frame)</td><td>Built into the app</td><td><span class="pill info">Test only</span></td></tr>
           <tr><td><strong>Android</strong></td><td>LineageOS 24 (Pixel frame)</td><td>One tap in the app, 1.12 GB</td><td><span class="pill warn">No boot seen yet</span></td></tr>
           <tr><td><strong>Xiaomi</strong></td><td>HyperOS 2 GSI (Redmi frame)</td><td>One tap, about 7 GB total</td><td><span class="pill warn">No boot seen yet</span></td></tr>
@@ -91,12 +91,12 @@
           <tr><td><strong>Palm</strong></td><td>webOS (LuneOS, PinePhone)</td><td>One tap, plain files, 1.64 GB</td><td><span class="pill warn">Files only</span></td></tr>
           <tr><td><strong>Alcatel</strong></td><td>Firefox OS 1.3 (One Touch Fire)</td><td>One tap, plain files, 114 MB</td><td><span class="pill warn">Files only</span></td></tr>
           <tr><td><strong>BlackBerry</strong></td><td>BlackBerry 10.3.1 Device Simulator</td><td>One tap, plain file, 1.16 GB</td><td><span class="pill warn">Files only</span></td></tr>
-          <tr><td><strong>Amazon</strong></td><td>Fire OS (Fire frame)</td><td>Not available</td><td><span class="pill bad">Not available yet</span></td></tr>
-          <tr><td><strong>Windows Phone</strong></td><td>Windows 10 Mobile 14393 (x86); Windows 10 ARM32 VHD</td><td>One tap, 2.2 GB; or bring your own VHD</td><td><span class="pill warn">PC test reached Start screen</span></td></tr>
+          <tr><td><strong>Amazon</strong></td><td>Fire OS 8 update (Fire HD 10, 13th Gen)</td><td>One tap, plain file, 1.4 GB</td><td><span class="pill warn">Files only</span></td></tr>
+          <tr><td><strong>Windows Phone</strong></td><td>Windows 10 Mobile 14393 (x86)</td><td>One tap, 2.2 GB</td><td><span class="pill warn">PC test reached Start screen</span></td></tr>
         </tbody>
       </table>
     </div>
-    <p class="small">GSI means a system image that runs on top of the LineageOS base. VHD means a virtual hard disk file: one file that acts as a Windows disk. ePhone does not host vendor images; the app downloads them from the sources listed on the <a href="images.html">images page</a>.</p>
+    <p class="small">GSI means a system image that runs on top of the LineageOS base. ePhone does not host vendor images; the app downloads them from the sources listed on the <a href="images.html">images page</a>. A SourceForge link counts as a file link here: the app opens the SourceForge download page and streams the file from its mirror. Every tile has one preset.</p>
 
     <h2 id="images">Add a system from a file or a link</h2>
     <p>Most tiles download their own image. When a tile needs a file from you, follow these steps. You need the full ePhone app, because the engines are inside it.</p>
@@ -107,11 +107,11 @@
       </li>
       <li>
         <h3>Pick the brand and preset</h3>
-        <p>Compuxter, Linux, Android, Xiaomi, Samsung, OnePlus, OPPO, Tecno, Infinix, Huawei, Palm, Alcatel, BlackBerry and Windows Phone open their own presets. The iPhone tile opens the test engine. Amazon shows Fire OS as not available yet.</p>
+        <p>Compuxter, Linux, Android, Xiaomi, Samsung, OnePlus, OPPO, Tecno, Infinix, Huawei, Palm, Alcatel, BlackBerry and Windows Phone open their own presets. The iPhone tile opens the test engine. Every other tile opens its one preset.</p>
       </li>
       <li>
         <h3>Get the image file</h3>
-        <p>Use the table below. A direct file ends in <code>.zip</code>, <code>.xz</code>, <code>.img</code>, <code>.vhd</code> or <code>.bin</code>. A source page is a web page, not a file. Download the file on a computer or in Safari and keep it in Files.</p>
+        <p>Use the table below. A direct file ends in <code>.zip</code>, <code>.xz</code>, <code>.img</code>, <code>.vhd</code> or <code>.bin</code>, or is a SourceForge file link that ends in <code>/download</code>. A source page is a web page, not a file. Download the file on a computer or in Safari and keep it in Files.</p>
       </li>
       <li>
         <h3>Import it</h3>
@@ -132,14 +132,14 @@
         </tbody>
       </table>
     </div>
-    <p class="small">ZIP and XZ files are unpacked inside the app. Keep free space for the unpacked image. An XZ file larger than 1.5 GB compressed may not fit in memory; unpack it on a computer first. The image must match the brand and CPU type: ARM64 for Linux, Android and the GSI phones, 32-bit x86 for Windows 10 Mobile, or 32-bit ARM for the ARM32 Windows preset.</p>
+    <p class="small">ZIP and XZ files are unpacked inside the app. Keep free space for the unpacked image. An XZ file larger than 1.5 GB compressed may not fit in memory; unpack it on a computer first. The image must match the brand and CPU type: ARM64 for Linux, Android and the GSI phones, or 32-bit x86 for Windows 10 Mobile.</p>
 
     <h2 id="images-source">Where to get an image</h2>
     <p>Most tiles download their own image in one tap. The full list, with sizes and sources, is on the <a href="images.html#catalogue">images page</a>.</p>
     <ul>
-      <li><strong>One tap in the app:</strong> Compuxter (QuantumOS, 16 MB), ePhone Linux Phone 1.0 (606 MB), Ubuntu Touch files, the LineageOS 24 phone (1.12 GB), HyperOS 2, One UI 8, OxygenOS 16, ColorOS 16, HiOS 15, XOS 14, OpenHarmony 7.0 (1.06 GB), the Palm, Alcatel and BlackBerry files presets, and the Windows 10 Mobile 14393 x86 preset (2.2 GB).</li>
-      <li><strong>You supply the file:</strong> the Windows Phone ARM32 VHD, an AOSP system image, or a vendor system image you are allowed to use.</li>
-      <li><strong>No image available:</strong> Fire OS on the Amazon tile, and iPhone OS on the iPhone tile (the test engine only loads a kernelcache you pick).</li>
+      <li><strong>One tap in the app:</strong> Compuxter (QuantumOS, 16 MB), Ubuntu Touch files, the LineageOS 24 phone (1.12 GB), HyperOS 2, One UI 8, OxygenOS 16, ColorOS 16, HiOS 15, XOS 14, OpenHarmony 7.0 (1.06 GB), the Fire OS 8 update file (1.4 GB), the Palm, Alcatel and BlackBerry files presets, and the Windows 10 Mobile 14393 x86 preset (2.2 GB).</li>
+      <li><strong>You supply the file:</strong> a vendor system image you are allowed to use, or any image that matches the brand and CPU type. Import it with the down-arrow button.</li>
+      <li><strong>No image available:</strong> iPhone OS on the iPhone tile (the test engine only loads a kernelcache you pick).</li>
     </ul>
 
     <h2 id="gsi">Boot a GSI (HyperOS, One UI, OxygenOS and others)</h2>
@@ -167,9 +167,9 @@
     <p><span class="pill info">Tested in PC QEMU · iPhone boot not seen yet</span></p>
     <p>Compuxter is the first brand tile. Its free system, QuantumOS 1.0, comes as one 16 MB download with its own kernel, shell, built-in apps and local store. It starts its own kernel with no UEFI firmware. The project's test machine opens every app. Version 1 is offline and silent. <a href="quantumos.html">QuantumOS guide →</a></p>
 
-    <h2 id="linux">Linux · Debian 12 + Phosh</h2>
-    <p><span class="pill info">PC test reached Phosh · iPhone boot not seen yet</span></p>
-    <p>The first Linux preset downloads ePhone Linux Phone 1.0 (606 MB), unpacks the kernel, initrd and a 6 GB Debian 12 + Phosh disk, creates a data disk and starts the kernel directly. A PC test reached the Phosh app grid in about 200 seconds. Guest RAM is 1–4 GB (2 GB default) and the data disk is 4–64 GB (8 GB default). The second preset unpacks Ubuntu Touch files but does not boot. <a href="linux.html">Linux phone guide →</a></p>
+    <h2 id="linux">Linux · Ubuntu Touch (files only)</h2>
+    <p><span class="pill warn">Files only · no boot yet</span></p>
+    <p>The Linux tile has one preset: <strong>PinePhone / Ubuntu Touch</strong> by UBports. One tap downloads the rootfs (362 MB), device package (30 MB) and keyring from UBports' own server, checks all three SHA-256 values and unpacks them to plain files under <code>ubuntutouch/</code>. Ubuntu Touch includes the OpenStore for apps. ePhone does not start QEMU for it, so it does not boot yet: the PinePhone kernel targets its Allwinner A64 hardware, not the QEMU virt board. There is no Debian or terminal preset. <a href="linux.html">Linux phone guide →</a></p>
 
     <h2 id="iphone">iPhone · original test engine</h2>
     <p><span class="pill info">Platform test and kernel loader only</span></p>
@@ -189,7 +189,7 @@
 
     <h2 id="oneplus">OnePlus · OxygenOS 16 GSI</h2>
     <p><span class="pill warn">Experimental · no boot seen yet</span></p>
-    <p>One preset: <strong>OnePlus / OxygenOS 16 GSI</strong>. It downloads the LineageOS 24 base and the 5.0 GB OxygenOS 16 ZIP from the Mystic GSI folder on SourceForge, then unpacks its 9.5 GB system image. Keep about 20 GB free. If the in-app download is refused, the SourceForge page may show a browser check. After setup, follow the <a href="#gsi">GSI boot steps</a>. <a href="images.html#catalogue">Source notes →</a></p>
+    <p>One preset: <strong>OnePlus / OxygenOS 16 GSI</strong>. It downloads the LineageOS 24 base and the 5.0 GB OxygenOS 16 ZIP from the Mystic GSI folder on SourceForge, then unpacks its 9.5 GB system image. Keep about 20 GB free. After setup, follow the <a href="#gsi">GSI boot steps</a>. <a href="images.html#catalogue">Source notes →</a></p>
 
     <h2 id="oppo">OPPO · ColorOS 16 GSI</h2>
     <p><span class="pill warn">Experimental · no boot seen yet</span></p>
@@ -215,14 +215,13 @@
     <p><span class="pill warn">Files only · no boot yet</span></p>
     <p>One tap downloads BlackBerry's own BlackBerry 10.3.1 Device Simulator for Linux (1.16 GB <code>.bin</code>) from a community Internet Archive copy, checks its MD5 and keeps it as a plain file under <code>blackberry/</code>. It is a VMware-style virtual machine, not a QEMU disk, so it does not boot in ePhone yet. <a href="images.html#catalogue">Source notes →</a></p>
 
-    <h2 id="amazon">Amazon · Fire OS</h2>
-    <p><span class="pill bad">Not available yet · no stand-in</span></p>
-    <p>The Fire tile shows Fire OS and offers no LineageOS replacement. Amazon publishes update files for Fire tablets, not a disk image. The project downloaded the real Fire HD 10 Fire OS 8 update (1.5 GB) and tried a community repack, but it does not boot on ePhone's QEMU machine yet. <a href="images.html#real-systems">Why →</a></p>
+    <h2 id="amazon">Amazon · Fire OS 8</h2>
+    <p><span class="pill warn">Files only · no boot yet</span></p>
+    <p>One preset: <strong>Fire / Fire OS 8</strong>. One tap downloads the real Fire OS 8.3.3.8 update for the Fire HD 10 (13th Gen) from Amazon's own update server (1.4 GB <code>.bin</code>), checks its SHA-256 and keeps it as a plain file under <code>fireos/</code>. It is a block update file, not a disk image, so ePhone cannot boot it yet. A community project (<code>worthdoingbadly/fireos-android-emulator-repack</code>) repacks this update to boot in the Android Emulator, but that image does not boot on ePhone's QEMU machine yet. No LineageOS stand-in is offered. <a href="images.html#real-systems">Why →</a></p>
 
     <h2 id="windows">Windows Phone · Lumia</h2>
-    <p><span class="pill warn">One-tap x86 preset · ARM32 VHD from you</span></p>
-    <p><strong>Windows 10 Mobile 14393 (x86):</strong> one tap downloads a 2.2 GB community ZIP, checks its SHA-256 and unpacks a 2.9 GB VHD. It runs on the x86 engine with 2 cores, 1536 MB RAM by default (1024–2048 MB in the slider) and 1024 × 768 display. Keep about 6 GB free. The VHD can grow up to 10 GB as Windows writes to it. A PC test reached the Start screen; no iPhone boot has been seen yet, and it is very slow without JIT. The ZIP is saved for your next Windows x86 phone.</p>
-    <p><strong>Windows disk (ARM32 VHD):</strong> the second preset takes a prepared 32-bit ARM Windows VHD that you supply. The app does not bundle a Windows image, and a Lumia firmware file cannot be used as a disk. Windows Phone 8.1 and Windows Phone 7 are not offered: the 8.1 x86 disk stopped at the loading spinner in a PC test, and Windows Phone 7 uses an emulator ROM format, not a bootable VHD.</p>
+    <p><span class="pill warn">One-tap x86 preset</span></p>
+    <p><strong>Windows 10 Mobile 14393 (x86):</strong> one tap downloads a 2.2 GB community ZIP, checks its SHA-256 and unpacks a 2.9 GB VHD. It runs on the x86 engine with 2 cores, 1536 MB RAM by default (1024–2048 MB in the slider) and 1024 × 768 display. Keep about 6 GB free. The VHD can grow up to 10 GB as Windows writes to it. A PC test reached the Start screen; no iPhone boot has been seen yet, and it is very slow without JIT. The tile has no other preset. Windows Phone 8.1 and Windows Phone 7 are not offered: the 8.1 x86 disk stopped at the loading spinner in a PC test, and Windows Phone 7 uses an emulator ROM format, not a bootable VHD. A 32-bit ARM build 15035 VHD is only a PC guide, not an ePhone preset.</p>
 
     <h2 id="why-not-bundled">Why are the images not inside the app?</h2>
     <p>Most phone systems belong to a company and are several gigabytes each. Their licences do not allow ePhone to repackage and share them, and all of them together would be far too large for an app. Downloading from the owner or a known source is safer than trusting a random copy. <a href="images.html#why">Read the full explanation</a>.</p>

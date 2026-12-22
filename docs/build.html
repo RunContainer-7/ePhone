@@ -4,19 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Build from source · ePhone Docs</title>
-  <meta name="description" content="Build the ePhone app, the QEMU engines, the Linux phone image and the docs from source, or run the same steps in GitHub Actions.">
+  <meta name="description" content="Build the ePhone app, the QEMU engines and the docs from source, or run the same steps in GitHub Actions.">
   <link rel="icon" type="image/png" href="assets/icon.png">
   <link rel="apple-touch-icon" href="assets/icon.png">
   <link rel="stylesheet" href="assets/style.css">
   <meta name="theme-color" content="#06080b">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Build from source · ePhone Docs">
-  <meta property="og:description" content="Build the ePhone app, the QEMU engines, the Linux phone image and the docs from source, or run the same steps in GitHub Actions.">
+  <meta property="og:description" content="Build the ePhone app, the QEMU engines and the docs from source, or run the same steps in GitHub Actions.">
   <meta property="og:image" content="https://ephone-ios.github.io/ePhone/assets/icon.png">
   <meta property="og:url" content="https://ephone-ios.github.io/ePhone/build.html">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Build from source · ePhone Docs">
-  <meta name="twitter:description" content="Build the ePhone app, the QEMU engines, the Linux phone image and the docs from source, or run the same steps in GitHub Actions.">
+  <meta name="twitter:description" content="Build the ePhone app, the QEMU engines and the docs from source, or run the same steps in GitHub Actions.">
   <link rel="canonical" href="https://ephone-ios.github.io/ePhone/build.html">
   <script src="assets/site.js" defer></script>
 </head>
@@ -58,14 +58,14 @@
     <a href="build.html">Build from source</a>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/ePhone-ios/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v2.2.6 · build 58<br>iOS 15.0 or later</div>
+    <div class="side-meta">v2.2.6 · build 59<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
   <main class="content" id="content">
 <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Docs</a><span class="sep">/</span><span>Build from source</span></nav>
     <h1>Build from source</h1>
-    <p class="lead">You can build the app, the engines, the Linux phone image and these docs yourself. GitHub Actions runs the same steps. This page is for developers.</p>
+    <p class="lead">You can build the app, the engines and these docs yourself. GitHub Actions runs the same steps. This page is for developers.</p>
 
     <h2 id="requirements">What you need</h2>
     <div class="table-wrap">
@@ -75,7 +75,6 @@
           <tr><td>App</td><td>macOS, Xcode 15 or newer, XcodeGen, and an iPhone with iOS 15+</td><td>Minutes</td></tr>
           <tr><td>Engine tests</td><td>A C11 compiler (GCC or Clang). Python and GNU ARM binutils are only needed to rebuild the test ROM.</td><td>Seconds</td></tr>
           <tr><td>QEMU engines</td><td>macOS, Xcode command-line tools, Homebrew, Python 3, about 20 GB of disk</td><td>Long; CI allows up to 330 minutes</td></tr>
-          <tr><td>Linux phone image</td><td>Debian or Ubuntu host, debootstrap, qemu-user-static, qemu-system-arm, e2fsprogs, zip, about 10 GB of disk</td><td>Long under qemu-user</td></tr>
           <tr><td>Docs</td><td>Any static file server. No build step.</td><td>Instant</td></tr>
         </tbody>
       </table>
@@ -120,11 +119,6 @@ pcbios/
 ├── pxe-e1000.rom
 └── efi-e1000.rom</code></pre>
     <p>The script fails if a library is missing, if the JIT hooks are not exported, if the interpreter build is not marked as an interpreter, if the JIT library is identical to the interpreter library, or if SeaBIOS or the VGA ROM is missing. The IPA workflow adds the 32-bit ARM UEFI firmware and creates the spare signed copies. <a href="core.html">How the engines work</a>.</p>
-
-    <h2 id="linux-image">Build the Linux phone image</h2>
-    <p><code>scripts/build-linux-phone.sh</code> builds ePhone Linux Phone 1.0: it creates a Debian 12 ARM64 root filesystem, installs Phosh and GDM, sets up automatic login, writes a 6 GB ext4 system disk, copies the ARM64 kernel and initramfs, and packs everything into one ZIP. The app boots that kernel directly on QEMU virt with no UEFI and no GRUB.</p>
-    <pre><code>bash scripts/build-linux-phone.sh all</code></pre>
-    <p>The stages are <code>bootstrap</code>, <code>packages</code>, <code>configure</code>, <code>image</code> and <code>zip</code>. Output: <code>/root/ephone-linux/ePhone-Linux-Phone-1.0.zip</code>, with the kernel (<code>Image</code>), <code>initrd.img</code> and the 6 GB <code>linux-phone.img</code>. Test it on the build host with <code>bash scripts/test-linux-phone.sh</code>. The published <code>linux-phone-v1</code> release is frozen so its SHA-256 stays valid; upload a new ZIP to a GitHub release before you change the app's download link.</p>
 
     <h2 id="ipa">Package an IPA by hand</h2>
     <p>Use an unsigned archive, add the engines and firmware, sign the libraries and the app, then zip the <code>Payload</code> folder. The CI workflow is the reliable version; the outline below skips the spare engine copies that let the app boot more than once per launch.</p>

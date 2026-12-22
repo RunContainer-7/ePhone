@@ -4,19 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Credits and licenses · ePhone Docs</title>
-  <meta name="description" content="Credits and license notes for ePhone, QEMU, the Linux phone image, QuantumOS, firmware, Swift packages and the docs site.">
+  <meta name="description" content="Credits and license notes for ePhone, QEMU, Ubuntu Touch, QuantumOS, firmware, Swift packages and the docs site.">
   <link rel="icon" type="image/png" href="assets/icon.png">
   <link rel="apple-touch-icon" href="assets/icon.png">
   <link rel="stylesheet" href="assets/style.css">
   <meta name="theme-color" content="#06080b">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Credits and licenses · ePhone Docs">
-  <meta property="og:description" content="Credits and license notes for ePhone, QEMU, the Linux phone image, QuantumOS, firmware, Swift packages and the docs site.">
+  <meta property="og:description" content="Credits and license notes for ePhone, QEMU, Ubuntu Touch, QuantumOS, firmware, Swift packages and the docs site.">
   <meta property="og:image" content="https://ephone-ios.github.io/ePhone/assets/icon.png">
   <meta property="og:url" content="https://ephone-ios.github.io/ePhone/credits.html">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Credits and licenses · ePhone Docs">
-  <meta name="twitter:description" content="Credits and license notes for ePhone, QEMU, the Linux phone image, QuantumOS, firmware, Swift packages and the docs site.">
+  <meta name="twitter:description" content="Credits and license notes for ePhone, QEMU, Ubuntu Touch, QuantumOS, firmware, Swift packages and the docs site.">
   <link rel="canonical" href="https://ephone-ios.github.io/ePhone/credits.html">
   <script src="assets/site.js" defer></script>
 </head>
@@ -58,7 +58,7 @@
     <a href="build.html">Build from source</a>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/ePhone-ios/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v2.2.6 · build 58<br>iOS 15.0 or later</div>
+    <div class="side-meta">v2.2.6 · build 59<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
@@ -89,11 +89,10 @@
         <tbody>
           <tr><td><a href="https://github.com/tianocore/edk2">EDK2 / AAVMF</a></td><td>The AArch64 and ARM32 UEFI firmware files inside the app.</td><td>BSD-2-Clause-Patent</td></tr>
           <tr><td>SeaBIOS and QEMU option ROMs</td><td>The x86 BIOS, VGA ROM and e1000 network ROMs in <code>pcbios/</code>, taken from the QEMU source tree.</td><td>LGPL-3.0-or-later for SeaBIOS; see QEMU for the other ROMs</td></tr>
-          <tr><td>ePhone Linux Phone 1.0</td><td>Debian 12 ARM64 with <a href="https://phosh.mobi/">Phosh</a> and the Squeekboard keyboard. Built by this project and downloaded from the <code>linux-phone-v1</code> release; not inside the IPA.</td><td>Free software licences (Debian, GNOME, Phosh; see the image for details)</td></tr>
-          <tr><td><a href="https://ubports.com/">Ubuntu Touch</a> (UBports)</td><td>PinePhone ARM64 root filesystem, device package and keyring, downloaded from UBports' server by the second Linux preset.</td><td>Free software licences (UBports, Ubuntu Touch)</td></tr>
+          <tr><td><a href="https://ubports.com/">Ubuntu Touch</a> (UBports)</td><td>PinePhone ARM64 root filesystem, device package and keyring, downloaded from UBports' server by the Linux tile's only preset.</td><td>Free software licences (UBports, Ubuntu Touch)</td></tr>
           <tr><td><a href="https://github.com/jqssun/android-lineage-qemu">LineageOS 24 QEMU VM</a></td><td>The ready Android image on the Pixel tile and the base disk for the GSI presets. Built by the jqssun project; ePhone links to it and does not mirror it.</td><td>LineageOS licences; GPL-3.0 build scripts</td></tr>
           <tr><td>OpenHarmony 7.0 package</td><td>ARM64 QEMU phone package from the harmony-contrib project. Downloaded by the Mate preset.</td><td>Open source; see the package for details</td></tr>
-          <tr><td>GSI images and Windows 10 Mobile 14393 disk</td><td>Downloaded from community archive or SourceForge copies by their presets. ePhone does not host or mirror them. A Windows VHD you supply stays yours.</td><td>Owner's terms apply. Some vendor ports have no open licence.</td></tr>
+          <tr><td>GSI images, the Fire OS 8 update and the Windows 10 Mobile 14393 disk</td><td>Downloaded from community archive copies, SourceForge or Amazon's update server by their presets. ePhone does not host or mirror them. A Windows VHD you supply stays yours.</td><td>Owner's terms apply. Some vendor ports have no open licence.</td></tr>
         </tbody>
       </table>
     </div>
@@ -133,7 +132,7 @@
     </div>
 
     <h2 id="thanks">Thanks</h2>
-    <p>Thanks to the QEMU maintainers, the UTM team, the Husk authors, Debian's release team, the Phosh and Squeekboard contributors, the EDK2 contributors, the LineageOS for QEMU and harmony-contrib projects, and everyone who tests emulators on real devices instead of only in a build log. The original engine and its test ROM are ePhone work.</p>
+    <p>Thanks to the QEMU maintainers, the UTM team, the Husk authors, Debian's package maintainers, the UBports and Ubuntu Touch contributors, the EDK2 contributors, the LineageOS for QEMU and harmony-contrib projects, and everyone who tests emulators on real devices instead of only in a build log. The original engine and its test ROM are ePhone work.</p>
 
     <div class="pager">
       <a href="build.html">

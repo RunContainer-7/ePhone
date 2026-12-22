@@ -58,7 +58,7 @@
     <a href="build.html">Build from source</a>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/ePhone-ios/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v2.2.6 · build 58<br>iOS 15.0 or later</div>
+    <div class="side-meta">v2.2.6 · build 59<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
@@ -68,7 +68,7 @@
     <p class="lead">Short answers to common questions. Follow the links for the full detail.</p>
 
     <h2 id="real">Does ePhone really run a phone?</h2>
-    <p>Yes, it runs real emulator engines and real guest systems. It does not show a fake boot animation or stream a phone from the internet. Compuxter (QuantumOS) starts and opens its apps in a PC test. A PC test also reached the Phosh app grid on the Linux phone and the Start screen on Windows 10 Mobile. However, no phone has finished a boot on a real iPhone yet, and every tile is marked experimental. The engines and firmware are inside the IPA; the guest images are downloaded separately.</p>
+    <p>Yes, it runs real emulator engines and real guest systems. It does not show a fake boot animation or stream a phone from the internet. Compuxter (QuantumOS) starts and opens its apps in a PC test. A PC test also reached the Start screen on Windows 10 Mobile. However, no phone has finished a boot on a real iPhone yet, and every tile is marked experimental. The engines and firmware are inside the IPA; the guest images are downloaded separately.</p>
 
     <h2 id="jit">Do I need JIT or StikDebug?</h2>
     <p>No. JIT is an optional speed mode. The app includes an interpreter engine that works on every device without a debugger, and a JIT engine that can be faster. <strong>JIT OFF is normal.</strong> To try JIT, you need a development certificate and a helper: Xcode or another debugger, or the StikDebug app on newer iPhones that have a security feature called TXM. Open <strong>JIT &amp; Signing</strong> and tap <strong>Enable JIT in StikDebug</strong> for the StikDebug route. If JIT memory is not available, ePhone falls back to the interpreter engine. JIT speed on a real iPhone has not been measured yet. <a href="core.html#jit">Technical details</a>.</p>
@@ -89,7 +89,7 @@
     <p>Yes. QuantumOS 1.0 is the 16 MB phone system on the Compuxter tile. It has its own kernel, shell, built-in apps and a local store. The project's test machine boots it in QEMU and opens every app. It is offline and silent in v1, and no iPhone boot has been seen yet. <a href="quantumos.html">QuantumOS guide</a>.</p>
 
     <h2 id="linux-login">Does the Linux tile boot yet?</h2>
-    <p>In a PC test, yes. The default preset, ePhone Linux Phone 1.0, downloads Debian 12 + Phosh (606 MB), checks it and boots the kernel directly. A PC test reached the Phosh app grid in about 200 seconds. No iPhone boot has been seen yet, and without JIT the interpreter is slower, so the preset stays experimental. The login is <code>ephone</code>, password <code>ephone</code>. The second preset unpacks Ubuntu Touch files but does not boot. <a href="linux.html">Linux guide</a>.</p>
+    <p>Not yet. The Linux tile has one preset: Ubuntu Touch by UBports for the PinePhone. It downloads the real root filesystem, device package and keyring (about 392 MB) from UBports' server, checks all three SHA-256 values and unpacks them as plain files under <code>ubuntutouch/</code>. It does not boot because the PinePhone kernel targets its Allwinner A64 hardware, not the QEMU virt board. The Debian 12 + Phosh preset was removed, so the tile offers a phone system, not a terminal. <a href="linux.html">Linux guide</a>.</p>
 
     <h2 id="memory">Why is guest RAM limited?</h2>
     <p>iOS gives each app only part of the phone's memory. If a guest asks for more than that, iOS stops ePhone when the phone boots. ePhone caps guest RAM at the memory iOS reports for the app, with room left for QEMU and the app itself. Every emulator preset has a RAM slider, and every phone card has a <strong>RAM</strong> button to change it later. Tap the <strong>My iPhone</strong> banner to open its sheet. It shows the recommended RAM and CPU cores for every phone, and <strong>Optimise all phones</strong> applies the recommended RAM to all of them in one tap. <a href="getting-started.html#ram">RAM ranges</a>.</p>
@@ -98,7 +98,7 @@
     <p>Without JIT, the app uses an interpreter. It runs each guest instruction in software, which is slow but works on every device with no debugger. A first boot can take minutes, and the guest will not feel like a modern phone. The optional JIT engine can be faster; its speed on a real iPhone has not been measured yet. <a href="troubleshooting.html#slow">Tips for slow boots</a>.</p>
 
     <h2 id="windows">Can ePhone run Windows 10 Mobile or Windows Phone 7?</h2>
-    <p>ePhone has an experimental one-tap preset for Windows 10 Mobile 14393 (x86), which reached the Start screen in a PC test. No iPhone boot has been seen yet, and it is very slow without JIT. The disk comes from a community Internet Archive copy; ePhone does not host it. Windows Phone 8.1 stopped at the loading spinner in a PC test, and Windows Phone 7 uses an emulator ROM format, so neither is offered. A 32-bit ARM Windows virtual disk (VHD) is a bring-your-own option. <a href="brands.html#windows">Windows Phone notes</a>.</p>
+    <p>ePhone has an experimental one-tap preset for Windows 10 Mobile 14393 (x86), which reached the Start screen in a PC test. No iPhone boot has been seen yet, and it is very slow without JIT. The disk comes from a community Internet Archive copy; ePhone does not host it. Windows Phone 8.1 stopped at the loading spinner in a PC test, and Windows Phone 7 uses an emulator ROM format, so neither is offered. The tile has no other preset; a 32-bit ARM build 15035 VHD is only a PC guide. <a href="brands.html#windows">Windows Phone notes</a>.</p>
 
     <h2 id="ios">Which iOS versions work?</h2>
     <p>ePhone supports iOS and iPadOS 15.0 or later. Current iOS versions should work, but this build has not been tested on every version or every device.</p>
@@ -119,7 +119,7 @@
     <p>Yes, for every brand tile except the iPhone test engine. Open Create ePhone, pick the brand, tap the down-arrow to choose a file, or paste a direct link in <strong>Custom direct URL</strong>. The image must match the brand and CPU type. If you only have a source page, download the file first. The iPhone tile does not import Apple firmware. <a href="brands.html#images">How to add an image</a>.</p>
 
     <h2 id="network">Does the guest have internet?</h2>
-    <p>The Linux phone, OpenHarmony, the LineageOS phone and Windows 10 Mobile get a virtual network card, so traffic can go out through your iPhone when the guest has networking set up. There is no incoming port. Network setup inside the Linux image and Windows 10 Mobile is not verified yet. QuantumOS v1 is offline. Sound is off for every guest.</p>
+    <p>The LineageOS phone, OpenHarmony and Windows 10 Mobile get a virtual network card, so traffic can go out through your iPhone when the guest has networking set up. There is no incoming port. Network setup inside Windows 10 Mobile is not verified yet. QuantumOS v1 is offline. Sound is off for every guest.</p>
 
     <h2 id="data">Does ePhone upload my data?</h2>
     <p>No. ePhone downloads images from its listed sources and keeps your phones in its own folder. It does not upload your disks or logs. The docs site is static and has no tracking. Guest systems with a network card can send traffic out through your connection, as any app can. <a href="data.html#privacy">Privacy notes</a>.</p>

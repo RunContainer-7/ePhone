@@ -4,19 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Linux phone · ePhone Docs</title>
-  <meta name="description" content="Run Debian 12 with Phosh on your iPhone through ePhone. See the one-tap setup, first boot, limits and the Ubuntu Touch files option.">
+  <meta name="description" content="Run Ubuntu Touch files on your iPhone through ePhone. See the one-tap setup, what you get and the current limits.">
   <link rel="icon" type="image/png" href="assets/icon.png">
   <link rel="apple-touch-icon" href="assets/icon.png">
   <link rel="stylesheet" href="assets/style.css">
   <meta name="theme-color" content="#06080b">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Linux phone · ePhone Docs">
-  <meta property="og:description" content="Run Debian 12 with Phosh on your iPhone through ePhone. See the one-tap setup, first boot, limits and the Ubuntu Touch files option.">
+  <meta property="og:description" content="Run Ubuntu Touch files on your iPhone through ePhone. See the one-tap setup, what you get and the current limits.">
   <meta property="og:image" content="https://ephone-ios.github.io/ePhone/assets/icon.png">
   <meta property="og:url" content="https://ephone-ios.github.io/ePhone/linux.html">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Linux phone · ePhone Docs">
-  <meta name="twitter:description" content="Run Debian 12 with Phosh on your iPhone through ePhone. See the one-tap setup, first boot, limits and the Ubuntu Touch files option.">
+  <meta name="twitter:description" content="Run Ubuntu Touch files on your iPhone through ePhone. See the one-tap setup, what you get and the current limits.">
   <link rel="canonical" href="https://ephone-ios.github.io/ePhone/linux.html">
   <script src="assets/site.js" defer></script>
 </head>
@@ -58,18 +58,18 @@
     <a href="build.html">Build from source</a>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/ePhone-ios/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v2.2.6 · build 58<br>iOS 15.0 or later</div>
+    <div class="side-meta">v2.2.6 · build 59<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
     <main class="content" id="content">
 <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Docs</a><span class="sep">/</span><span>Linux phone</span></nav>
     <h1>Linux phone</h1>
-    <p class="lead">The Linux tile runs Debian 12 with Phosh, a phone-style desktop for Linux. One tap downloads the image, prepares the disks and starts the kernel. A PC test reached the Phosh app grid. No iPhone boot has been seen yet.</p>
+    <p class="lead">The Linux tile has one preset: Ubuntu Touch by UBports for the PinePhone, a real phone system with a touch interface. One tap downloads the files and unpacks them as plain, editable files. It does not boot in ePhone yet.</p>
 
     <div class="callout note">
       <strong>Good to know before you start.</strong>
-      <p>The download is 606 MB, and setup needs about 8 GB free. Choose 1–4 GB of RAM (2 GB default) and a 4–64 GB data disk (8 GB default). The first boot is slow without JIT. The login inside the system is <code>ephone</code>, password <code>ephone</code>.</p>
+      <p>The download is about 392 MB in three files, and setup needs about 3 GB free. The preset is plain files only, so there is no RAM slider and no data disk slider. The old Debian 12 + Phosh preset is not offered: the Linux tile is for a smartphone system, not a terminal.</p>
     </div>
 
     <h2 id="what">What you get</h2>
@@ -77,15 +77,12 @@
       <table>
         <thead><tr><th>Part</th><th>Details</th></tr></thead>
         <tbody>
-          <tr><td>System</td><td>ePhone Linux Phone 1.0: Debian 12 ARM64 with GDM autologin and Phosh, including the Squeekboard on-screen keyboard.</td></tr>
-          <tr><td>Download</td><td><code>ePhone-Linux-Phone-1.0.zip</code>, 606 MB (635,097,619 bytes), from this project's <code>linux-phone-v1</code> release. One tap in the app.</td></tr>
-          <tr><td>Checks</td><td>SHA-256 checked before unpacking (<code>a2ee2569…ed616</code>).</td></tr>
-          <tr><td>Files in the ZIP</td><td>An ARM64 kernel, an initramfs with disk drivers, and a 6 GB Debian root disk.</td></tr>
-          <tr><td>Memory</td><td>1–4 GB of guest RAM, 2 GB by default, capped by what iOS lets ePhone use. Change it later with the <strong>RAM</strong> button on the phone card.</td></tr>
-          <tr><td>Data disk</td><td>A 4–64 GB disk (8 GB by default) for <code>/home</code>. It grows as you use it.</td></tr>
-          <tr><td>Display and input</td><td>720 × 1440 screen, on-screen keyboard, touch and a virtual mouse.</td></tr>
-          <tr><td>Network</td><td>A virtual network card. Traffic can go out through your iPhone, but the guest's own network setup is not checked yet.</td></tr>
-          <tr><td>Sound</td><td>Off. Snapshot save and restore are not available.</td></tr>
+          <tr><td>System</td><td>Ubuntu Touch 16.04 (arm64) for the PinePhone, from UBports. It includes the OpenStore for apps.</td></tr>
+          <tr><td>Download</td><td>The root filesystem (362 MB), the device package (30 MB) and the keyring, from UBports' own update server. One tap in the app.</td></tr>
+          <tr><td>Checks</td><td>SHA-256 checked on all three files before unpacking.</td></tr>
+          <tr><td>Files on the phone</td><td><code>ubuntutouch/system/</code> with the root filesystem and <code>ubuntutouch/partitions/</code> with the PinePhone boot images (<code>boot.img</code>, <code>recovery.img</code>, <code>loader.img</code>, <code>scr.img</code>, <code>persist.img</code>).</td></tr>
+          <tr><td>Boot</td><td>Not yet. The PinePhone kernel targets its Allwinner A64 hardware, not the QEMU virt board, so ePhone starts no emulator for it.</td></tr>
+          <tr><td>Editable</td><td>Every file is plain and you can read or change it in the Files app or on a computer.</td></tr>
         </tbody>
       </table>
     </div>
@@ -94,58 +91,46 @@
     <ol class="steps">
       <li>
         <h3>Tap + and choose Linux</h3>
-        <p>Keep the first preset, <strong>Debian / Phosh Linux Phone (one tap, experimental)</strong>. Choose guest RAM (1–4 GB) and the data disk size (4–64 GB).</p>
+        <p>The preset list has one entry: <strong>PinePhone / Ubuntu Touch (files only, experimental)</strong>. It is marked <strong>DIRECT FILE</strong>.</p>
       </li>
       <li>
-        <h3>Wait for the download and setup</h3>
-        <p>The app downloads the 606 MB ZIP, checks its SHA-256, unpacks the kernel, initrd and root disk, and creates the data disk. Keep the app open until all five steps finish.</p>
+        <h3>Tap Create ePhone</h3>
+        <p>The app downloads the three files, checks each SHA-256 and unpacks them under <code>ubuntutouch/</code> in the phone folder. Keep the app open until all five steps finish. The archives are deleted right after they unpack.</p>
       </li>
       <li>
-        <h3>Tap Boot</h3>
-        <p>Open the new phone and tap <strong>Boot</strong>. ePhone shows a waiting screen until the guest draws its first frame. Without JIT this takes a while; see the next section.</p>
+        <h3>Open the phone folder</h3>
+        <p>The new phone appears in the library. ePhone does not start QEMU for it: open the folder in Files to read or change the system files. <a href="data.html">Data and backup</a>.</p>
       </li>
     </ol>
 
-    <h2 id="boot">First boot and what to expect</h2>
-    <p>The phone starts its kernel directly, with no UEFI firmware and no GRUB. The kernel mounts the root disk, prints boot messages to <code>serial.log</code>, starts GDM, logs in as <code>ephone</code> and opens Phosh.</p>
+    <h2 id="boot">Why it does not boot yet</h2>
     <ul>
-      <li>A PC test on 20 December 2026 reached the system startup stage in about 70 seconds and the Phosh app grid in about 200 seconds at 720 × 1440.</li>
-      <li>On an iPhone, without JIT, the same boot is slower. Wait and check <code>serial.log</code> in the phone folder if the screen stays on the waiting view.</li>
-      <li>ePhone never draws a fake screen. It only shows frames that the guest sends.</li>
-      <li>Tap a text field to open the on-screen keyboard. The iPhone-style hardware buttons may not do anything in Linux.</li>
+      <li><strong>Hardware:</strong> the PinePhone image has a kernel and drivers for the PinePhone (Allwinner A64). ePhone's QEMU virt machine is a different board, so the image cannot start there.</li>
+      <li><strong>No fake screen:</strong> ePhone never draws a fake screen. The preset is marked <strong>files only</strong> until a booting Linux phone image exists.</li>
+      <li><strong>First boot test:</strong> a future one-tap Linux preset must boot its kernel directly on QEMU virt with no UEFI and no GRUB. That test has not been done for a phone-style Linux system yet.</li>
     </ul>
 
     <h2 id="limits">Current limits</h2>
     <ul>
-      <li><strong>No iPhone boot yet.</strong> The Phosh app grid was reached in a PC test only. The same boot on a real iPhone is still the test to run.</li>
-      <li><strong>Slow without JIT.</strong> The interpreter is much slower than a PC. With JIT on, ePhone tries the JIT engine first; its speed on a real iPhone has not been measured yet. <a href="core.html#jit">How JIT works</a>.</li>
-      <li><strong>Network not verified inside Linux.</strong> The virtual card is there, but network setup inside the image has not been checked.</li>
-      <li><strong>No sound and no snapshots.</strong> Back up the phone folder if you need a restore point.</li>
-      <li><strong>Ubuntu Touch does not boot.</strong> That second preset only unpacks plain files.</li>
+      <li><strong>No boot yet.</strong> This preset downloads and unpacks real Ubuntu Touch files only.</li>
+      <li><strong>No RAM or disk slider.</strong> ePhone does not start an emulator for plain files, so the sliders are not shown.</li>
+      <li><strong>No sound and no snapshots.</strong> The files stay on the phone until you delete the phone.</li>
+      <li><strong>Licence:</strong> Ubuntu Touch is free software from UBports. Nothing is locked, and ePhone does not host the files.</li>
     </ul>
 
-    <h2 id="ubuntu-touch">Second preset: Ubuntu Touch (files only)</h2>
-    <p><span class="pill warn">Experimental · files only · no boot</span></p>
-    <p><strong>PinePhone / Ubuntu Touch (files only)</strong> downloads the UBports PinePhone ARM64 root filesystem (362 MB), device package (30 MB) and keyring from UBports' own server. It checks all three SHA-256 values and unpacks them as plain files under <code>ubuntutouch/</code>. Keep about 3 GB free.</p>
-    <p>ePhone starts no emulator for this preset because the PinePhone kernel is made for Allwinner A64 hardware, not the QEMU virtual board. The files stay plain so you can read and edit them in the Files app or on a computer.</p>
-
     <h2 id="data">Where the files live</h2>
-    <p>Each phone has its own folder under the app's Documents directory. The default preset writes:</p>
+    <p>Each phone has its own folder under the app's Documents directory. The Linux preset writes:</p>
     <pre><code>Documents/ePhones/&lt;id&gt;/
 ├── instance.json      # name, brand, RAM, storage
-├── manifest.json      # boot settings
-├── kernel             # ARM64 Linux kernel
-├── initrd.img         # startup files with disk drivers
-├── system.img         # 6 GB Debian 12 + Phosh root disk
-├── userdata.qcow2     # 4–64 GB data disk
-├── serial.log         # guest console output
-└── ubuntutouch/       # only with the Ubuntu Touch preset
+├── manifest.json      # plain-file record
+├── serial.log         # guest console output (empty; no emulator starts)
+└── ubuntutouch/       # plain files from UBports
     ├── system/
     └── partitions/</code></pre>
-    <p>These are ordinary files. You can copy them, replace the kernel or edit the root disk on a computer. <a href="data.html">Data and backup</a>.</p>
+    <p>These are ordinary files. You can copy them, inspect them or edit them on a computer. <a href="data.html">Data and backup</a>.</p>
 
-    <h2 id="next-steps">What is tested and what is next</h2>
-    <p>The PC test proves the image, the kernel and the device setup up to the Phosh app grid. The open tests are the same boot on a real iPhone, network setup inside the image and speed. If the screen stays black or the download fails, see <a href="troubleshooting.html#black">Troubleshooting</a>.</p>
+    <h2 id="next-steps">What is next</h2>
+    <p>The next step for the Linux tile is a real Linux phone image that boots its own kernel on QEMU virt. If a download fails, see <a href="troubleshooting.html#download">Troubleshooting</a>.</p>
 
     <div class="pager">
       <a href="quantumos.html">

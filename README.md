@@ -33,14 +33,14 @@ iPhone.
 | Compuxter | QuantumOS 1.0, ePhone's own small phone system (16 MB) | The easiest to try. Tested in QEMU with its apps |
 | iPhone | ePhone's own test engine and a kernel loader | A hardware test, not an iPhone OS boot |
 | Android (Pixel) | LineageOS 24 | Experimental |
-| Linux | ePhone Linux Phone 1.0 (Debian 12 + Phosh), plus an Ubuntu Touch files preset | A PC test reached the app grid |
+| Linux | Ubuntu Touch (UBports, PinePhone), plain files | Files only, does not boot yet |
 | Xiaomi, Samsung, OnePlus, OPPO, Tecno, Infinix | HyperOS 2, One UI 8, OxygenOS 16, ColorOS 16, HiOS 15, XOS 14 (GSI presets) | Experimental; need the boot menu steps |
 | Huawei | OpenHarmony 7.0 preset | Experimental |
 | Palm | webOS (LuneOS) | Files only, does not boot yet |
 | Alcatel | Firefox OS 1.3 | Files only, does not boot yet |
 | BlackBerry | BlackBerry 10 simulator | Files only, does not boot yet |
-| Windows Phone | Windows 10 Mobile 14393 (x86), or an ARM32 Windows VHD you bring | A PC test reached the Start screen |
-| Amazon | Fire OS | Not available yet |
+| Windows Phone | Windows 10 Mobile 14393 (x86) | A PC test reached the Start screen |
+| Amazon | Fire OS 8 update (Fire HD 10, 13th Gen), plain file | Files only, does not boot yet |
 
 ## How it works
 
@@ -60,7 +60,7 @@ iPhone.
 
 Download the free IPA from the
 [download page](https://ephone-ios.github.io/ePhone/download.html).
-The current app version is 2.2.6, build 58. It needs iOS 15.0 or later.
+The current app version is 2.2.6, build 59. It needs iOS 15.0 or later.
 
 The IPA is ad-hoc signed, so sign it again before you install it. Use
 AltStore, SideStore, Sideloadly, Feather or Scarlet with your own Apple ID, or
@@ -76,9 +76,10 @@ walks you through your first phone. Start with Compuxter: it is small and quick.
 - **Everything is experimental.** Treat each phone as a preview. The
   [troubleshooting page](https://ephone-ios.github.io/ePhone/troubleshooting.html)
   lists common problems and fixes.
-- **Free space:** Compuxter needs under 1 GB. The Linux and Windows phones need
-  about 6 to 8 GB during setup. The GSI presets need 11 to 22 GB. ePhone checks
-  the space before it starts and tells you if you need to free some.
+- **Free space:** Compuxter needs under 1 GB. Ubuntu Touch needs about 3 GB,
+  Fire OS 8 about 2 GB, and Windows 10 Mobile about 6 GB during setup. The GSI
+  presets need 11 to 22 GB. ePhone checks the space before it starts and tells
+  you if you need to free some.
 - **The GSI presets need a few taps in the boot menu.** In the LineageOS menu,
   set SELinux to Permissive and choose Boot GSI from `/dev/block/vdc`.
 - **No vendor images are bundled.** ePhone links to images from their public
@@ -137,7 +138,7 @@ locally, run `python3 scripts/docs-tool.py index` and
 ## Credits
 
 ePhone stands on free software from other people: QEMU, UTM, Husk, EDK2,
-SeaBIOS, Phosh, UBports, the LineageOS 24 build by jqssun, OpenHarmony, and
+SeaBIOS, UBports, the LineageOS 24 build by jqssun, OpenHarmony, and
 more. The full list, with licences, is on the
 [credits page](https://ephone-ios.github.io/ePhone/credits.html).
 

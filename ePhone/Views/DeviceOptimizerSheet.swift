@@ -36,12 +36,8 @@ struct DeviceOptimizerSheet: View {
                        brand: .android, presetID: nil, guestProfile: nil, gsiAttached: true),
         Recommendation(id: "openharmony", name: "Huawei · OpenHarmony 7.0", detail: "Upstream QEMU image",
                        brand: .huawei, presetID: FirmwareCatalog.openHarmonyID, guestProfile: "openharmony", gsiAttached: false),
-        Recommendation(id: "linux", name: "Linux · Debian 12 + Phosh", detail: "ePhone Linux Phone 1.0",
-                       brand: .linux, presetID: FirmwareCatalog.linuxPhoneID, guestProfile: nil, gsiAttached: false),
         Recommendation(id: "windows-x86", name: "Windows Phone · x86", detail: "Windows 10 Mobile 14393",
-                       brand: .windowsPhone, presetID: FirmwareCatalog.windowsPhoneX86ID, guestProfile: "windows-x86", gsiAttached: false),
-        Recommendation(id: "windows-arm32", name: "Windows Phone · ARM32", detail: "Your own VHD",
-                       brand: .windowsPhone, presetID: FirmwareCatalog.windowsPhoneVHD.id, guestProfile: nil, gsiAttached: false)
+                       brand: .windowsPhone, presetID: FirmwareCatalog.windowsPhoneX86ID, guestProfile: "windows-x86", gsiAttached: false)
     ]
 
     var body: some View {

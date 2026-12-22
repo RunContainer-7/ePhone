@@ -124,8 +124,8 @@ enum RealSystemsCatalog {
         ),
         RealSystemBrandNote(
             brand: .amazon,
-            headline: "Fire OS, not available yet.",
-            note: "Amazon publishes Fire OS only as block update files for Fire tablets, not as a disk image. The Fire tile offers no LineageOS and no stand-in. A Fire OS preset is not available yet: ePhone has downloaded Amazon's Fire HD 10 firmware and tried the community repack route (worthdoingbadly/fireos-android-emulator-repack), but no Fire OS image boots in ePhone's QEMU virt machine yet."
+            headline: "Fire OS 8 update file, kept as a plain file. No boot yet.",
+            note: "Amazon publishes Fire OS only as block update files for Fire tablets, not as a disk image. The Fire tile has one preset: it downloads the real Fire OS 8.3.3.8 update for the Fire HD 10 (13th Gen) from Amazon's own update server (1.4 GB), checks its SHA-256 and keeps it as a plain file under fireos/. Nothing boots yet: the file is a block update, not a disk image. A 2024 community project (worthdoingbadly/fireos-android-emulator-repack) repacks this update to boot in the Android Emulator, but that image does not boot in ePhone's QEMU virt machine. No LineageOS stand-in is offered on the Fire tile. Amazon's terms apply."
         ),
         RealSystemBrandNote(
             brand: .oneplus,
@@ -164,13 +164,13 @@ enum RealSystemsCatalog {
         ),
         RealSystemBrandNote(
             brand: .linux,
-            headline: "Debian 12 + Phosh boots on QEMU virt from one tap.",
-            note: "The Linux tile has two presets. The default one-tap preset is ePhone Linux Phone 1.0, a real Debian 12 ARM64 + Phosh image built in this repository and hosted on its own GitHub release: it downloads a 606 MB ZIP (SHA-256 checked), unpacks a 6 GB root disk, the kernel and the initramfs, creates a data disk for /home, and boots its kernel directly on QEMU virt with no UEFI and no GRUB (login ephone / ephone). A PC QEMU test on 20 December 2026 reached the Phosh app grid at 720 × 1440; an iPhone boot has not been seen yet, and the interpreter is slow. The second preset is Ubuntu Touch by UBports for the PinePhone as plain files: rootfs (362 MB), device package (30 MB) and keyring, each SHA-256 checked, unpacked under ubuntutouch/ with the OpenStore for apps. It does not boot: the PinePhone kernel targets Allwinner A64, not the QEMU virt board. Experimental and unproven."
+            headline: "Ubuntu Touch files preset, plain files only. No boot yet.",
+            note: "The Linux tile has one preset: Ubuntu Touch by UBports for the PinePhone as plain files. One tap downloads the rootfs (362 MB), device package (30 MB) and keyring from UBports' own server, checks all three SHA-256 values and unpacks them under ubuntutouch/ with the OpenStore for apps. It does not boot yet: the PinePhone kernel targets Allwinner A64, not the QEMU virt board. No Debian or Phosh preset is offered; this is a phone system, not a terminal. Experimental and unproven."
         ),
         RealSystemBrandNote(
             brand: .windowsPhone,
             headline: "Windows 10 Mobile 14393 is x86 and has a one-tap preset.",
-            note: "The Windows Phone tile has a one-tap x86 preset for Microsoft's Windows 10 Mobile 14393 emulator disk. It downloads a 2.2 GB community Internet Archive ZIP, checks its SHA-256, unpacks a 2.9 GB VHD and runs it on the x86 core with q35, Core 2 Duo, 2 cores and an IDE disk. A PC QEMU test reached the Windows 10 Mobile Start screen. An iPhone boot has not been seen yet, and the interpreter will be much slower than a PC. Microsoft's 8.1 image is older and stalled at the loading spinner in a PC test; Windows Phone 7 uses an XDE ROM, not a QEMU disk. A 32-bit ARM Windows 10 build 15035 VHD is still a bring-your-own path: PC guides need Linaro 32-bit ARM UEFI, an ARM32 virtio-blk driver and a TrustZone-forced QEMU build, so ePhone does not claim a boot from a VHD alone. Lumia firmware is device-only."
+            note: "The Windows Phone tile has a one-tap x86 preset for Microsoft's Windows 10 Mobile 14393 emulator disk. It downloads a 2.2 GB community Internet Archive ZIP, checks its SHA-256, unpacks a 2.9 GB VHD and runs it on the x86 core with q35, Core 2 Duo, 2 cores and an IDE disk. A PC QEMU test reached the Windows 10 Mobile Start screen. An iPhone boot has not been seen yet, and the interpreter will be much slower than a PC. Microsoft's 8.1 image is older and stalled at the loading spinner in a PC test; Windows Phone 7 uses an XDE ROM, not a QEMU disk. The tile has no other preset. A 32-bit ARM Windows 10 build 15035 VHD is only a PC guide: it needs Linaro 32-bit ARM UEFI, an ARM32 virtio-blk driver and a TrustZone-forced QEMU build, so ePhone does not claim a boot from a VHD. Lumia firmware is device-only."
         )
     ]
 
@@ -276,12 +276,12 @@ enum RealSystemsCatalog {
         RealSystemSource(
             id: "amazon-fireos-update",
             brand: .amazon,
-            system: "Fire OS update",
-            sourceName: "Amazon Fire tablet software updates",
-            urlString: "https://www.amazon.com/gp/help/customer/display.html?nodeId=G2JXLC4L34GX73TE",
+            system: "Fire OS 8.3.3.8 update (one tap preset)",
+            sourceName: "Amazon Fire tablet software updates (Fire HD 10, 13th Gen)",
+            urlString: "https://fireos-tablet-src.s3.us-west-2.amazonaws.com/4amHNOvwW4KDYd5xDz75MnJ9nn/update-Fire_HD10_13th_Gen-RS8338_user_3339_0030132734852.bin",
             license: "Amazon proprietary",
-            status: .deviceOnly,
-            detail: "An update file that patches blocks on a Fire tablet. It is not a disk image. Amazon has no Fire OS virtual machine."
+            status: .qemuPreset,
+            detail: "The real Fire OS 8.3.3.8 block update for the Fire HD 10 (13th Gen), 1.4 GB from Amazon's own update server (SHA-256 4de7898ce718a11e924f33eb9ba504e59c26d79d86515c457d3ac45c44e79e0e). The Fire tile preset checks the SHA-256 and keeps it as a plain file under fireos/. It is not a disk image, so no Fire OS boot in ePhone yet. Amazon's terms apply; ePhone does not host the file."
         ),
         RealSystemSource(
             id: "amazon-fireos-repack",
@@ -291,7 +291,7 @@ enum RealSystemsCatalog {
             urlString: fireOSRepackPage,
             license: "Amazon proprietary · community scripts",
             status: .pcGuide,
-            detail: "A 2024 community project that repacks the Fire HD 10 (13th gen, Fire OS 8, Android 11, arm64) factory update to boot in the Android Emulator. ePhone downloaded the real Amazon update file (1.5 GB) and tried the repack route, but the Android Emulator image does not boot in ePhone's QEMU virt machine yet. Fire OS stays 'not available yet'. No LineageOS stand-in is offered on the Fire tile."
+            detail: "A 2024 community project that repacks the Fire HD 10 (13th gen, Fire OS 8, Android 11, arm64) factory update to boot in the Android Emulator. No prebuilt image is published; it is scripts only. ePhone tried the repack route, but the Android Emulator image does not boot in ePhone's QEMU virt machine yet. No LineageOS stand-in is offered on the Fire tile."
         ),
         RealSystemSource(
             id: "oneplus-oxygenos-gsi",
@@ -314,16 +314,6 @@ enum RealSystemsCatalog {
             detail: "One UI 8 (Android 16, ARM64) ported from Samsung Galaxy Z Flip 6 (F741B) firmware by Mystic GSI. SourceForge shows a browser check to scripts here, so the preset links to a community Internet Archive copy of the same MysticGSI ZIP (4.5 GB, MD5 checked). The Samsung / One UI 8 GSI preset downloads the free LineageOS 24 VM as the base and attaches this image as the third disk. No One UI boot in ePhone has been seen. ePhone does not host the file."
         ),
         RealSystemSource(
-            id: "linux-phone-phosh-arm64",
-            brand: .linux,
-            system: "Debian 12 + Phosh (one tap preset)",
-            sourceName: "ePhone Linux Phone 1.0 release",
-            urlString: "https://github.com/RunContainer-7/ePhone/releases/tag/linux-phone-v1",
-            license: "Free software (Debian, Phosh and other free licences)",
-            status: .qemuPreset,
-            detail: "Debian 12 ARM64 with Phosh and GDM autologin, built in this repository and hosted on the ePhone release page. The Linux tile downloads the 606 MB ZIP in one tap, checks its SHA-256, unpacks the 6 GB root disk, kernel and initramfs, creates the /home data disk and boots the kernel directly on QEMU virt with no UEFI and no GRUB. A PC QEMU test on 20 December 2026 reached the Phosh app grid at 720 × 1440. An iPhone boot has not been seen yet; the interpreter is slow. Experimental and unproven."
-        ),
-        RealSystemSource(
             id: "linux-ubuntutouch-pinephone",
             brand: .linux,
             system: "Ubuntu Touch (one tap files preset)",
@@ -331,7 +321,7 @@ enum RealSystemsCatalog {
             urlString: ubuntuTouchPinePage,
             license: "Free software (UBports, Ubuntu Touch)",
             status: .qemuPreset,
-            detail: "Ubuntu Touch 16.04 (arm64) for the PinePhone from UBports' own server: rootfs (362 MB), device package (30 MB) and keyring. The Linux / Ubuntu Touch preset checks all three SHA-256 values and unpacks them to plain files under ubuntutouch/. Nothing is wrapped and Ubuntu Touch includes the OpenStore for apps. No boot in ePhone yet: the PinePhone kernel targets its Allwinner A64 hardware, not the QEMU virt board. Experimental and unproven."
+            detail: "Ubuntu Touch 16.04 (arm64) for the PinePhone from UBports' own server: rootfs (362 MB), device package (30 MB) and keyring. The Linux tile's only preset checks all three SHA-256 values and unpacks them to plain files under ubuntutouch/. Nothing is wrapped and Ubuntu Touch includes the OpenStore for apps. No boot in ePhone yet: the PinePhone kernel targets its Allwinner A64 hardware, not the QEMU virt board. Experimental and unproven."
         ),
 
         // MARK: Windows Phone
@@ -373,7 +363,7 @@ enum RealSystemsCatalog {
             urlString: windowsPhoneGuide,
             license: "Microsoft proprietary (bring your VHD) · guide CC BY-SA",
             status: .pcGuide,
-            detail: "The PC QEMU recipe for a licensed build 15035 VHD. It needs a prepared VHD, Linaro 32-bit ARM UEFI 15.10/15.12, an ARM32 virtio-blk (viostor) driver and a TrustZone-forced QEMU build. The stock ePhone core is not patched for TrustZone, so importing a VHD alone is not claimed to boot yet. ePhone hosts no Windows files."
+            detail: "The PC QEMU recipe for a licensed build 15035 VHD. It needs a prepared VHD, Linaro 32-bit ARM UEFI 15.10/15.12, an ARM32 virtio-blk (viostor) driver and a TrustZone-forced QEMU build. The Windows Phone tile has only the x86 preset; a 32-bit ARM VHD is not offered in the app because the stock ePhone core is not patched for TrustZone. ePhone hosts no Windows files."
         ),
         RealSystemSource(
             id: "windowsphone-10-arm32-thread",

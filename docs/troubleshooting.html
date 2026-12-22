@@ -58,7 +58,7 @@
     <a href="build.html">Build from source</a>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/ePhone-ios/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v2.2.6 · build 58<br>iOS 15.0 or later</div>
+    <div class="side-meta">v2.2.6 · build 59<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
@@ -115,7 +115,7 @@
 
     <h2 id="iphone-core">The iPhone tile or Windows Phone tile does nothing</h2>
     <p><strong>iPhone tile:</strong> it does not create a QEMU phone. It opens ePhone's own test engine, which needs no downloaded image and no Apple firmware. If the engine screen does not open, close Create ePhone, open it again and tap the card below the brand grid. <a href="engine.html">About the engine</a>.</p>
-    <p><strong>Windows Phone tile:</strong> the first preset downloads 2.2 GB and unpacks a 2.9 GB VHD. It needs the x86 engine and the BIOS files from the IPA, plus about 6 GB free. If the SHA-256 check fails, the download was bad; try again on Wi-Fi. The second preset needs a 32-bit ARM virtual disk (VHD) from you. A Lumia firmware file will not work. <a href="brands.html#windows">Windows Phone notes</a>.</p>
+    <p><strong>Windows Phone tile:</strong> the first preset downloads 2.2 GB and unpacks a 2.9 GB VHD. It needs the x86 engine and the BIOS files from the IPA, plus about 6 GB free. If the SHA-256 check fails, the download was bad; try again on Wi-Fi. The tile has no other preset: a 32-bit ARM VHD is only a PC guide, and a Lumia firmware file is not a disk. <a href="brands.html#windows">Windows Phone notes</a>.</p>
 
     <h2 id="framebuffer">“Core loaded, but it has no framebuffer hook”</h2>
     <p>The engine loaded, but it is not ePhone's build and cannot send screen frames to the app. ePhone refuses to boot rather than show a fake screen. Install the IPA from the <a href="download.html">download page</a>, or rebuild the engines with the project's adapter. <a href="core.html#loader">How the loader checks the engine</a>.</p>
@@ -144,8 +144,8 @@
     <ul>
       <li><strong>The app log:</strong> it should say the engine loaded and QEMU started.</li>
       <li><strong><code>serial.log</code>:</strong> open it in the phone folder in Files. It shows the guest's own boot messages.</li>
-      <li><strong>The boot files:</strong> the Linux phone needs <code>kernel</code>, <code>initrd.img</code>, <code>system.img</code> and <code>userdata.qcow2</code>. An Android phone needs its disks and, for a GSI phone, the attached system image. If a file is missing, create the phone again.</li>
-      <li><strong>The system itself:</strong> the GSI presets and the Ubuntu Touch files preset have no proven boot in ePhone yet. A black screen there may simply mean the system does not start.</li>
+      <li><strong>The boot files:</strong> an imported Linux phone needs <code>kernel</code>, <code>initrd.img</code>, <code>system.img</code> and <code>userdata.qcow2</code>. An Android phone needs its disks and, for a GSI phone, the attached system image. If a file is missing, create the phone again.</li>
+      <li><strong>The system itself:</strong> the GSI presets, the Ubuntu Touch files preset and the Fire OS files preset have no proven boot in ePhone yet. A black screen there may simply mean the system does not start.</li>
     </ul>
     <p>A black screen is not a crash and not a fake screen. ePhone only shows frames that arrive from QEMU. Windows 10 Mobile shows a blue Windows logo on black first, then the Start screen.</p>
 
@@ -157,13 +157,13 @@
       <li>Things that help a little: close other apps, keep the iPhone on power, choose a lower RAM value with the phone card's <strong>RAM</strong> button, and do not tap the screen during the first boot.</li>
     </ul>
 
-    <h2 id="linux-wait">The Linux phone stays on the waiting screen</h2>
-    <p>The default Linux preset starts its kernel directly. A PC test reached the Phosh app grid in about 200 seconds. On an iPhone the interpreter can take much longer, so wait and check <code>serial.log</code>. If it stops, check that <code>kernel</code>, <code>initrd.img</code>, <code>system.img</code> and <code>userdata.qcow2</code> are in the phone folder. The Ubuntu Touch files preset does not boot. <a href="linux.html#boot">What happens during boot</a>.</p>
+    <h2 id="linux-wait">The Linux phone does not start</h2>
+    <p>The Linux tile has one preset, Ubuntu Touch by UBports, and it is plain files only: ePhone does not start an emulator for it, so it cannot boot yet. The old Debian 12 + Phosh preset was removed. <a href="linux.html#boot">Why it does not boot</a>.</p>
 
     <h2 id="download">A download fails or uses storage</h2>
     <ul>
-      <li><strong>Free space:</strong> the Linux default preset needs about 8 GB free. GSI phones need 11–22 GB. Windows 10 Mobile needs about 6 GB. <a href="data.html#space">Space table</a>.</li>
-      <li><strong>Connection:</strong> use Wi-Fi. A captive portal or VPN can break the download. The Linux preset downloads from this project's GitHub release; Ubuntu Touch downloads from UBports' server.</li>
+      <li><strong>Free space:</strong> Ubuntu Touch files need about 3 GB, and Fire OS 8 needs about 2 GB. GSI phones need 11–22 GB. Windows 10 Mobile needs about 6 GB. <a href="data.html#space">Space table</a>.</li>
+      <li><strong>Connection:</strong> use Wi-Fi. A captive portal or VPN can break the download. Ubuntu Touch downloads from UBports' server and Fire OS 8 from Amazon's update server. For the SourceForge presets (OxygenOS 16, ColorOS 16, HiOS 15, XOS 14), ePhone opens the SourceForge download page and streams the file from its mirror.</li>
       <li><strong>Keep ePhone open:</strong> iOS can pause a background app and stop the transfer.</li>
       <li><strong>Try again:</strong> current builds delete partial files, the temporary archive and the half-created phone folder after a failure. You can tap Create again without removing the app.</li>
     </ul>
@@ -172,7 +172,7 @@
     <p>Close the phone first if it is running. Tap the trash button on the phone card, or use the <strong>…</strong> menu and choose Delete, then confirm. If iOS cannot remove the folder, ePhone shows the reason. You can also delete the phone's folder in the Files app while ePhone is closed. <a href="data.html#delete">Delete and backup notes</a>.</p>
 
     <h2 id="keys">Taps or hardware keys do nothing</h2>
-    <p>Input only works while the engine is running. Taps are ignored while the phone is preparing or the guest is not drawing yet. ePhone sends touch positions and a small set of hardware keys (home, back, power and volume). Phosh has its own on-screen keyboard: tap a text field to open it. Linux may ignore the iPhone-style buttons.</p>
+    <p>Input only works while the engine is running. Taps are ignored while the phone is preparing or the guest is not drawing yet. ePhone sends touch positions and a small set of hardware keys (home, back, power and volume). Guests that have an on-screen keyboard bring their own. The Linux files preset has no screen or keys yet because it does not start QEMU.</p>
 
     <h2 id="snapshot">Snapshots do not work</h2>
     <p>The emulator engine does not support saving or loading snapshots. The app cannot turn this on. Back up the phone folder instead. <a href="data.html#backup">How to back up</a>.</p>

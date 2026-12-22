@@ -446,7 +446,12 @@ final class OneClickProvisioner: NSObject, ObservableObject {
                      status: "Extracting \(firmwareURL.lastPathComponent)",
                      detail: "Reading the archive with a streaming decoder")
             appendLog("Extracting firmware archive...")
-            if ArchiveExtractor.kind(for: firmwareURL) == .raw {
+            // A plain-file preset that declares a raw payload keeps the
+            // downloaded file as-is even when it starts with ZIP magic bytes
+            // (the Fire OS update is a ZIP-wrapped block OTA, not an archive
+            // to unpack).
+            let keepsRawPayload = !preset.plainFolder.isEmpty && preset.archiveType == .raw
+            if keepsRawPayload || ArchiveExtractor.kind(for: firmwareURL) == .raw {
                 if preset.plainFolder.isEmpty {
                     extracted += [firmwareURL]
                 } else {

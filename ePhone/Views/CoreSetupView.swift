@@ -148,7 +148,7 @@ struct CoreSetupSheet: View {
 
     private var coreExplanation: String {
         if !brand.hasShippedCore {
-            return "This build does not include a core for \(brand.displayName). It has only the ARM64 core for Linux and Android."
+            return "This build does not include a core for \(brand.displayName). It has only the ARM64 core for Android phones."
         }
         if report.isAvailable {
             return "The QEMU core is loaded. Boot can start this phone."
@@ -167,7 +167,7 @@ struct CoreSetupSheet: View {
 
     private var coreExplanationDetail: String {
         if !brand.hasShippedCore {
-            return brand.coreUnavailableReason ?? "Create a Linux phone to use the shipped core."
+            return brand.coreUnavailableReason ?? "Create an Android phone to use the shipped core."
         }
         if report.isAvailable {
             return "The core is signed and loaded. Close this screen and tap Boot."

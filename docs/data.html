@@ -58,7 +58,7 @@
     <a href="build.html">Build from source</a>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/ePhone-ios/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v2.2.6 · build 58<br>iOS 15.0 or later</div>
+    <div class="side-meta">v2.2.6 · build 59<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
@@ -82,14 +82,15 @@
 ├── os.vhd             # Windows Phone disk
 ├── serial.log         # guest console output
 ├── snapshot.png       # library thumbnail
-└── ubuntutouch/       # only with the Ubuntu Touch files preset</code></pre>
+├── ubuntutouch/       # plain files from the Ubuntu Touch preset
+└── fireos/            # the Fire OS 8 update file (plain file)</code></pre>
     <div class="table-wrap">
       <table>
         <thead><tr><th>File</th><th>What it is</th><th>Can you delete it?</th></tr></thead>
         <tbody>
           <tr><td><code>instance.json</code></td><td>The phone's name and settings. The library needs it to show the phone.</td><td>No.</td></tr>
           <tr><td><code>manifest.json</code></td><td>The boot settings written during setup.</td><td>No.</td></tr>
-          <tr><td><code>system.img</code>, <code>kernel</code>, <code>initrd.img</code></td><td>The Linux phone's system, kernel and startup files, or an attached Android system image.</td><td>No; the phone cannot boot without them.</td></tr>
+          <tr><td><code>system.img</code>, <code>kernel</code>, <code>initrd.img</code></td><td>An imported Linux phone's system, kernel and startup files, or an attached Android system image.</td><td>No; the phone cannot boot without them.</td></tr>
           <tr><td><code>userdata.qcow2</code>, <code>vdb.qcow2</code></td><td>Your data disks. This is where the guest keeps your files.</td><td>This is your data. Back it up first.</td></tr>
           <tr><td><code>serial.log</code></td><td>The guest's console output.</td><td>Yes, it is only a log.</td></tr>
           <tr><td><code>snapshot.png</code></td><td>The small picture on the phone card.</td><td>Yes, it is only a picture.</td></tr>
@@ -143,7 +144,7 @@
     <ul>
       <li><strong>GSI phones:</strong> the LineageOS base archive (1.12 GB) is deleted right after it unpacks, before the GSI archive unpacks. The GSI archive is deleted right after it unpacks too.</li>
       <li><strong>Windows 10 Mobile 14393:</strong> the 2.2 GB ZIP is deleted after it unpacks the virtual disk.</li>
-      <li><strong>Linux phone and files presets:</strong> each ZIP, gzip or XZ archive is deleted after it unpacks.</li>
+      <li><strong>Ubuntu Touch and other files presets:</strong> each ZIP, gzip, XZ or tar archive is deleted after it unpacks. The Fire OS preset keeps only the plain update file under <code>fireos/</code>.</li>
     </ul>
     <p>Older builds kept one archive in <code>Documents/FirmwareCache</code>. Build 58 and later delete that folder at launch and before each setup, so the space comes back. If a download or unpack fails, the partial file and the half-created phone folder are deleted too.</p>
 
@@ -154,8 +155,8 @@
         <tbody>
           <tr><td>ePhone app</td><td>About 452 MB installed</td><td>The download itself is 63.9 MB.</td></tr>
           <tr><td>Compuxter (QuantumOS)</td><td>Under 1 GB</td><td>16 MB download and a 512 MB disk.</td></tr>
-          <tr><td>Linux phone (Debian + Phosh)</td><td>About 8 GB</td><td>606 MB ZIP, 6 GB root disk and a data disk (8 GB by default, grows as used).</td></tr>
-          <tr><td>Ubuntu Touch files preset</td><td>About 3 GB</td><td>About 392 MB download and about 1.5 GB unpacked.</td></tr>
+          <tr><td>Linux · Ubuntu Touch files preset</td><td>About 3 GB</td><td>About 392 MB in three downloads and about 1.5 GB unpacked.</td></tr>
+          <tr><td>Amazon · Fire OS 8</td><td>About 2 GB</td><td>1.4 GB update file kept as a plain file under <code>fireos/</code>. It is not unpacked.</td></tr>
           <tr><td>LineageOS 24 (Pixel)</td><td>About 6 GB</td><td>1.12 GB ZIP and about 2.2 GB of unpacked disks. The ZIP is deleted after it unpacks.</td></tr>
           <tr><td>GSI phones (Xiaomi, Samsung, OnePlus, OPPO, Tecno, Infinix)</td><td>11–22 GB</td><td>Counts the GSI archive, its unpacked system image and the LineageOS base archive and disks, which exist together during setup. The LineageOS base archive is deleted right after it unpacks. HyperOS 11 GB, One UI 8 17 GB, ColorOS 16 18 GB, XOS 14 19 GB, OxygenOS 16 20 GB, HiOS 15 22 GB.</td></tr>
           <tr><td>Windows 10 Mobile 14393 (x86)</td><td>About 6 GB</td><td>2.2 GB ZIP and a 2.9 GB virtual disk (VHD). The VHD grows as Windows writes, up to 10 GB.</td></tr>
@@ -168,8 +169,8 @@
     <ul>
       <li>ePhone downloads images from the links in its catalogue. It does not upload your disks, logs or phone data.</li>
       <li>The original iPhone test engine has no network device, and QuantumOS v1 has no network either.</li>
-      <li>The Linux guest, OpenHarmony, the LineageOS Android phone and Windows 10 Mobile get a virtual network card. Their outbound traffic goes through your internet connection. No incoming connections are forwarded.</li>
-      <li>Network setup inside the Linux image and inside Windows 10 Mobile is not verified yet.</li>
+      <li>The LineageOS Android phone, OpenHarmony and Windows 10 Mobile get a virtual network card. Their outbound traffic goes through your internet connection. No incoming connections are forwarded.</li>
+      <li>Network setup inside Windows 10 Mobile is not verified yet.</li>
       <li>These docs are a static site with no tracking scripts, no external fonts and no analytics.</li>
     </ul>
     <p>Treat files inside a virtual phone like files on a virtual machine, not like files protected by iOS.</p>
