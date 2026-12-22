@@ -599,3 +599,6 @@ HyperOS, HarmonyOS or Fire OS system itself.
   the iPhone tile opens the platform test instead. No Apple firmware is used.
 - Always-on background emulation is not supported by iOS; the engine stops when
   the emulator view closes.
+
+  ## License:
+  MIT.
