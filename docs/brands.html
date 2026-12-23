@@ -58,7 +58,7 @@
     <a href="build.html">Build from source</a>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/ePhone-ios/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v2.2.6 · build 64<br>iOS 15.0 or later</div>
+    <div class="side-meta">v2.2.6 · build 65<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
@@ -83,7 +83,7 @@
           <tr><td><strong>Tecno</strong></td><td>HiOS 15 GSI</td><td><span class="pill warn">No boot seen yet</span></td></tr>
           <tr><td><strong>Infinix</strong></td><td>XOS 14 GSI</td><td><span class="pill warn">No boot seen yet</span></td></tr>
           <tr><td><strong>Huawei</strong></td><td>OpenHarmony 7.0 (Mate frame)</td><td><span class="pill warn">No boot seen yet</span></td></tr>
-          <tr><td><strong>Palm</strong></td><td>webOS (LuneOS x86-64 emulator)</td><td><span class="pill warn">PC test reached Linux login prompt · webOS screen not seen yet</span></td></tr>
+          <tr><td><strong>Palm</strong></td><td>webOS (LuneOS x86-64 emulator)</td><td><span class="pill warn">PC test reached LuneOS login prompt · webOS UI not seen yet</span></td></tr>
           <tr><td><strong>Alcatel</strong></td><td>Firefox OS 1.3 (One Touch Fire)</td><td><span class="pill warn">Files only</span></td></tr>
           <tr><td><strong>BlackBerry</strong></td><td>BlackBerry 10.3.1 Device Simulator (x86 VM)</td><td><span class="pill warn">x86 VM preset · boot not seen yet</span></td></tr>
           <tr><td><strong>Amazon</strong></td><td>Fire OS 8 update (Fire HD 10, 13th Gen)</td><td><span class="pill warn">Files only</span></td></tr>
@@ -188,8 +188,8 @@
     <p>One preset: <strong>Mate / OpenHarmony 7.0</strong>, a ready ARM64 QEMU phone package (1.06 GB) from harmony-contrib. It sets up the upstream six-disk boot with up to 4 cores and 1–4 GB of RAM. Upstream warns that emulation can be too slow for a reliable boot. HarmonyOS itself is not offered. <a href="images.html#catalogue">Image sources →</a></p>
 
     <h2 id="palm">Palm · webOS (LuneOS x86-64 emulator)</h2>
-    <p><span class="pill warn">PC test reached Linux login prompt · webOS screen not seen yet</span></p>
-    <p>One preset: the official LuneOS x86-64 emulator package from webOS-ports (May 2023 build, 548 MB ZIP with one 1.6 GB VMware VMDK disk). One tap checks the SHA-256, unpacks <code>luneos.vmdk</code> and sets it up on the x86 core (PC machine, SeaBIOS, IDE disk, USB input, e1000 network card, 2 cores, 1–2 GB RAM). A PC QEMU test reached the Linux login prompt and the webOS target; the webOS screen has not been seen yet. Setup needs about 3.0 GB free in total; about 2.1 GB stays on the iPhone. LuneOS is free software. Experimental and unproven.</p>
+    <p><span class="pill warn">PC test reached LuneOS login prompt · webOS UI not seen yet</span></p>
+    <p>One preset: the official LuneOS x86-64 emulator package from webOS-ports (May 2023 build, 548 MB ZIP with one 1.6 GB VMware VMDK disk). One tap checks the SHA-256, unpacks <code>luneos.vmdk</code> and sets it up on the x86 core (PC machine, SeaBIOS, IDE disk, virtio-gpu display, USB input, e1000 network card, 2 cores, 1–2 GB RAM). A PC QEMU test with the same device arguments reached the LuneOS 1.0 framebuffer login prompt (<code>qemux86-64 login:</code>) on the virtio-gpu display, and the boot reached <code>default-webos.target</code> with the Luna system, application, surface and web app managers started; the webOS card UI itself has not been seen yet. Setup needs about 3.0 GB free in total; about 2.1 GB stays on the iPhone. LuneOS is free software. Experimental and unproven.</p>
 
     <h2 id="alcatel">Alcatel · Firefox OS 1.3 files</h2>
     <p><span class="pill warn">Files only · no boot yet</span></p>
@@ -197,7 +197,7 @@
 
     <h2 id="blackberry">BlackBerry · BlackBerry 10 Simulator (x86 VM)</h2>
     <p><span class="pill warn">x86 VM preset · boot not seen yet</span></p>
-    <p>One preset: BlackBerry's own BlackBerry 10 Device Simulator for Linux (BB10 10.3.1 build 2576, 2015, 1.16 GB <code>.bin</code> installer) from a community Internet Archive copy. One tap checks the MD5, pulls the simulator ZIP out of the installer, unpacks the VMware disk under <code>blackberry/</code>, deletes the installer and the intermediate ZIP, and sets the disk up for the x86 core (PC machine, SeaBIOS, IDE disk, USB input, e1000 network card, 2 cores, 1–2 GB RAM). No BlackBerry 10 boot has been seen yet, on a PC or on an iPhone; the vendor's terms apply. Experimental and unproven.</p>
+    <p>One preset: BlackBerry's own BlackBerry 10 Device Simulator for Linux (BB10 10.3.1 build 2576, 2015, 1.16 GB <code>.bin</code> installer) from a community Internet Archive copy. One tap checks the MD5, pulls the simulator ZIP out of the installer, unpacks the VMware disk under <code>blackberry/</code>, deletes the installer and the intermediate ZIP, and sets the disk up for the x86 core (PC machine, SeaBIOS, IDE disk, USB input, e1000 network card, 2 cores, 1–2 GB RAM). A simulator ZIP or its <code>.vmdk</code> disk imported on the tile is set up the same way. The sparse simulator disk starts at about 1.9 GB and can grow to its 8 GB virtual size as BlackBerry 10 writes, so keep free space for it. No BlackBerry 10 boot has been seen yet, on a PC or on an iPhone; the vendor's terms apply. Experimental and unproven.</p>
 
     <h2 id="amazon">Amazon · Fire OS 8</h2>
     <p><span class="pill warn">Files only · no boot yet</span></p>
