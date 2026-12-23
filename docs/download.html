@@ -4,19 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Download ePhone · ePhone Docs</title>
-  <meta name="description" content="Download ePhone 2.2.6 build 63 for iPhone and iPad. Get the IPA, its SHA-256, install steps and what is new, in plain language.">
+  <meta name="description" content="Download ePhone 2.2.6 build 64 for iPhone and iPad. Get the IPA, its SHA-256, install steps and what is new, in plain language.">
   <link rel="icon" type="image/png" href="assets/icon.png">
   <link rel="apple-touch-icon" href="assets/icon.png">
   <link rel="stylesheet" href="assets/style.css">
   <meta name="theme-color" content="#06080b">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Download ePhone · ePhone Docs">
-  <meta property="og:description" content="Download ePhone 2.2.6 build 63 for iPhone and iPad. Get the IPA, its SHA-256, install steps and what is new, in plain language.">
+  <meta property="og:description" content="Download ePhone 2.2.6 build 64 for iPhone and iPad. Get the IPA, its SHA-256, install steps and what is new, in plain language.">
   <meta property="og:image" content="https://ephone-ios.github.io/ePhone/assets/icon.png">
   <meta property="og:url" content="https://ephone-ios.github.io/ePhone/download.html">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Download ePhone · ePhone Docs">
-  <meta name="twitter:description" content="Download ePhone 2.2.6 build 63 for iPhone and iPad. Get the IPA, its SHA-256, install steps and what is new, in plain language.">
+  <meta name="twitter:description" content="Download ePhone 2.2.6 build 64 for iPhone and iPad. Get the IPA, its SHA-256, install steps and what is new, in plain language.">
   <link rel="canonical" href="https://ephone-ios.github.io/ePhone/download.html">
   <script src="assets/site.js" defer></script>
 </head>
@@ -65,15 +65,15 @@
   <main class="content" id="content">
 <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Docs</a><span class="sep">/</span><span>Download</span></nav>
     <h1>Download ePhone</h1>
-    <p class="lead">Version 2.2.6, build 63. The free IPA for iPhone and iPad, with the app and the emulator engines inside.</p>
+    <p class="lead">Version 2.2.6, build 64. The free IPA for iPhone and iPad, with the app and the emulator engines inside.</p>
 
     <div class="download-card">
       <img class="dl-icon" src="assets/icon.png" alt="ePhone app icon">
       <div class="dl-main">
         <h3>ePhone 2.2.6</h3>
-        <p class="dl-sub">Ad-hoc IPA for iPhone and iPad. Build 63.</p>
-        <div class="dl-meta"><span>iOS 15.0+</span><span>·</span><span>63.9 MB</span><span>·</span><span>arm64</span></div>
-        <div class="sha"><span class="sha-label">SHA-256</span><code id="sha-value">ddd22374ecf99a971b598860f499da612c11c1736ae97663a94ce2dddb484973</code><button type="button" data-copy="#sha-value">copy</button></div>
+        <p class="dl-sub">Ad-hoc IPA for iPhone and iPad. Build 64.</p>
+        <div class="dl-meta"><span>iOS 15.0+</span><span>·</span><span>64.0 MB</span><span>·</span><span>arm64</span></div>
+        <div class="sha"><span class="sha-label">SHA-256</span><code id="sha-value">8da3af1c1bdbc09d4105f9f4328bb6c9e3316a645bc9fed2bc8c83680f67fc07</code><button type="button" data-copy="#sha-value">copy</button></div>
       </div>
       <div class="dl-actions">
         <a class="btn primary" href="download/ePhone-2.2.6-adhoc.ipa" download="ePhone-2.2.6-adhoc.ipa">Download IPA</a>
@@ -86,11 +86,13 @@
       <p>Apple does not let an ad-hoc IPA install from a browser. Sign it with your own certificate, or install it with TrollStore on a supported iOS version. Tools, certificate rules and steps are on the <a href="installation.html">Install ePhone</a> page.</p>
     </div>
 
-    <h2 id="new">What is new in build 63</h2>
-    <p>Build 63 fixes the last old brand name inside the Xubit download and updates its checksum.</p>
+    <h2 id="new">What is new in build 64</h2>
+    <p>Build 64 makes the Linux, Palm and BlackBerry tiles boot on the x86 core and adds a hosted Ubuntu Touch x86-64 image for the Linux tile.</p>
     <ul>
-      <li><strong>The Xubit ZIP README now says Xubit.</strong> The <code>README.txt</code> inside <code>QuantumOS-1.0-arm64.zip</code> now says "pick Xubit (QuantumOS)" instead of the old name. The kernel, initrd and 512 MB disk inside the ZIP are byte-for-byte the same as before. Only the README line changed, so the ZIP has a new SHA-256 that the app now checks.</li>
-      <li><strong>The build scripts use the new name too.</strong> <code>scripts/build-quantumos.sh</code> now writes Xubit in that README, and <code>scripts/test-quantumos.sh</code> uses Xubit in its comments. A new CI build stays a workflow artifact and does not replace the published <code>quantumos-v2</code> image.</li>
+      <li><strong>Linux boots Ubuntu Touch on the x86 core.</strong> The Linux preset now downloads an x86-64 Ubuntu Touch (UBports) QEMU image. ePhone hosts it as one 1.19 GB <code>.img.gz</code> (SHA-256 checked); it unpacks to a 5 GB disk, <code>ubuntu-touch.img</code>, and boots with the PC machine, SeaBIOS, an IDE disk, USB tablet and keyboard and an e1000 network card. A PC QEMU test reached the Ubuntu Touch text console and the <code>ubuntu-phablet</code> login prompt; the graphical shell and an iPhone boot have not been seen yet. Setup needs about 7.2 GB free in total.</li>
+      <li><strong>Palm sets up the LuneOS x86-64 emulator disk.</strong> The Palm preset downloads the official LuneOS x86-64 emulator package (548 MB ZIP), checks its SHA-256, unpacks the 1.6 GB VMware disk as <code>luneos.vmdk</code> and boots it on the x86 core. A PC QEMU test reached the Linux login prompt and the webOS target; the webOS screen and an iPhone boot have not been seen yet. Setup needs about 3.0 GB free in total.</li>
+      <li><strong>BlackBerry prepares the simulator disk in the phone.</strong> The BlackBerry preset downloads BlackBerry's 1.16 GB simulator installer (MD5 checked), pulls the simulator ZIP out of it, unpacks the VMware disk under <code>blackberry/</code> and deletes both archives. The disk is set up for the x86 core; no boot has been seen yet, on a PC or on an iPhone.</li>
+      <li><strong>Imported Linux disks are unchanged.</strong> A local file or custom link on the Linux tile is still an arm64 UEFI disk with the normal RAM limits. The Alcatel and Amazon tiles stay plain files, because no QEMU-bootable image exists for them.</li>
     </ul>
 
     <h2 id="inside">What is in this download</h2>
@@ -100,9 +102,9 @@
         <tbody>
           <tr><td>The ePhone app</td><td>—</td><td>SwiftUI interface, controls, downloads, phone library and the original iPhone test engine.</td></tr>
           <tr><td>ARM engine (interpreter and JIT)</td><td>about 33.5 MB each</td><td>Runs Android phones and imported Linux disks. Each boot loads a fresh copy; the app clones new copies as needed, so one session has no boot limit.</td></tr>
-          <tr><td>x86 engine (interpreter and JIT)</td><td>about 28 MB each</td><td>Runs Windows 10 Mobile 14393. Uses fresh copies the same way.</td></tr>
+          <tr><td>x86 engine (interpreter and JIT)</td><td>about 28 MB each</td><td>Runs Windows 10 Mobile 14393, Ubuntu Touch, LuneOS and the BlackBerry 10 simulator. Uses fresh copies the same way.</td></tr>
           <tr><td>Firmware</td><td>two 64 MB files plus small BIOS files</td><td>UEFI firmware for ARM64, and BIOS/VGA ROMs for x86. QuantumOS starts its kernel directly and does not need UEFI.</td></tr>
-          <tr><td>The IPA itself</td><td>63.9 MB download</td><td>About 452 MB after install. It is compressed, so the engines take more space once installed.</td></tr>
+          <tr><td>The IPA itself</td><td>64.0 MB download</td><td>About 452 MB after install. It is compressed, so the engines take more space once installed.</td></tr>
         </tbody>
       </table>
     </div>
@@ -129,12 +131,13 @@
     <h2 id="verify">Verify the file</h2>
     <p>Check the SHA-256 before you sign the IPA. The value is also in <a href="download/SHA256.txt">SHA256.txt</a>.</p>
     <pre><code>shasum -a 256 ePhone-2.2.6-adhoc.ipa
-# ddd22374ecf99a971b598860f499da612c11c1736ae97663a94ce2dddb484973</code></pre>
-    <p>The file is 63,942,622 bytes. On Windows you can use <code>certutil -hashfile ePhone-2.2.6-adhoc.ipa SHA256</code>.</p>
+# 8da3af1c1bdbc09d4105f9f4328bb6c9e3316a645bc9fed2bc8c83680f67fc07</code></pre>
+    <p>The file is 63,953,028 bytes. On Windows you can use <code>certutil -hashfile ePhone-2.2.6-adhoc.ipa SHA256</code>.</p>
 
     <h2 id="record">Earlier versions</h2>
     <p>Main changes from older builds. Full history: <a href="https://github.com/ePhone-ios/ePhone/commits/main">GitHub</a>.</p>
     <ul>
+      <li><strong>Build 63:</strong> fixes the last old brand name inside the Xubit download and updates its checksum.</li>
       <li><strong>Build 62:</strong> Compuxter renamed to Xubit in the app and docs, total free-space figures for every phone with the app included, and the Xubit free-space check now counts the unpacked kernel, initrd and 512 MB disk.</li>
       <li><strong>Build 61:</strong> SourceForge presets stream from the download host, Linux imports boot through UEFI again, compressed Linux downloads keep their full suffix, and the old Linux phone scripts are removed.</li>
       <li><strong>Build 60:</strong> direct SourceForge downloads, Linux imports routed through UEFI, the old Linux phone scripts removed, and the README and docs rewritten.</li>
