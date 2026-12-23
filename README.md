@@ -57,7 +57,7 @@ as it unpacks, so only the ready-to-run phone stays.
 
 Download the free IPA from the
 [download page](https://ephone-ios.github.io/ePhone/download.html).
-The current version is 2.2.6, build 60. It needs iOS 15.0 or later.
+The current version is 2.2.6, build 61. It needs iOS 15.0 or later.
 
 The IPA is ad-hoc signed, so sign it again before you install it. Use
 AltStore, SideStore, Sideloadly, Feather or Scarlet with your own Apple ID, or
@@ -138,7 +138,7 @@ The full list, with licences, is on the
 
 ## License
 
-The QEMU engines and the ePhone adapter are GPL-2.0-or-later. QEMU and the
-adapter are GPL-2.0-or-later. The repository has no separate LICENSE file for
-the Swift app code yet, so do not assume it is MIT or public domain. See the
+The QEMU engines and the ePhone adapter are GPL-2.0-or-later. The repository
+has no separate LICENSE file for the Swift app code yet, so do not assume it is
+MIT or public domain. See the
 [credits page](https://ephone-ios.github.io/ePhone/credits.html#app-license).

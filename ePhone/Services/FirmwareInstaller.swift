@@ -58,14 +58,9 @@ struct FirmwareInstaller {
                                            files: allFiles,
                                            log: log)
         case .linux:
-            // Only the Ubuntu Touch preset unpacks to ubuntutouch/. A local
-            // file or custom link on the Linux tile is an imported Linux disk
-            // and goes through the generic Linux installer.
-            let ubuntuTouchSystem = directory.appendingPathComponent("ubuntutouch/system")
-            var isDirectory: ObjCBool = false
-            if catalogItem?.id == FirmwareCatalog.ubuntuTouchID,
-               FileManager.default.fileExists(atPath: ubuntuTouchSystem.path, isDirectory: &isDirectory),
-               isDirectory.boolValue {
+            // The provisioner passes nil for an imported Linux disk and the
+            // Ubuntu Touch preset for the catalogue files download.
+            if catalogItem?.id == FirmwareCatalog.ubuntuTouchID {
                 return try installUbuntuTouch(instance: instance,
                                               catalogItem: catalogItem,
                                               directory: directory,

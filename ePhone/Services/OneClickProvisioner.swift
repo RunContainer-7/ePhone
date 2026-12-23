@@ -301,6 +301,7 @@ final class OneClickProvisioner: NSObject, ObservableObject {
             // tile is an imported Linux disk: it unpacks at the device root
             // and skips the preset's extra files.
             let isUbuntuTouchPreset = brand == .linux && usesCatalogLink && preset.id == FirmwareCatalog.ubuntuTouchID
+            let isImportedLinux = brand == .linux && !isUbuntuTouchPreset
             // A preset with a base VM downloads two files: the base archive
             // (the free LineageOS VM, SHA-256 checked) and its own payload.
             // The one-tap GSI presets use this to attach the GSI to the VM.
@@ -448,7 +449,7 @@ final class OneClickProvisioner: NSObject, ObservableObject {
             // keep everything under their own sub-folder as editable files.
             // An imported Linux disk on the Linux tile unpacks at the device
             // root instead, so the Linux installer finds it there.
-            let payloadDir = preset.plainFolder.isEmpty || (brand == .linux && !isUbuntuTouchPreset)
+            let payloadDir = preset.plainFolder.isEmpty || isImportedLinux
                 ? directory
                 : directory.appendingPathComponent(preset.plainFolder)
             setPhase(.extracting, progress: payloadExtractStart,
@@ -461,7 +462,7 @@ final class OneClickProvisioner: NSObject, ObservableObject {
             // to unpack).
             let keepsRawPayload = !preset.plainFolder.isEmpty && preset.archiveType == .raw
             if keepsRawPayload || ArchiveExtractor.kind(for: firmwareURL) == .raw {
-                if preset.plainFolder.isEmpty || (brand == .linux && !isUbuntuTouchPreset) {
+                if preset.plainFolder.isEmpty || isImportedLinux {
                     extracted += [firmwareURL]
                 } else {
                     try AppPaths.ensureDirectory(payloadDir)
@@ -505,7 +506,7 @@ final class OneClickProvisioner: NSObject, ObservableObject {
                      status: "Preparing the \(brand.displayName) boot chain",
                      detail: "Creating virtual disks and boot arguments")
             var manifest = try FirmwareInstaller.install(instance: instance,
-                                                         catalogItem: preset,
+                                                         catalogItem: isImportedLinux ? nil : preset,
                                                          directory: directory,
                                                          extracted: extracted,
                                                          log: { [weak self] message in
@@ -707,7 +708,8 @@ final class OneClickProvisioner: NSObject, ObservableObject {
             }
         }
 
-        let extensionName = source.pathExtension.isEmpty ? "img" : source.pathExtension.lowercased()
+        let extensionName = Self.archiveSuffix(for: source)
+            ?? (source.pathExtension.isEmpty ? "img" : source.pathExtension.lowercased())
         let destination = directory.appendingPathComponent("firmware.\(extensionName)")
         if FileManager.default.fileExists(atPath: destination.path) {
             try FileManager.default.removeItem(at: destination)
@@ -736,11 +738,22 @@ final class OneClickProvisioner: NSObject, ObservableObject {
         return hasher.finalize().map { String(format: "%02x", $0) }.joined()
     }
 
-    private static func fileExtension(for preset: FirmwareCatalogItem, url: URL) -> String {
+    /// The suffix to keep for a downloaded or imported file. Compound
+    /// suffixes matter: the extractor treats ".tar.xz" as a tar archive and
+    /// ".img.xz" as one compressed disk, so both parts must stay in the name.
+    private static func archiveSuffix(for url: URL) -> String? {
+        let name = url.lastPathComponent.lowercased()
+        for suffix in ["tar.gz", "tar.xz", "img.gz", "img.xz"] where name.hasSuffix("." + suffix) {
+            return suffix
+        }
         let extensionName = url.pathExtension.lowercased()
         let known = ["zip", "ipsw", "xz", "img", "bin", "qcow2", "iso", "vhd", "vhdx", "tar", "gz"]
-        if known.contains(extensionName) {
-            return extensionName
+        return known.contains(extensionName) ? extensionName : nil
+    }
+
+    private static func fileExtension(for preset: FirmwareCatalogItem, url: URL) -> String {
+        if let suffix = archiveSuffix(for: url) {
+            return suffix
         }
         switch preset.archiveType {
         case .zip:
