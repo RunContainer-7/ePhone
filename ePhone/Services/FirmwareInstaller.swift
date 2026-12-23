@@ -58,7 +58,14 @@ struct FirmwareInstaller {
                                            files: allFiles,
                                            log: log)
         case .linux:
-            if catalogItem?.id == FirmwareCatalog.ubuntuTouchID {
+            // Only the Ubuntu Touch preset unpacks to ubuntutouch/. A local
+            // file or custom link on the Linux tile is an imported Linux disk
+            // and goes through the generic Linux installer.
+            let ubuntuTouchSystem = directory.appendingPathComponent("ubuntutouch/system")
+            var isDirectory: ObjCBool = false
+            if catalogItem?.id == FirmwareCatalog.ubuntuTouchID,
+               FileManager.default.fileExists(atPath: ubuntuTouchSystem.path, isDirectory: &isDirectory),
+               isDirectory.boolValue {
                 return try installUbuntuTouch(instance: instance,
                                               catalogItem: catalogItem,
                                               directory: directory,
@@ -597,71 +604,26 @@ struct FirmwareInstaller {
             log("Moved the Linux disk to \(diskName)")
         }
 
-        // A Linux phone image can bring its own kernel and initramfs. That
-        // avoids a bootloader and gets to the phone shell faster.
-        let kernelSource = files.first { url in
-            let name = url.lastPathComponent.lowercased()
-            return name.hasPrefix("vmlinuz") || name == "image" || name.hasPrefix("image-") || name == "kernel"
-        }
-        let initrdSource = files.first { url in
-            let name = url.lastPathComponent.lowercased()
-            return name.hasPrefix("initrd") || name.hasPrefix("initramfs")
-        }
-        if (kernelSource == nil) != (initrdSource == nil) {
-            throw InstallerError.noPayloadFound("The Linux image must include both a kernel and an initramfs, or neither for UEFI boot.")
-        }
-
-        var kernelName: String?
-        var ramdiskName: String?
-        var bootArguments: String?
+        // An imported Linux disk boots through the UEFI firmware that ships
+        // inside the app, next to the QEMU core.
         var biosName: String?
         var notes: [String] = []
-        if let kernelSource = kernelSource, let initrdSource = initrdSource {
-            let kernelDestination = directory.appendingPathComponent("kernel")
-            let initrdDestination = directory.appendingPathComponent("initrd.img")
-            if kernelSource.standardizedFileURL != kernelDestination.standardizedFileURL {
-                if FileManager.default.fileExists(atPath: kernelDestination.path) {
-                    try FileManager.default.removeItem(at: kernelDestination)
-                }
-                try FileManager.default.copyItem(at: kernelSource, to: kernelDestination)
+        if let firmware = Bundle.main.url(forResource: "edk2-aarch64-code", withExtension: "fd") {
+            let destination = directory.appendingPathComponent("edk2-aarch64-code.fd")
+            if !FileManager.default.fileExists(atPath: destination.path) {
+                try FileManager.default.copyItem(at: firmware, to: destination)
             }
-            if initrdSource.standardizedFileURL != initrdDestination.standardizedFileURL {
-                if FileManager.default.fileExists(atPath: initrdDestination.path) {
-                    try FileManager.default.removeItem(at: initrdDestination)
-                }
-                try FileManager.default.copyItem(at: initrdSource, to: initrdDestination)
-            }
-            kernelName = "kernel"
-            ramdiskName = "initrd.img"
-            bootArguments = "root=/dev/vda rw console=ttyAMA0 console=tty0"
-            // The Linux Phone Image boots directly on QEMU virt: the kernel
-            // is an arm64 Linux Image and the initramfs carries the
-            // virtio-pci storage driver. No UEFI firmware, EFI stub or GRUB
-            // is used. The disk and data disk are PCI virtio disks with
-            // fixed serials so Linux finds them as /dev/vda and /dev/vdb.
-            biosName = nil
-            notes.append("The Linux kernel (kernel) and initramfs (initrd.img) boot directly on QEMU virt. No UEFI firmware and no GRUB are used.")
-            notes.append("The app adds a QEMU user-mode network card (guest 10.0.2.15, host 10.0.2.2), a virtio tablet and a virtio keyboard, so the guest can be used with touch and has no network setup step.")
-            notes.append("The guest uses 2 cores. RAM comes from the phone's Guest RAM setting, capped by the memory headroom iOS gives ePhone. Change it from the phone card at any time.")
-            log("Attached the Linux kernel and initramfs for direct boot (no UEFI).")
-        } else {
-            // A user-supplied Linux disk without a kernel boots through the
-            // UEFI firmware that ships inside the app, next to the QEMU core.
-            if let firmware = Bundle.main.url(forResource: "edk2-aarch64-code", withExtension: "fd") {
-                let destination = directory.appendingPathComponent("edk2-aarch64-code.fd")
-                if !FileManager.default.fileExists(atPath: destination.path) {
-                    try FileManager.default.copyItem(at: firmware, to: destination)
-                }
-                if FileManager.default.fileExists(atPath: destination.path) {
-                    biosName = "edk2-aarch64-code.fd"
-                    notes.append("This Linux disk boots through UEFI. The first boot can take several minutes, especially without JIT.")
-                    log("Attached the UEFI firmware.")
-                } else {
-                    throw InstallerError.noPayloadFound("The UEFI firmware copy failed. Reinstall the app with the QEMU core.")
-                }
+            if FileManager.default.fileExists(atPath: destination.path) {
+                biosName = "edk2-aarch64-code.fd"
+                notes.append("This Linux disk boots through UEFI. The first boot can take several minutes, especially without JIT.")
+                notes.append("The app adds a QEMU user-mode network card (guest 10.0.2.15, host 10.0.2.2), a virtio tablet and a virtio keyboard, so the guest can be used with touch and has no network setup step.")
+                notes.append("RAM comes from the phone's Guest RAM setting, capped by the memory headroom iOS gives ePhone. Change it from the phone card at any time.")
+                log("Attached the UEFI firmware.")
             } else {
-                throw InstallerError.noPayloadFound("The UEFI firmware is missing. Reinstall the app with the QEMU core.")
+                throw InstallerError.noPayloadFound("The UEFI firmware copy failed. Reinstall the app with the QEMU core.")
             }
+        } else {
+            throw InstallerError.noPayloadFound("The UEFI firmware is missing. Reinstall the app with the QEMU core.")
         }
 
         let userDataURL = directory.appendingPathComponent("userdata.qcow2")
@@ -672,10 +634,10 @@ struct FirmwareInstaller {
         return DeviceManifest(primaryDisk: diskName,
                               userDataDisk: "userdata.qcow2",
                               snapshotDisk: "userdata.qcow2",
-                              kernel: kernelName,
-                              ramdisk: ramdiskName,
+                              kernel: nil,
+                              ramdisk: nil,
                               bios: biosName,
-                              bootArguments: bootArguments,
+                              bootArguments: nil,
                               machine: instance.brand.qemuMachine,
                               cpu: instance.brand.architecture.defaultCPU,
                               extraQEMUArgs: catalogItem?.qemuArgs ?? [],

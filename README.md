@@ -3,97 +3,93 @@
 </p>
 
 # ePhone
-## A universal Smartphone Emulator!
+
+**Virtual phones on your iPhone.**
 
 ePhone is a free app for iPhone and iPad, with its source on GitHub. It lets
-you make virtual smartphones. Pick a brand, tap one button, and ePhone
-downloads a real phone system, unpacks it and puts it inside a real-looking
-phone body on your screen. You can boot it, touch it, change its memory, copy
-it or delete it.
+you create virtual smartphones and run them on your screen. Pick a brand tile,
+tap once, and the app downloads a real phone system, checks it, unpacks it and
+places it inside a phone body. From there you can boot it, touch it, change its
+memory, clone it or delete it.
 
-There are 16 tiles to choose from: Compuxter, iPhone, Android, Linux, Xiaomi,
-Samsung, OnePlus, OPPO, Tecno, Infinix, Huawei, Palm, Alcatel, BlackBerry,
-Windows Phone and Amazon.
+There are 16 tiles: Compuxter, iPhone, Android, Linux, Xiaomi, Samsung,
+OnePlus, OPPO, Tecno, Infinix, Huawei, Palm, Alcatel, BlackBerry, Windows Phone
+and Amazon. The iPhone tile opens a small test engine of our own; the other 15
+tiles download a system in one tap.
 
-The app does not carry any phone system inside it. It downloads each system
-from its public home when you make that phone, and it deletes the download
-again as soon as it has unpacked. Only the ready-to-run phone stays on your
-iPhone.
+ePhone is experimental. Several systems boot and draw their screens in PC
+tests, but no guest system has finished a full boot on a physical iPhone yet.
+Treat each phone as a preview and a project to build on. The
+[docs](https://ephone-ios.github.io/ePhone/) show the current state of every
+system.
 
-> **Please read this first:** ePhone is experimental. Some systems boot in a PC
-> test, but no phone has finished a boot on a real iPhone yet. It is a fun
-> project to try and to build on, not a finished product. The
-> [docs](https://ephone-ios.github.io/ePhone/) show the current state of each
-> system.
+## What you can run
 
-## What can I make?
-
-| Tile | What it runs | Where it stands |
+| Tile | System | Where it stands |
 | --- | --- | --- |
-| Compuxter | QuantumOS 1.0, ePhone's own small phone system (16 MB) | The easiest to try. Tested in QEMU with its apps |
-| iPhone | ePhone's own test engine and a kernel loader | A hardware test, not an iPhone OS boot |
-| Android (Pixel) | LineageOS 24 | Experimental |
-| Linux | Ubuntu Touch (UBports, PinePhone), plain files | Files only, does not boot yet |
-| Xiaomi, Samsung, OnePlus, OPPO, Tecno, Infinix | HyperOS 2, One UI 8, OxygenOS 16, ColorOS 16, HiOS 15, XOS 14 (GSI presets) | Experimental; need the boot menu steps |
-| Huawei | OpenHarmony 7.0 preset | Experimental |
-| Palm | webOS (LuneOS) | Files only, does not boot yet |
-| Alcatel | Firefox OS 1.3 | Files only, does not boot yet |
-| BlackBerry | BlackBerry 10 simulator | Files only, does not boot yet |
-| Windows Phone | Windows 10 Mobile 14393 (x86) | A PC test reached the Start screen |
-| Amazon | Fire OS 8 update (Fire HD 10, 13th Gen), plain file | Files only, does not boot yet |
+| Compuxter | QuantumOS 1.0, this project's own free phone system (16 MB) | Boots in the PC test and opens its apps. The easiest first try. |
+| Android (Pixel) | LineageOS 24 | Experimental; 1.12 GB download. |
+| Xiaomi, Samsung, OnePlus, OPPO, Tecno, Infinix | HyperOS 2, One UI 8, OxygenOS 16, ColorOS 16, HiOS 15, XOS 14 (unofficial GSI ports) | Experimental; each attaches to the LineageOS base and needs two settings in its boot menu. |
+| Huawei | OpenHarmony 7.0 | Experimental; ready ARM64 QEMU package. |
+| Linux | Ubuntu Touch by UBports (PinePhone) as plain files, or your own Linux disk | The preset does not boot yet. Imported disks boot through the bundled UEFI firmware. |
+| Palm, Alcatel, BlackBerry, Amazon | webOS (LuneOS), Firefox OS 1.3, BlackBerry 10 simulator, Fire OS 8 update | Real files, kept as plain files. No boot yet. |
+| Windows Phone | Windows 10 Mobile 14393 (x86) | A PC test reached the Start screen. Very slow on iPhone. |
+| iPhone | ePhone's own test engine and kernel loader | A hardware test, not an iPhone OS boot. |
 
 ## How it works
 
-- **Tap create.** ePhone downloads the system with a clear progress bar, checks
-  it and unpacks it. The download is deleted as soon as it unpacks.
-- **Tap Boot.** A real emulator starts inside the phone body. You get a live
-  screen, touch and the phone's keys.
-- **The engine is already inside the app.** The download IPA carries the
-  emulator for ARM and x86 phones, so Boot works with or without JIT. You can
-  boot as many times as you like in one session.
-- **JIT is optional.** With a free helper app called StikDebug, phones can run
-  faster. Without it, phones run slower but they still run.
-- **ePhone looks after memory.** It reads your iPhone model and picks safe
-  memory values, so iOS does not stop the app when a phone starts.
+ePhone does not carry any phone system inside the app. When you create a
+phone, it downloads the system from its public home, checks the file and
+unpacks it into a folder on your iPhone. The archive is deleted again as soon
+as it unpacks, so only the ready-to-run phone stays.
+
+- **Create:** choose a brand and tap Create. A progress bar shows each step.
+- **Boot:** a real emulator starts inside the phone body, with live screen
+  output, touch and the phone's keys. The engines for ARM and x86 are bundled
+  in the IPA, so Boot works with or without JIT, as often as you like.
+- **JIT is optional:** a helper app called StikDebug can prepare faster JIT
+  memory on some iPhones. Without it, phones run in a slower interpreter and
+  still work.
+- **Memory:** ePhone reads your iPhone model and recommends safe RAM values,
+  so iOS is less likely to stop the app when a phone starts.
 
 ## Get ePhone
 
 Download the free IPA from the
 [download page](https://ephone-ios.github.io/ePhone/download.html).
-The current app version is 2.2.6, build 59. It needs iOS 15.0 or later.
+The current version is 2.2.6, build 60. It needs iOS 15.0 or later.
 
 The IPA is ad-hoc signed, so sign it again before you install it. Use
 AltStore, SideStore, Sideloadly, Feather or Scarlet with your own Apple ID, or
-use Xcode. Pick a **development certificate** if you want to try JIT.
-TrollStore and LiveContainer can also install it on supported iOS versions.
+use Xcode. TrollStore and LiveContainer also work on supported iOS versions.
+Pick a **development certificate** if you want to try JIT.
 
-New here? The
+New to ePhone? The
 [getting started guide](https://ephone-ios.github.io/ePhone/getting-started.html)
 walks you through your first phone. Start with Compuxter: it is small and quick.
 
 ## Good to know
 
-- **Everything is experimental.** Treat each phone as a preview. The
-  [troubleshooting page](https://ephone-ios.github.io/ePhone/troubleshooting.html)
-  lists common problems and fixes.
-- **Free space:** Compuxter needs under 1 GB. Ubuntu Touch needs about 3 GB,
-  Fire OS 8 about 2 GB, and Windows 10 Mobile about 6 GB during setup. The GSI
-  presets need 11 to 22 GB. ePhone checks the space before it starts and tells
-  you if you need to free some.
-- **The GSI presets need a few taps in the boot menu.** In the LineageOS menu,
-  set SELinux to Permissive and choose Boot GSI from `/dev/block/vdc`.
-- **No vendor images are bundled.** ePhone links to images from their public
-  sources, or uses a file you supply. The owner's licence still applies. Only
-  use images you are allowed to use.
-- **The iPhone tile is a test engine**, not a finished iPhone OS. Its button can
-  load an Apple kernel file you supply, but the boot stops early.
+- **Space:** Compuxter needs under 1 GB, Ubuntu Touch about 3 GB, Fire OS 8
+  about 2 GB and Windows 10 Mobile about 6 GB during setup. The GSI presets need
+  11 to 22 GB. ePhone checks free space before the first download and tells you
+  when to free some. The
+  [space table](https://ephone-ios.github.io/ePhone/data.html#space) has every
+  figure.
+- **GSI boot menu:** in the LineageOS boot menu, set SELinux to Permissive and
+  choose Boot GSI from `/dev/block/vdc`.
+- **Image sources:** ePhone links to images on their public homes or uses a
+  file you supply. The owner's terms still apply, so only use images you are
+  allowed to use. The
+  [images page](https://ephone-ios.github.io/ePhone/images.html) lists every
+  source and checksum.
 - **No audio and no snapshots.** Phones stop when you leave the emulator screen,
-  because iOS does not allow them to run in the background.
+  because iOS does not let them run in the background.
 
 ## Build from source
 
-The project uses [XcodeGen](https://github.com/yonaskolb/XcodeGen) to make the
-Xcode project.
+The project uses [XcodeGen](https://github.com/yonaskolb/XcodeGen) to generate
+the Xcode project:
 
 ```sh
 brew install xcodegen
@@ -101,8 +97,8 @@ xcodegen generate
 open ePhone.xcodeproj
 ```
 
-The engine and the archive reader also have small tests that run on any
-computer:
+The original engine and the archive reader also have small tests that run on
+any computer:
 
 ```sh
 bash scripts/test-engine.sh
@@ -111,16 +107,16 @@ python3 scripts/test_tar_gz.py
 
 A build you make yourself has no emulator inside it until you add the engine
 files. The IPA from the download page already includes them, and GitHub Actions
-builds it again when the app changes. To add the engine files yourself, see
+rebuilds it when the app changes. To add the engines yourself, see
 [how the engine loads](https://ephone-ios.github.io/ePhone/core.html#loader)
 and the [build guide](https://ephone-ios.github.io/ePhone/build.html).
 
 ## Inside the project
 
 ePhone uses [QEMU](https://www.qemu.org/) (built for iOS with
-[UTM](https://github.com/utmapp/UTM) and Husk) as its emulator, plus its own
-small ARM engine for the iPhone tile. QuantumOS, the Compuxter system, is also
-made by this project.
+[UTM](https://github.com/utmapp/UTM) and Husk) for Android phones, imported
+Linux disks and Windows Phone, plus a small ARM engine of its own for the
+iPhone tile. QuantumOS, the Compuxter system, is also made by this project.
 
 ```
 ePhone/      the app: screens, phone library, downloader, emulator bridge
@@ -130,18 +126,19 @@ QuantumOS/   the QuantumOS system and its apps
 docs/        the documentation site and the IPA download
 ```
 
-The docs site lives at <https://ephone-ios.github.io/ePhone/>. It has pages on
-every brand, the engine, storage, building and fixing problems. To edit the docs
-locally, run `python3 scripts/docs-tool.py index` and
-`python3 scripts/docs-tool.py check`.
+The docs live at <https://ephone-ios.github.io/ePhone/>. To edit them locally,
+run `python3 scripts/docs-tool.py index` and `python3 scripts/docs-tool.py check`.
 
 ## Credits
 
 ePhone stands on free software from other people: QEMU, UTM, Husk, EDK2,
-SeaBIOS, UBports, the LineageOS 24 build by jqssun, OpenHarmony, and
-more. The full list, with licences, is on the
+SeaBIOS, UBports, the LineageOS 24 QEMU build by jqssun, OpenHarmony and more.
+The full list, with licences, is on the
 [credits page](https://ephone-ios.github.io/ePhone/credits.html).
 
 ## License
 
-MIT.
+The QEMU engines and the ePhone adapter are GPL-2.0-or-later. QEMU and the
+adapter are GPL-2.0-or-later. The repository has no separate LICENSE file for
+the Swift app code yet, so do not assume it is MIT or public domain. See the
+[credits page](https://ephone-ios.github.io/ePhone/credits.html#app-license).

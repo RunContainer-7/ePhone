@@ -296,6 +296,11 @@ final class OneClickProvisioner: NSObject, ObservableObject {
                     throw ArchiveError.noSpaceNeeded(requiredBytes: needed, freeBytes: free)
                 }
             }
+            // The Linux tile has one catalogue preset (Ubuntu Touch, plain
+            // files under ubuntutouch/). A local file or custom link on the
+            // tile is an imported Linux disk: it unpacks at the device root
+            // and skips the preset's extra files.
+            let isUbuntuTouchPreset = brand == .linux && usesCatalogLink && preset.id == FirmwareCatalog.ubuntuTouchID
             // A preset with a base VM downloads two files: the base archive
             // (the free LineageOS VM, SHA-256 checked) and its own payload.
             // The one-tap GSI presets use this to attach the GSI to the VM.
@@ -385,7 +390,7 @@ final class OneClickProvisioner: NSObject, ObservableObject {
             // Extra files for presets that need more than one download
             // (Ubuntu Touch: the device package and the keyring). Each file
             // is checked against its own SHA-256 before use.
-            if localFile == nil, !preset.extraFiles.isEmpty {
+            if isUbuntuTouchPreset, !preset.extraFiles.isEmpty {
                 for (index, extra) in preset.extraFiles.enumerated() {
                     guard let extraURL = URL(string: extra.url),
                           let scheme = extraURL.scheme?.lowercased(),
@@ -441,7 +446,11 @@ final class OneClickProvisioner: NSObject, ObservableObject {
             let payloadExtractSpan = hasBase ? 0.10 : 0.16
             // Plain-file presets (Ubuntu Touch, LuneOS, Firefox OS, BlackBerry 10)
             // keep everything under their own sub-folder as editable files.
-            let payloadDir = preset.plainFolder.isEmpty ? directory : directory.appendingPathComponent(preset.plainFolder)
+            // An imported Linux disk on the Linux tile unpacks at the device
+            // root instead, so the Linux installer finds it there.
+            let payloadDir = preset.plainFolder.isEmpty || (brand == .linux && !isUbuntuTouchPreset)
+                ? directory
+                : directory.appendingPathComponent(preset.plainFolder)
             setPhase(.extracting, progress: payloadExtractStart,
                      status: "Extracting \(firmwareURL.lastPathComponent)",
                      detail: "Reading the archive with a streaming decoder")
@@ -452,7 +461,7 @@ final class OneClickProvisioner: NSObject, ObservableObject {
             // to unpack).
             let keepsRawPayload = !preset.plainFolder.isEmpty && preset.archiveType == .raw
             if keepsRawPayload || ArchiveExtractor.kind(for: firmwareURL) == .raw {
-                if preset.plainFolder.isEmpty {
+                if preset.plainFolder.isEmpty || (brand == .linux && !isUbuntuTouchPreset) {
                     extracted += [firmwareURL]
                 } else {
                     try AppPaths.ensureDirectory(payloadDir)

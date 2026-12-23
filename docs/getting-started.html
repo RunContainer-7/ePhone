@@ -58,14 +58,14 @@
     <a href="build.html">Build from source</a>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/ePhone-ios/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v2.2.6 · build 59<br>iOS 15.0 or later</div>
+    <div class="side-meta">v2.2.6 · build 60<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
   <main class="content" id="content">
 <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Docs</a><span class="sep">/</span><span>Getting started</span></nav>
     <h1>Getting started</h1>
-    <p class="lead">From the download to your first virtual phone: sign the app, create a phone and tap Boot.</p>
+    <p class="lead">From the download to your first virtual phone: sign the app, create a phone and tap Boot. The whole first run takes a few minutes.</p>
 
     <h2 id="before">What you need</h2>
     <ul>
@@ -86,7 +86,7 @@
       </li>
       <li>
         <h3>Open ePhone</h3>
-        <p>The library starts empty. The top bar shows <strong>JIT ON</strong> or <strong>JIT OFF</strong>. JIT is an optional speed booster; <strong>JIT OFF is normal</strong>. <a href="faq.html#jit">Do I need JIT?</a></p>
+        <p>The library starts empty. The top bar shows <strong>JIT ON</strong> or <strong>JIT OFF</strong>. JIT is an optional speed boost, so <strong>JIT OFF is normal</strong>. <a href="faq.html#jit">Do I need JIT?</a></p>
       </li>
       <li>
         <h3>Tap + and choose a phone</h3>
@@ -102,13 +102,9 @@
       </li>
     </ol>
 
-    <h2 id="linux">Try the Linux phone</h2>
-    <p>Pick <strong>Linux</strong>. It has one preset, <strong>PinePhone / Ubuntu Touch (files only)</strong>, by UBports.</p>
-    <ul>
-      <li>The download is 392 MB in three files; the files unpack under <code>ubuntutouch/</code> as plain, editable files.</li>
-      <li>It does not boot yet: the PinePhone kernel does not target ePhone's QEMU board. There is no RAM slider.</li>
-    </ul>
-    <p><a href="linux.html">Linux phone guide</a>.</p>
+    <h2 id="linux">Try the Linux tile</h2>
+    <p>Pick <strong>Linux</strong>. Its one-tap preset is <strong>PinePhone / Ubuntu Touch (files only)</strong> by UBports. It downloads 392 MB in three files and unpacks them as plain, editable files under <code>ubuntutouch/</code>. The preset does not boot in ePhone yet, because the PinePhone kernel does not target ePhone's QEMU board, and it has no RAM slider.</p>
+    <p>The tile also takes a Linux disk you supply. If you have an arm64 <code>.qcow2</code> or <code>.img</code> disk, or an archive that holds one, tap the down-arrow button and import the file (or paste a direct link). ePhone puts the disk at the root of the phone folder, adds the bundled UEFI firmware and boots it, with the normal RAM and data disk sliders. <a href="linux.html#import">Import a Linux disk</a>.</p>
 
     <h2 id="android">Try an Android-family phone</h2>
     <p>On the <strong>Pixel</strong> tile, keep <strong>LineageOS 24</strong>, pick 2–4 GB of RAM (2 GB default) and tap <strong>Create</strong>.</p>
@@ -120,11 +116,11 @@
     </ul>
 
     <h2 id="windows">Try Windows Phone</h2>
-    <p>Pick <strong>Windows Phone</strong>: <strong>Windows 10 Mobile 14393 (x86)</strong>.</p>
+    <p>Pick <strong>Windows Phone</strong> and keep <strong>Windows 10 Mobile 14393 (x86)</strong>.</p>
     <ul>
       <li>The download is 2.2 GB. The disk unpacks to 2.9 GB and can grow to 10 GB as Windows writes to it.</li>
       <li>It uses 1536 MB of RAM and 2 cores by default.</li>
-      <li>A PC test reached the Start screen. It is very slow.</li>
+      <li>A PC test reached the Start screen. On an iPhone it is very slow without JIT.</li>
     </ul>
     <p><a href="brands.html#windows">Windows Phone notes</a>.</p>
 
@@ -134,9 +130,9 @@
     <h2 id="ram">Change RAM later</h2>
     <ul>
       <li>Every phone card has a <strong>RAM</strong> button. Tap it, choose a value and tap <strong>Save</strong>; the new value is used at the next boot.</li>
-      <li>Ranges: 512–2048 MB for QuantumOS, 1024–2048 MB for Windows 10 Mobile, 1024–4096 MB for GSI and OpenHarmony, 2048–4096 MB for LineageOS. Each range is capped by the memory iOS lets ePhone use.</li>
-      <li>The <strong>My iPhone</strong> banner shows your iPhone's model, CPU cores and memory, and the recommended RAM and cores for every phone. <strong>Optimise all phones</strong> applies the recommended RAM in one tap.</li>
-      <li>Plain-files presets (Ubuntu Touch, webOS, Firefox OS, BlackBerry 10, Fire OS 8) start no emulator, so they have no RAM setting.</li>
+      <li>Ranges: 512–2048 MB for QuantumOS, 1024–2048 MB for Windows 10 Mobile, 1024–4096 MB for GSI and OpenHarmony, 2048–4096 MB for LineageOS. Each range is capped by the memory iOS lets ePhone use. Imported Linux disks use the same guest RAM limits.</li>
+      <li>The <strong>My iPhone</strong> banner shows your iPhone's model, CPU cores and memory, with the recommended RAM for every phone. <strong>Optimise all phones</strong> applies it in one tap.</li>
+      <li>The plain-files presets (Ubuntu Touch, webOS, Firefox OS, BlackBerry 10, Fire OS 8) start no emulator, so they have no RAM setting.</li>
     </ul>
 
     <h2 id="first-boot">What the first boot looks like</h2>
@@ -144,6 +140,7 @@
     <ul>
       <li><strong>Compuxter:</strong> a Compuxter boot screen, then the QuantumOS home screen.</li>
       <li><strong>Android and Windows Phone:</strong> firmware first, then the guest's own boot screen. Windows 10 Mobile shows a blue Windows logo on black first.</li>
+      <li><strong>Imported Linux disks:</strong> the UEFI firmware takes over first, then the disk's own bootloader. A disk without an EFI bootloader stays on the waiting screen.</li>
       <li>If the screen stays black or waiting, check the app log and <code>serial.log</code> in the phone folder. <a href="troubleshooting.html#black">What to check</a>.</li>
     </ul>
 

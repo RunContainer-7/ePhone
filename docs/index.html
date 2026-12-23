@@ -64,7 +64,7 @@
     <a href="build.html">Build from source</a>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/ePhone-ios/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v2.2.6 · build 59<br>iOS 15.0 or later</div>
+    <div class="side-meta">v2.2.6 · build 60<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
@@ -73,7 +73,7 @@
       <div class="hero-copy">
         <p class="eyebrow"><span class="dot"></span> Docs · v2.2.6</p>
         <h1>Another phone.<br><span class="grad">On your iPhone.</span></h1>
-        <p class="lead">ePhone is a free app for iPhone and iPad, with its source on GitHub. It builds virtual phones inside realistic phone frames, each with a real emulator engine and a real disk image. ePhone is experimental: no guest system has finished a full boot on a physical iPhone yet. PC tests show that several images start and draw their screens.</p>
+        <p class="lead">ePhone is a free app for iPhone and iPad, with its source on GitHub. It builds virtual phones inside realistic frames, each with a real emulator engine and a real disk image. The project is experimental: several systems boot and draw their screens in PC tests, but none has finished a full boot on a physical iPhone yet.</p>
         <div class="hero-actions">
           <a class="btn primary" href="download.html">Download the IPA <span class="btn-note">63.9 MB</span></a>
           <a class="btn ghost" href="getting-started.html">Start here</a>
@@ -99,13 +99,13 @@
             <div class="screen-foot"><span>ePhone · Ubuntu Touch</span><span class="badge">experimental</span></div>
           </div>
         </div>
-        <span class="hero-caption">Example: the Linux phone preset</span>
+        <span class="hero-caption">Example: a phone frame in the library</span>
       </div>
     </section>
 
     <div class="callout ok">
-      <strong>New to ePhone? Start with Compuxter.</strong>
-      <p>Compuxter runs QuantumOS, a small free phone system built by this project. The image is 16 MB and opens its apps in the PC test. It is the easiest first try. <a href="quantumos.html">QuantumOS guide</a>.</p>
+      <strong>New here? Start with Compuxter.</strong>
+      <p>Compuxter runs QuantumOS, a small free phone system built by this project. The image is 16 MB and opens its apps in the PC test, which makes it the easiest first try. <a href="quantumos.html">Read the QuantumOS guide</a>.</p>
     </div>
 
     <h2 id="start-here">Start here</h2>
@@ -131,7 +131,7 @@
       <a class="card" href="download.html">
         <span class="card-kicker">Download</span>
         <h3>Get ePhone 2.2.6</h3>
-        <p>Build 59. The IPA, its SHA-256 and the install link are on one page.</p>
+        <p>Build 60. The IPA, its SHA-256 and the install link are on one page.</p>
         <span class="card-go">Download →</span>
       </a>
       <a class="card" href="images.html">
@@ -149,7 +149,7 @@
     </div>
 
     <h2 id="try">What you can try today</h2>
-    <p>Each row was tried in a PC emulator; the table says what happened there.</p>
+    <p>Each row below has been tried in a PC emulator, and the table says what happened there. On a physical iPhone there are no finished boots yet.</p>
     <div class="table-wrap">
       <table>
         <thead><tr><th>Phone</th><th>System</th><th>Seen in a PC test</th><th>Good to know</th></tr></thead>
@@ -159,12 +159,6 @@
             <td>QuantumOS (free, built by this project)</td>
             <td><span class="pill info">Boots and apps open</span></td>
             <td>16 MB image. The test opens every built-in app. No network or sound. <a href="quantumos.html">QuantumOS guide</a>.</td>
-          </tr>
-          <tr>
-            <td><strong>Linux</strong></td>
-            <td>Ubuntu Touch files (UBports, PinePhone)</td>
-            <td><span class="pill warn">Files only</span></td>
-            <td>392 MB of plain files. Does not boot yet: the PinePhone kernel does not target ePhone's QEMU board. <a href="linux.html">Linux guide</a>.</td>
           </tr>
           <tr>
             <td><strong>Android family</strong></td>
@@ -179,6 +173,12 @@
             <td>2.2 GB download. Very slow without JIT. <a href="brands.html#windows">Windows Phone notes</a>.</td>
           </tr>
           <tr>
+            <td><strong>Linux</strong></td>
+            <td>Ubuntu Touch files (UBports, PinePhone), or your own Linux disk</td>
+            <td><span class="pill warn">Preset is files only</span></td>
+            <td>The 392 MB preset does not boot yet. An imported arm64 Linux disk boots through the bundled UEFI firmware. <a href="linux.html">Linux guide</a>.</td>
+          </tr>
+          <tr>
             <td><strong>iPhone 3G</strong></td>
             <td>ePhone test engine</td>
             <td><span class="pill info">Built-in test only</span></td>
@@ -187,16 +187,16 @@
         </tbody>
       </table>
     </div>
-    <p class="small">Other tiles: Huawei with OpenHarmony 7.0, Palm with webOS files, Alcatel with Firefox OS files, BlackBerry with a BlackBerry 10 simulator file, and Amazon with the real Fire OS 8 update file. <a href="brands.html">See all 16 brands</a>.</p>
+    <p class="small">The other tiles unpack real files without booting them yet: Huawei with OpenHarmony 7.0, Palm with webOS files, Alcatel with Firefox OS files, BlackBerry with a BlackBerry 10 simulator file, and Amazon with the real Fire OS 8 update. <a href="brands.html">See all 16 brands</a>.</p>
 
     <h2 id="good-to-know">Good to know</h2>
     <div class="callout warn">
-      <strong>Slow, silent, no snapshots.</strong>
-      <p>By default ePhone uses a slow interpreter. Optional JIT can be faster, but it needs a debugger or the StikDebug app, and its speed on a real iPhone has not been measured. Sound is off and snapshots do not work. <a href="faq.html#speed">Why is it slow?</a></p>
+      <strong>Slow, silent and no snapshots.</strong>
+      <p>By default ePhone runs a slow interpreter. Optional JIT can be faster, but it needs a debugger or the StikDebug app, and its speed on a real iPhone has not been measured. Sound is off and snapshots do not work. <a href="faq.html#speed">Why is it slow?</a></p>
     </div>
 
     <h2 id="inside">What is inside the app?</h2>
-    <p>The IPA holds the app, QEMU engines for ARM and x86, the firmware, and ePhone's own test engine for the iPhone tile. Guest systems such as Android and Windows are separate disk images: the app downloads some and links to the source for others. <a href="download.html#inside">See what is in the download</a>.</p>
+    <p>The IPA holds the app, QEMU engines for ARM and x86, the firmware and ePhone's own test engine for the iPhone tile. Guest systems such as Android, Linux and Windows are separate disks: the app downloads some from their public sources and lets you add others from a file or link. <a href="download.html#inside">See what is in the download</a>.</p>
 
     <div class="pager">
       <a href="download.html">

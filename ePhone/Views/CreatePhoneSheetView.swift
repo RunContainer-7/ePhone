@@ -514,7 +514,7 @@ struct CreatePhoneSheetView: View {
                         .font(.system(size: 9, weight: .medium, design: .rounded))
                         .foregroundColor(.orange.opacity(0.85))
                         .fixedSize(horizontal: false, vertical: true)
-                } else if preset.id == FirmwareCatalog.ubuntuTouchID {
+                } else if isUbuntuTouchCatalogPreset {
                     VStack(alignment: .leading, spacing: 6) {
                         resourceFact(title: "Format", value: "Plain files (ubuntutouch/)")
                         resourceFact(title: "Files", value: "Rootfs, device package, keyring")
@@ -536,7 +536,7 @@ struct CreatePhoneSheetView: View {
                         .font(.system(size: 9, weight: .medium, design: .rounded))
                         .foregroundColor(.orange.opacity(0.85))
                         .fixedSize(horizontal: false, vertical: true)
-                } else if !preset.plainFolder.isEmpty {
+                } else if !preset.plainFolder.isEmpty && !isImportedLinuxDisk {
                     VStack(alignment: .leading, spacing: 6) {
                         resourceFact(title: "Format", value: "Plain files (\(preset.plainFolder)/)")
                         resourceFact(title: "Guest RAM", value: "Not used (no QEMU boot yet)")
@@ -746,6 +746,18 @@ struct CreatePhoneSheetView: View {
             .font(.system(size: 9, weight: .medium, design: .rounded))
             .foregroundColor(.white.opacity(0.5))
             .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// True when the Linux tile runs a local file or custom link, not the
+    /// catalogue Ubuntu Touch preset. That is an imported Linux disk: it
+    /// boots through UEFI and uses the RAM and data disk settings.
+    private var isImportedLinuxDisk: Bool {
+        selectedBrand == .linux &&
+        (pendingImportURL != nil || !customURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+    }
+
+    private var isUbuntuTouchCatalogPreset: Bool {
+        preset.id == FirmwareCatalog.ubuntuTouchID && !isImportedLinuxDisk
     }
 
     private var needsLocalImage: Bool {

@@ -674,7 +674,8 @@ struct FirmwareCatalogItem: Identifiable, Codable, Hashable {
     /// Source pages are shown as "Source page" and need a local file or a
     /// direct link from the user. SourceForge file links end in "/download"
     /// and send the real file to the app, so the file name just before
-    /// "/download" counts.
+    /// "/download" counts. The SourceForge presets use the download host
+    /// directly, so the file streams without the landing page.
     var isDirectFileURL: Bool {
         guard let url = URL(string: downloadURL) else { return false }
         var path = url.path
@@ -749,14 +750,14 @@ enum FirmwareCatalog {
         qemuArgs: [],
         sha256: ubuntuTouchRootfsSHA256,
         availability: .ownerDownload,
-        availabilityNote: "Ubuntu Touch by UBports for the PinePhone, from UBports' own update server. One tap downloads the rootfs (362 MB), the device package (30 MB) and the keyring, checks all three SHA-256 values and unpacks them to plain files under ubuntutouch/ in the device folder. Nothing is locked: the kernel, disks and system files are normal files you can change, and Ubuntu Touch includes the OpenStore for apps. No boot in ePhone yet: the PinePhone kernel targets its Allwinner A64 hardware, not the QEMU virt board, and ePhone has not booted this image.",
-        // The rootfs tar.xz unpacks to about 1.5 GB of plain files.
-        expandedSizeMB: 1500,
-        extraFiles: [
-            FirmwareExtraFile(url: ubuntuTouchDeviceURL, sizeMB: 30, sha256: ubuntuTouchDeviceSHA256, fileName: "ubports-device.tar.xz", folder: "ubuntutouch"),
-            FirmwareExtraFile(url: ubuntuTouchKeyringURL, sizeMB: 1, sha256: ubuntuTouchKeyringSHA256, fileName: "ubports-keyring.tar.xz", folder: "ubuntutouch")
-        ],
-        plainFolder: "ubuntutouch"
+        availabilityNote: "Ubuntu Touch by UBports for the PinePhone, from UBports' own update server. One tap downloads the rootfs (362 MB), the device package (30 MB) and the keyring, checks all three SHA-256 values and unpacks them to plain files under ubuntutouch/ in the device folder. Nothing is locked: the kernel, disks and system files are normal files you can change, and Ubuntu Touch includes the OpenStore for apps. No boot in ePhone yet: the PinePhone kernel targets its Allwinner A64 hardware, not the QEMU virt board, and ePhone has not booted this image.",
+        // The rootfs tar.xz unpacks to about 1.5 GB of plain files.
+        expandedSizeMB: 1500,
+        extraFiles: [
+            FirmwareExtraFile(url: ubuntuTouchDeviceURL, sizeMB: 30, sha256: ubuntuTouchDeviceSHA256, fileName: "ubports-device.tar.xz", folder: "ubuntutouch"),
+            FirmwareExtraFile(url: ubuntuTouchKeyringURL, sizeMB: 1, sha256: ubuntuTouchKeyringSHA256, fileName: "ubports-keyring.tar.xz", folder: "ubuntutouch")
+        ],
+        plainFolder: "ubuntutouch"
     )
     /// A ready LineageOS image for the QEMU virt machine. It brings its own
     /// kernel, both disks and a UEFI variable store, so the tile sets up with
@@ -817,15 +818,15 @@ enum FirmwareCatalog {
     )
 
     // OxygenOS 16 (Android 16, ARM64) is a free community GSI port by Mystic
-    // GSI from OnePlus (OP595DL1) firmware. The preset links to the SourceForge
-    // file and one tap attaches it to the LineageOS 24 VM as the third disk.
+    // GSI from OnePlus (OP595DL1) firmware. The preset streams the ZIP from
+    // SourceForge's download host, checks its MD5, and one tap attaches it to
+    // the LineageOS 24 VM as the third disk.
     static let oxygenOSGSIID = "oneplus-oxygenos-gsi"
-    static let oxygenOSGSIURL = "https://sourceforge.net/projects/mystic-gsi-updates/files/Oxygen/Oxygenos-OP595DL1-16-1763388908922-AB-20260104-MysticGSI.zip/download"
+    static let oxygenOSGSIURL = "https://downloads.sourceforge.net/project/mystic-gsi-updates/Oxygen/Oxygenos-OP595DL1-16-1763388908922-AB-20260104-MysticGSI.zip"
     static let oxygenOSGSISizeMB = 4961
     /// The ZIP holds one 9.5 GB raw system.img. The base VM is counted
     /// separately by setupRequiredMB.
     static let oxygenOSGSIExpandedMB = 9710
-    static let oxygenOSGSISHA256 = "6f346e322ae76362e7823b081b49d7258412ae59b6c95319e825b659206b3210"
     static let oxygenOSGSIMD5 = "08791d2919a9103e72c85f92874f4b94"
 
     static let oneplusOxygenOSGSI = FirmwareCatalogItem(
@@ -837,9 +838,8 @@ enum FirmwareCatalog {
         archiveType: .zip,
         sizeMB: oxygenOSGSISizeMB,
         qemuArgs: [],
-        sha256: oxygenOSGSISHA256,
         availability: .outsideDownload,
-        availabilityNote: "An unofficial OxygenOS 16 GSI port from OnePlus (OP595DL1) firmware by Mystic GSI, from the project's free SourceForge folder. ePhone checks the SHA-256 of the 5.0 GB ZIP (one 9.5 GB system.img inside). ePhone links to it and does not host it; OnePlus firmware terms apply and no open licence is granted. One tap also downloads the free LineageOS 24 VM (1.07 GB) as the base and attaches the OxygenOS image as the third disk. Setup needs about 20 GB free. In the LineageOS boot menu, set SELinux to Permissive and choose Boot GSI from /dev/block/vdc. No OxygenOS boot in ePhone has been seen.",
+        availabilityNote: "An unofficial OxygenOS 16 GSI port from OnePlus (OP595DL1) firmware by Mystic GSI, from the project's free SourceForge folder. ePhone checks the MD5 of the 5.0 GB ZIP (one 9.5 GB system.img inside). ePhone links to it and does not host it; OnePlus firmware terms apply and no open licence is granted. One tap also downloads the free LineageOS 24 VM (1.07 GB) as the base and attaches the OxygenOS image as the third disk. Setup needs about 20 GB free. In the LineageOS boot menu, set SELinux to Permissive and choose Boot GSI from /dev/block/vdc. No OxygenOS boot in ePhone has been seen.",
         shipsOwnDisks: true,
         expandedSizeMB: oxygenOSGSIExpandedMB,
         md5: oxygenOSGSIMD5,
@@ -874,12 +874,11 @@ enum FirmwareCatalog {
     )
 
     // ColorOS 16 (Android 16, ARM64) is a free community GSI port by Mystic
-    // GSI from OPPO/OnePlus ColorOS firmware (OP64DDL1). The SourceForge page
-    // is behind a browser check for scripts, and the file name below is the
-    // official Mystic GSI download link. The preset also downloads the free
-    // LineageOS 24 VM as the base and attaches ColorOS as the third disk.
+    // GSI from OPPO/OnePlus ColorOS firmware (OP64DDL1). The preset streams
+    // the ZIP from SourceForge's download host, checks its MD5, and also
+    // downloads the free LineageOS 24 VM as the base.
     static let oppoColorOSID = "oppo-coloros-gsi"
-    static let oppoColorOSURL = "https://sourceforge.net/projects/mystic-gsi-updates/files/ColorOS/Coloros-OP64DDL1-16-1769698117230-AB-20260315-MysticGSI.zip/download"
+    static let oppoColorOSURL = "https://downloads.sourceforge.net/project/mystic-gsi-updates/ColorOS/Coloros-OP64DDL1-16-1769698117230-AB-20260315-MysticGSI.zip"
     static let oppoColorOSMD5 = "4b77c93824bc1200d3ad1c11d60522d6"
     static let oppoColorOSSizeMB = 4318
     /// The ZIP holds one 8.3 GB raw system.img. The base VM is counted
@@ -907,7 +906,7 @@ enum FirmwareCatalog {
     // HiOS 15 (Android 15, ARM64) for TECNO phones is a free community GSI
     // port from the NOPSGSI project (TECNO CM5 build, December 2026).
     static let tecnoHiOSID = "tecno-hios-gsi"
-    static let tecnoHiOSURL = "https://sourceforge.net/projects/nopsgsi/files/Hios-TECNO-CM5-15-112074-AB-20261211-NOPSGSI.zip/download"
+    static let tecnoHiOSURL = "https://downloads.sourceforge.net/project/nopsgsi/Hios-TECNO-CM5-15-112074-AB-20261211-NOPSGSI.zip"
     static let tecnoHiOSMD5 = "d8b98590b9da7bfb3fa34acd9e1c6995"
     static let tecnoHiOSSizeMB = 6371
     /// One 10.7 GB raw system image inside the ZIP.
@@ -934,7 +933,7 @@ enum FirmwareCatalog {
     // XOS 14 (Android 14) for Infinix phones is a free community GSI port
     // from the NOPSGSI project (Infinix X6882 build, November 2026).
     static let infinixXOSID = "infinix-xos-gsi"
-    static let infinixXOSURL = "https://sourceforge.net/projects/nopsgsi/files/xos-Infinix-X6882-14-260116V1721-AB-20261129-nopsgsi.zip/download"
+    static let infinixXOSURL = "https://downloads.sourceforge.net/project/nopsgsi/xos-Infinix-X6882-14-260116V1721-AB-20261129-nopsgsi.zip"
     static let infinixXOSMD5 = "5e2451501fb0d3b7128f8b13b12bc797"
     static let infinixXOSSizeMB = 5163
     /// One 9.0 GB raw system image inside the ZIP.

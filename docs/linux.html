@@ -58,21 +58,21 @@
     <a href="build.html">Build from source</a>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/ePhone-ios/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v2.2.6 · build 59<br>iOS 15.0 or later</div>
+    <div class="side-meta">v2.2.6 · build 60<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
     <main class="content" id="content">
 <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Docs</a><span class="sep">/</span><span>Linux phone</span></nav>
     <h1>Linux phone</h1>
-    <p class="lead">The Linux tile has one preset: Ubuntu Touch by UBports for the PinePhone, a real phone system with a touch interface. One tap downloads the files and unpacks them as plain, editable files. It does not boot in ePhone yet.</p>
+    <p class="lead">The Linux tile is for real Linux phone systems. Its one-tap preset is Ubuntu Touch by UBports for the PinePhone: a real phone system with a touch interface, unpacked as plain files. You can also import a Linux disk you supply, and ePhone boots it through the UEFI firmware inside the app.</p>
 
     <div class="callout note">
       <strong>Good to know before you start.</strong>
-      <p>The download is about 392 MB in three files, and setup needs about 3 GB free. The preset is plain files only, so there is no RAM slider and no data disk slider. The old Debian 12 + Phosh preset is not offered: the Linux tile is for a smartphone system, not a terminal.</p>
+      <p>The Ubuntu Touch download is about 392 MB in three files, and setup needs about 3 GB free. That preset is plain files only, so it has no RAM or data disk slider and does not boot yet. The Debian 12 + Phosh terminal image that earlier builds offered is no longer part of the app.</p>
     </div>
 
-    <h2 id="what">What you get</h2>
+    <h2 id="what">What you get from the preset</h2>
     <div class="table-wrap">
       <table>
         <thead><tr><th>Part</th><th>Details</th></tr></thead>
@@ -82,12 +82,12 @@
           <tr><td>Checks</td><td>SHA-256 checked on all three files before unpacking.</td></tr>
           <tr><td>Files on the phone</td><td><code>ubuntutouch/system/</code> with the root filesystem and <code>ubuntutouch/partitions/</code> with the PinePhone boot images (<code>boot.img</code>, <code>recovery.img</code>, <code>loader.img</code>, <code>scr.img</code>, <code>persist.img</code>).</td></tr>
           <tr><td>Boot</td><td>Not yet. The PinePhone kernel targets its Allwinner A64 hardware, not the QEMU virt board, so ePhone starts no emulator for it.</td></tr>
-          <tr><td>Editable</td><td>Every file is plain and you can read or change it in the Files app or on a computer.</td></tr>
+          <tr><td>Editable</td><td>Every file is plain, and you can read or change it in the Files app or on a computer.</td></tr>
         </tbody>
       </table>
     </div>
 
-    <h2 id="create">Create the phone</h2>
+    <h2 id="create">Create the Ubuntu Touch phone</h2>
     <ol class="steps">
       <li>
         <h3>Tap + and choose Linux</h3>
@@ -99,26 +99,46 @@
       </li>
       <li>
         <h3>Open the phone folder</h3>
-        <p>The new phone appears in the library. ePhone does not start QEMU for it: open the folder in Files to read or change the system files. <a href="data.html">Data and backup</a>.</p>
+        <p>The new phone appears in the library. ePhone does not start QEMU for it, so open the folder in Files to read or change the system files. <a href="data.html">Data and backup</a>.</p>
       </li>
     </ol>
 
-    <h2 id="boot">Why it does not boot yet</h2>
+    <h2 id="import">Import your own Linux disk</h2>
+    <p>If you have a Linux disk for arm64, the Linux tile can boot it. The disk needs its own EFI bootloader, because ePhone starts it through the UEFI firmware bundled next to the QEMU core.</p>
+    <ul>
+      <li><strong>What to bring:</strong> one <code>.qcow2</code> or raw <code>.img</code> disk, or a <code>.zip</code> or <code>.xz</code> archive that contains one. ePhone picks the largest disk in the file and keeps its real format as <code>system.qcow2</code> or <code>system.img</code>.</li>
+      <li><strong>How to import:</strong> tap <strong>+</strong>, choose Linux, then tap the <strong>down-arrow</strong> button and pick the file. You can also paste a direct link in <strong>Custom direct URL</strong>. The main button changes to <strong>Install local file</strong> for a file, or stays <strong>Create ePhone</strong> for a link.</li>
+      <li><strong>What ePhone adds:</strong> the disk is unpacked at the root of the phone folder, next to a copy of the UEFI firmware (<code>edk2-aarch64-code.fd</code>) and a new <code>userdata.qcow2</code> data disk. The RAM and data disk sliders on the create screen apply to imported disks, and you can change RAM later from the phone card.</li>
+      <li><strong>What the guest gets:</strong> one PCI virtio disk and one PCI virtio data disk with fixed serials, a user-mode network card (guest <code>10.0.2.15</code>, host <code>10.0.2.2</code>), an entropy device, a virtio tablet and a virtio keyboard.</li>
+      <li><strong>To boot it:</strong> open the new phone and tap <strong>Boot</strong>. The UEFI firmware starts first, then the disk's bootloader. The first boot can take several minutes without JIT; if the disk has no EFI bootloader, the waiting screen stays up. <a href="troubleshooting.html#linux-wait">Linux boot help</a>.</li>
+    </ul>
+    <p class="small">Phones imported on earlier builds keep their files and their manifest, and they still boot. New imports no longer need a separate kernel and initrd pair; the app does not copy one. A Linux disk is not a phone preset: nothing is downloaded and no checksum is checked for a file you supply.</p>
+
+    <h2 id="boot">Why the Ubuntu Touch preset does not boot yet</h2>
     <ul>
       <li><strong>Hardware:</strong> the PinePhone image has a kernel and drivers for the PinePhone (Allwinner A64). ePhone's QEMU virt machine is a different board, so the image cannot start there.</li>
-      <li><strong>No boot preset yet:</strong> the tile stays <strong>files only</strong> until a booting Linux phone image exists.</li>
-      <li><strong>First boot test:</strong> a future one-tap Linux preset must boot its kernel directly on QEMU virt with no UEFI and no GRUB. That test has not been done for a phone-style Linux system yet.</li>
+      <li><strong>No boot preset yet:</strong> the tile stays <strong>files only</strong> for Ubuntu Touch until a booting phone-style Linux image exists.</li>
+      <li><strong>What boots today:</strong> imported Linux disks that ship an EFI bootloader, through the bundled UEFI firmware. A future one-tap Linux preset needs a phone system that boots on QEMU virt the same way.</li>
     </ul>
 
     <h2 id="limits">Current limits</h2>
     <ul>
-      <li><strong>No boot yet.</strong> This preset downloads and unpacks real Ubuntu Touch files only.</li>
+      <li><strong>Ubuntu Touch files only.</strong> The preset downloads and unpacks real Ubuntu Touch files; it does not start an emulator.</li>
       <li><strong>No sound and no snapshots.</strong> The files stay on the phone until you delete the phone.</li>
-      <li><strong>Licence:</strong> Ubuntu Touch is free software from UBports. Nothing is locked, and ePhone does not host the files.</li>
+      <li><strong>Licence:</strong> Ubuntu Touch is free software from UBports. Nothing is locked and ePhone does not host the files.</li>
     </ul>
 
     <h2 id="data">Where the files live</h2>
-    <p>Each phone has its own folder under the app's Documents directory. The Linux preset writes:</p>
+    <p>Each phone has its own folder under the app's Documents directory. An imported Linux disk leaves this layout:</p>
+    <pre><code>Documents/ePhones/&lt;id&gt;/
+├── instance.json          # name, brand, RAM, storage
+├── manifest.json          # boot settings (UEFI firmware, disks)
+├── system.qcow2           # the imported disk (or system.img for a raw disk)
+├── edk2-aarch64-code.fd   # copy of the UEFI firmware
+├── userdata.qcow2         # Linux data disk
+├── serial.log             # guest console output
+└── snapshot.png           # library thumbnail</code></pre>
+    <p>The Ubuntu Touch preset writes the same folder with <code>ubuntutouch/</code> in place of the disks:</p>
     <pre><code>Documents/ePhones/&lt;id&gt;/
 ├── instance.json      # name, brand, RAM, storage
 ├── manifest.json      # plain-file record
@@ -129,7 +149,7 @@
     <p>These are ordinary files. You can copy them, inspect them or edit them on a computer. <a href="data.html">Data and backup</a>.</p>
 
     <h2 id="next-steps">What is next</h2>
-    <p>The next step for the Linux tile is a real Linux phone image that boots its own kernel on QEMU virt. If a download fails, see <a href="troubleshooting.html#download">Troubleshooting</a>.</p>
+    <p>For now, an imported disk with an EFI bootloader is the way to run Linux in ePhone. The next step for the one-tap Linux tile is a phone-style system that boots on QEMU virt. If a download fails, see <a href="troubleshooting.html#download">Troubleshooting</a>.</p>
 
     <div class="pager">
       <a href="quantumos.html">

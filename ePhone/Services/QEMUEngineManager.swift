@@ -526,8 +526,8 @@ final class QEMUEngineManager: ObservableObject {
             arguments += ["-append", bootArguments]
         }
 
-        // UEFI guests use a PCI virtio disk. The Linux phone boots directly
-        // with no firmware and also uses the PCI disk: its initramfs carries
+        // UEFI guests use a PCI virtio disk. Imported Linux disks also use the
+        // PCI disk, including older direct-boot ones: a Linux guest expects
         // virtio-pci, not virtio-mmio. Android keeps the MMIO disk. QuantumOS
         // boots directly with no firmware and uses the PCI disk too: its
         // initramfs carries the virtio-pci modules, not virtio-mmio.
@@ -597,10 +597,10 @@ final class QEMUEngineManager: ObservableObject {
         }
 
         if instance.brand == .linux {
-            // Phosh and systemd want entropy early. The Linux phone also gets
-            // a user-mode network card so its terminal can use apt and fetch a
-            // kernel or packages. The guest address is 10.0.2.15 and the host
-            // is 10.0.2.2; no port is forwarded to the phone.
+            // Linux guests want entropy early, and a user-mode network card
+            // lets the terminal use apt and fetch packages. The guest address
+            // is 10.0.2.15 and the host is 10.0.2.2; no port is forwarded to
+            // the guest.
             arguments += ["-device", "virtio-rng-pci"]
             arguments += ["-netdev", "user,id=net0"]
             arguments += ["-device", "virtio-net-pci,netdev=net0"]
@@ -646,8 +646,8 @@ final class QEMUEngineManager: ObservableObject {
         } else {
             if !extra.contains("virtio-gpu-pci") && instance.brand != .iphone {
                 // Give the guest the phone panel size in its EDID. Without
-                // this, virtio-gpu reports 1024x768 and Phosh draws a
-                // landscape tablet instead of a 720x1280 phone.
+                // this, virtio-gpu reports 1024x768 and the guest draws a
+                // landscape tablet instead of the phone panel.
                 let width = max(manifest.displayWidth, 320)
                 let height = max(manifest.displayHeight, 480)
                 arguments += ["-device", "virtio-gpu-pci,xres=\(width),yres=\(height)"]

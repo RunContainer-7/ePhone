@@ -58,24 +58,25 @@
     <a href="build.html">Build from source</a>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/ePhone-ios/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v2.2.6 · build 59<br>iOS 15.0 or later</div>
+    <div class="side-meta">v2.2.6 · build 60<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
   <main class="content" id="content">
 <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Docs</a><span class="sep">/</span><span>Install ePhone</span></nav>
     <h1>Install ePhone</h1>
-    <p class="lead">iOS will not install the downloaded IPA as it is. Sign it with your own certificate, or install it with TrollStore on a supported iOS version. Then open ePhone.</p>
+    <p class="lead">iOS will not install the downloaded IPA as it is. Sign it with your own certificate, or use TrollStore on a supported iOS version, then open ePhone.</p>
 
     <h2 id="requirements">What you need</h2>
     <ul>
       <li>An iPhone or iPad on iOS 15.0 or later.</li>
       <li>The IPA from the <a href="download.html">download page</a>.</li>
       <li>An Apple ID, or TrollStore on a supported iOS version (no certificate needed).</li>
-      <li>An install tool from the table below.</li>
+      <li>One of the install tools listed below.</li>
     </ul>
 
     <h2 id="tools">Pick a signing tool</h2>
+    <p>Most people use AltStore, SideStore or Sideloadly. The others are good options too, depending on where you want to install from.</p>
     <div class="table-wrap">
       <table>
         <thead><tr><th>Tool</th><th>Runs on</th><th>Good to know</th></tr></thead>
@@ -83,7 +84,7 @@
           <tr><td><strong>AltStore</strong></td><td>Mac, Windows</td><td>Uses your Apple ID and refreshes apps over Wi-Fi. The usual choice for a free certificate.</td></tr>
           <tr><td><strong>SideStore</strong></td><td>iPhone</td><td>Refreshes apps on the device. More setup at first, then no computer needed.</td></tr>
           <tr><td><strong>Sideloadly</strong></td><td>Mac, Windows</td><td>Drag the IPA in, sign it and install it. Simple for a one-off install.</td></tr>
-          <tr><td><strong>Feather</strong></td><td>iPhone, iOS 16+</td><td>Free, open-source signer. You must bring your own certificate (.p12 and .mobileprovision).</td></tr>
+          <tr><td><strong>Feather</strong></td><td>iPhone, iOS 16+</td><td>Free, open-source signer. You bring your own certificate (.p12 and .mobileprovision).</td></tr>
           <tr><td><strong>Scarlet</strong></td><td>iPhone</td><td>On-device installer. It uses its own certificate by default, which Apple can revoke at any time, or your own certificate or Apple ID.</td></tr>
           <tr><td><strong>LiveContainer</strong></td><td>iPhone</td><td>Runs ePhone inside LiveContainer. Needs a working certificate and <strong>Force Sign</strong> before the first launch. <a href="troubleshooting.html#livecontainer">LiveContainer steps</a>.</td></tr>
           <tr><td><strong>TrollStore</strong></td><td>iPhone, supported iOS versions</td><td>Installs the IPA as it is. No certificate and no 7-day expiry. Check the TrollStore list for your iOS build.</td></tr>
@@ -93,7 +94,7 @@
     </div>
 
     <h2 id="certificate">Which certificate should you use?</h2>
-    <p>ePhone is shared as an ad-hoc IPA because the project cannot sign it with your certificate. Use a <strong>development certificate</strong>: it keeps a permission called <code>get-task-allow</code>, which the optional JIT mode needs. Without it, ePhone still runs in the slow interpreter mode.</p>
+    <p>ePhone is shared as an ad-hoc IPA because the project cannot sign it with your certificate. A <strong>development certificate</strong> is the best fit: it keeps a permission called <code>get-task-allow</code>, which the optional JIT mode needs. Without it ePhone still runs, in the slower interpreter mode.</p>
     <div class="table-wrap">
       <table>
         <thead><tr><th>Certificate</th><th>How long it lasts</th><th>JIT mode</th><th>Should you use it?</th></tr></thead>
@@ -106,7 +107,7 @@
         </tbody>
       </table>
     </div>
-    <p>The IPA includes an interpreter engine and a JIT engine; JIT is optional. <a href="faq.html#jit">Do I need JIT or StikDebug?</a></p>
+    <p>The IPA includes both an interpreter engine and a JIT engine, so JIT stays optional. <a href="faq.html#jit">Do I need JIT or StikDebug?</a></p>
 
     <h2 id="steps">Install with a signing tool</h2>
     <ol class="steps">
@@ -120,7 +121,7 @@
       </li>
       <li>
         <h3>Sign it with your Apple ID</h3>
-        <p>Sign with your Apple ID, or import your own development certificate (.p12 and .mobileprovision). Feather needs a certificate file you already have. Scarlet can use its own certificate, which Apple can revoke at any time. Do not use a distribution profile for a first install.</p>
+        <p>Sign with your Apple ID, or import your own development certificate (.p12 and .mobileprovision). Feather needs a certificate file you already have. Scarlet can use its own certificate, which Apple can revoke at any time. Avoid a distribution profile for a first install.</p>
       </li>
       <li>
         <h3>Install and trust it</h3>
@@ -128,7 +129,7 @@
       </li>
       <li>
         <h3>Open ePhone</h3>
-        <p>The library appears. If the app closes straight away, the certificate or its permissions are wrong. See the <a href="#errors">common errors</a> below.</p>
+        <p>The library appears. If the app closes straight away, the certificate or its permissions are wrong. The <a href="#errors">common errors</a> below cover the usual cases.</p>
       </li>
     </ol>
 
@@ -142,7 +143,7 @@
         <tbody>
           <tr><td>“Unable to Install”</td><td>The certificate or profile does not match the bundle ID.</td><td>Sign it again with a development certificate. Do not change the bundle ID.</td></tr>
           <tr><td>“App integrity could not be verified”</td><td>The developer is not trusted yet.</td><td>Trust the developer in Settings, then open the app again.</td></tr>
-          <tr><td>The app closes on launch</td><td>The certificate expired, or the profile lacks the permission for JIT and other features.</td><td>Sign it with a development certificate and refresh the profile.</td></tr>
+          <tr><td>The app closes on launch</td><td>The certificate expired, or the profile lacks a permission the app needs.</td><td>Sign it with a development certificate and refresh the profile.</td></tr>
           <tr><td>The app stops opening after some time</td><td>The 7-day free certificate expired, or Apple revoked the certificate the tool used.</td><td>Sign it again with your own development certificate and install it over the old app.</td></tr>
           <tr><td>“No QEMU core found” or the engine did not load</td><td>iOS could not load the bundled engine. The current IPA has it, but a signing tool may have skipped it.</td><td>Reinstall the IPA from the download page and sign the whole app, including the <code>Frameworks</code> folder. <a href="troubleshooting.html#core">More help</a>.</td></tr>
         </tbody>

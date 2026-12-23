@@ -58,14 +58,14 @@
     <a href="build.html">Build from source</a>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/ePhone-ios/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v2.2.6 · build 59<br>iOS 15.0 or later</div>
+    <div class="side-meta">v2.2.6 · build 60<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
   <main class="content" id="content">
 <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Docs</a><span class="sep">/</span><span>Choose a phone</span></nav>
     <h1>Choose a phone</h1>
-    <p class="lead">ePhone has 16 brand tiles. Each tile has one phone frame and one preset; the iPhone tile opens the test engine instead. The status column shows what a PC test has shown so far; no guest system has finished a full boot on a physical iPhone yet.</p>
+    <p class="lead">ePhone has 16 brand tiles. Each tile comes with one phone frame and one preset, except the iPhone tile, which opens the test engine. The status below shows what a PC test has shown so far; no guest system has finished a full boot on a physical iPhone yet.</p>
 
     <h2 id="matrix">All 16 brands at a glance</h2>
     <div class="table-wrap">
@@ -73,7 +73,7 @@
         <thead><tr><th>Brand</th><th>System</th><th>Status</th></tr></thead>
         <tbody>
           <tr><td><strong>Compuxter</strong></td><td>QuantumOS 1.0 (free, built by this project)</td><td><span class="pill info">Boots in PC test · apps open</span></td></tr>
-          <tr><td><strong>Linux</strong></td><td>Ubuntu Touch files (UBports, PinePhone)</td><td><span class="pill warn">Files only</span></td></tr>
+          <tr><td><strong>Linux</strong></td><td>Ubuntu Touch files (UBports, PinePhone), or an imported Linux disk</td><td><span class="pill warn">Preset is files only · imported disks boot</span></td></tr>
           <tr><td><strong>iPhone</strong></td><td>ePhone test engine (iPhone 3G frame)</td><td><span class="pill info">Test only</span></td></tr>
           <tr><td><strong>Android</strong></td><td>LineageOS 24 (Pixel frame)</td><td><span class="pill warn">No boot seen yet</span></td></tr>
           <tr><td><strong>Xiaomi</strong></td><td>HyperOS 2 GSI (Redmi frame)</td><td><span class="pill warn">No boot seen yet</span></td></tr>
@@ -91,18 +91,18 @@
         </tbody>
       </table>
     </div>
-    <p class="small">GSI means a vendor system image that runs on top of the LineageOS base. ePhone does not host vendor images; the app downloads them from the sources on the <a href="images.html">images page</a>. Sizes are there too.</p>
+    <p class="small">GSI means a vendor system image that runs on top of the LineageOS base. ePhone does not host vendor images; the app downloads them from the sources on the <a href="images.html">images page</a>, where you also find the sizes.</p>
 
     <h2 id="images">Add a system from a file or a link</h2>
-    <p>Each tile downloads its own preset. To use a file you already have, or a direct link:</p>
+    <p>Every tile can download its own preset, and most tiles also accept a file you already have or a direct link. The steps are the same everywhere:</p>
     <ol class="steps">
       <li>
         <h3>Open Create ePhone</h3>
-        <p>Tap <strong>+</strong> in the library. You see the 16 brand tiles, the preset list and the import button.</p>
+        <p>Tap <strong>+</strong> in the library. The 16 brand tiles, the preset line and the import button are all on this screen.</p>
       </li>
       <li>
-        <h3>Pick the brand and preset</h3>
-        <p>Every tile opens its one preset. The iPhone tile opens the test engine.</p>
+        <h3>Pick the brand</h3>
+        <p>Each tile opens its one preset. The iPhone tile opens the test engine instead.</p>
       </li>
       <li>
         <h3>Get the image file</h3>
@@ -127,12 +127,12 @@
         </tbody>
       </table>
     </div>
-    <p class="small">ZIP and XZ files unpack inside the app, so keep room for the unpacked image. An XZ file larger than 1.5 GB compressed may not fit in memory; unpack it on a computer first. Match the CPU type: ARM64 for Android and imported Linux images, 32-bit x86 for Windows 10 Mobile.</p>
+    <p class="small">ZIP and XZ files unpack inside the app, so keep room for the unpacked image. An XZ file larger than 1.5 GB compressed may not fit in memory; unpack it on a computer first. Match the CPU type: ARM64 for Android and imported Linux disks, 32-bit x86 for Windows 10 Mobile. On the Linux tile, an imported disk goes through the UEFI firmware, as described in the <a href="linux.html#import">Linux guide</a>.</p>
 
     <h2 id="gsi">Boot a GSI (HyperOS, One UI, OxygenOS and others)</h2>
     <div class="callout warn">
       <strong>No vendor GSI boot has been seen in ePhone yet.</strong>
-      <p>A GSI needs the LineageOS 24 base for the kernel, disks and boot menu. The preset downloads and attaches the image; the boot menu step is manual.</p>
+      <p>A GSI needs the LineageOS 24 base for the kernel, disks and boot menu. The preset downloads the image and attaches it; the last two steps happen in the LineageOS boot menu.</p>
     </div>
     <ol class="steps">
       <li>
@@ -164,15 +164,16 @@
         </tbody>
       </table>
     </div>
-    <p class="small">Each preset also downloads the LineageOS 24 base (1.12 GB) and attaches the vendor image as the third disk for the GSI steps above. These are unofficial ports; ePhone does not host them. No One UI boot in QEMU is documented. Sources: <a href="images.html#catalogue">images page</a>.</p>
+    <p class="small">Each preset also downloads the LineageOS 24 base (1.12 GB) and attaches the vendor image as the third disk for the steps above. These are unofficial ports and ePhone does not host them. The four SourceForge presets stream straight from SourceForge's download host and check the MD5 shown on the project's page. Sources and checksums: <a href="images.html#catalogue">images page</a>.</p>
 
     <h2 id="quantumos">Compuxter · QuantumOS</h2>
     <p><span class="pill info">Tested in PC QEMU · iPhone boot not seen yet</span></p>
-    <p>QuantumOS 1.0 is one 16 MB download with its own kernel, shell, built-in apps and local store. It starts its own kernel with no UEFI firmware. The PC test opens every app. Version 1 is offline and silent. <a href="quantumos.html">QuantumOS guide →</a></p>
+    <p>QuantumOS 1.0 is one 16 MB download with its own kernel, shell, built-in apps and local store. It starts its own kernel with no UEFI firmware. The PC test opens every app; version 1 is offline and silent. <a href="quantumos.html">QuantumOS guide →</a></p>
 
-    <h2 id="linux">Linux · Ubuntu Touch (files only)</h2>
-    <p><span class="pill warn">Files only · no boot yet</span></p>
-    <p>One preset: <strong>PinePhone / Ubuntu Touch</strong> by UBports. One tap downloads the rootfs (362 MB), device package (30 MB) and keyring from UBports' server, checks all three SHA-256 values and unpacks them to plain files under <code>ubuntutouch/</code>. ePhone does not start QEMU for it, so it does not boot yet: the PinePhone kernel targets its Allwinner A64 hardware, not the QEMU virt board. No Debian or terminal preset. <a href="linux.html">Linux phone guide →</a></p>
+    <h2 id="linux">Linux · Ubuntu Touch or your own disk</h2>
+    <p><span class="pill warn">Preset is files only · imported disks boot</span></p>
+    <p>The one-tap preset is <strong>PinePhone / Ubuntu Touch</strong> by UBports. It downloads the rootfs (362 MB), device package (30 MB) and keyring from UBports' server, checks all three SHA-256 values and unpacks them as plain files under <code>ubuntutouch/</code>. It does not boot yet: the PinePhone kernel targets its Allwinner A64 hardware, not the QEMU virt board.</p>
+    <p>You can also import your own arm64 Linux disk (a <code>.qcow2</code> or <code>.img</code>, or an archive that holds one). ePhone puts it at the root of the phone folder and boots it through the bundled UEFI firmware, with RAM and data disk sliders. The old Debian 12 + Phosh terminal image is no longer offered. <a href="linux.html">Linux guide →</a></p>
 
     <h2 id="iphone">iPhone · original test engine</h2>
     <p><span class="pill info">Platform test and kernel loader only</span></p>
@@ -184,11 +185,11 @@
 
     <h2 id="huawei">Huawei · Mate · OpenHarmony 7.0</h2>
     <p><span class="pill warn">Experimental · no boot seen yet</span></p>
-    <p>One preset: <strong>Mate / OpenHarmony 7.0</strong>, a ready ARM64 QEMU phone package (1.06 GB) from harmony-contrib. It sets up the upstream six-disk boot with up to 4 cores and 1–4 GB RAM. Upstream warns that emulation can be too slow for a reliable boot. HarmonyOS itself is not offered. <a href="images.html#catalogue">Image sources →</a></p>
+    <p>One preset: <strong>Mate / OpenHarmony 7.0</strong>, a ready ARM64 QEMU phone package (1.06 GB) from harmony-contrib. It sets up the upstream six-disk boot with up to 4 cores and 1–4 GB of RAM. Upstream warns that emulation can be too slow for a reliable boot. HarmonyOS itself is not offered. <a href="images.html#catalogue">Image sources →</a></p>
 
     <h2 id="palm">Palm · webOS (LuneOS) files</h2>
     <p><span class="pill warn">Files only · no boot yet</span></p>
-    <p>One tap downloads a LuneOS PinePhone build (1.64 GB <code>.wic.gz</code>), checks its SHA-256 and unpacks it to a plain file under <code>webos/</code>. ePhone does not start QEMU for it. The file is real; you can inspect it in Files.</p>
+    <p>One tap downloads a LuneOS PinePhone build (1.64 GB <code>.wic.gz</code>), checks its SHA-256 and unpacks it to a plain file under <code>webos/</code>. ePhone does not start QEMU for it. The file is real and you can inspect it in Files.</p>
 
     <h2 id="alcatel">Alcatel · Firefox OS 1.3 files</h2>
     <p><span class="pill warn">Files only · no boot yet</span></p>
@@ -200,11 +201,11 @@
 
     <h2 id="amazon">Amazon · Fire OS 8</h2>
     <p><span class="pill warn">Files only · no boot yet</span></p>
-    <p>One preset: <strong>Fire / Fire OS 8</strong>. One tap downloads the real Fire OS 8.3.3.8 update for the Fire HD 10 (13th Gen) from Amazon's own update server (1.4 GB <code>.bin</code>), checks its SHA-256 and keeps it as a plain file under <code>fireos/</code>. It is a block update file, not a disk image, so it does not boot yet. No LineageOS stand-in. <a href="images.html#real-systems">Why →</a></p>
+    <p>One preset: <strong>Fire / Fire OS 8</strong>. One tap downloads the real Fire OS 8.3.3.8 update for the Fire HD 10 (13th Gen) from Amazon's own update server (1.4 GB <code>.bin</code>), checks its SHA-256 and keeps it as a plain file under <code>fireos/</code>. It is a block update file, not a disk image, so it does not boot yet. No LineageOS stand-in is offered. <a href="images.html#real-systems">Why →</a></p>
 
     <h2 id="windows">Windows Phone · Lumia</h2>
     <p><span class="pill warn">One-tap x86 preset</span></p>
-    <p><strong>Windows 10 Mobile 14393 (x86):</strong> one tap downloads a 2.2 GB community ZIP, checks its SHA-256 and unpacks a 2.9 GB VHD. It runs on the x86 engine with 2 cores, 1536 MB RAM by default (1024–2048 MB in the slider) and a 1024 × 768 display. Keep about 6 GB free. The VHD can grow up to 10 GB as Windows writes to it. A PC test reached the Start screen; it is very slow without JIT. Windows Phone 8.1 stopped at the loading spinner in a PC test and Windows Phone 7 uses an emulator ROM format, so neither is offered. A 32-bit ARM build 15035 VHD is only a PC guide, not an ePhone preset.</p>
+    <p><strong>Windows 10 Mobile 14393 (x86):</strong> one tap downloads a 2.2 GB community ZIP, checks its SHA-256 and unpacks a 2.9 GB VHD. It runs on the x86 engine with 2 cores, 1536 MB RAM by default (1024–2048 MB in the slider) and a 1024 × 768 display. Keep about 6 GB free; the VHD can grow up to 10 GB as Windows writes to it. A PC test reached the Start screen, and it is very slow without JIT. Windows Phone 8.1 stopped at the loading spinner in a PC test, and Windows Phone 7 uses an emulator ROM format, so neither is offered. A 32-bit ARM build 15035 VHD is covered by a PC guide only, not by an ePhone preset.</p>
 
     <div class="pager">
       <a href="download.html">

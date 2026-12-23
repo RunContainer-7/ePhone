@@ -130,7 +130,7 @@ enum RealSystemsCatalog {
         RealSystemBrandNote(
             brand: .oneplus,
             headline: "OxygenOS 16 has an experimental one-tap GSI preset.",
-            note: "OnePlus ships OxygenOS only for OnePlus phones. The OnePlus tile has one preset: it downloads the free LineageOS 24 VM (1.07 GB) as the base disk and a 5.0 GB OxygenOS 16 GSI (an unofficial Mystic GSI port from OnePlus OP595DL1 firmware, from the project's SourceForge folder), checks the SHA-256 and attaches the image as the third disk. In the LineageOS boot menu, set SELinux to Permissive and choose Boot GSI from /dev/block/vdc. ePhone does not host the image, no licence is granted, and no OxygenOS boot in ePhone has been seen."
+            note: "OnePlus ships OxygenOS only for OnePlus phones. The OnePlus tile has one preset: it downloads the free LineageOS 24 VM (1.07 GB) as the base disk and a 5.0 GB OxygenOS 16 GSI (an unofficial Mystic GSI port from OnePlus OP595DL1 firmware, from the project's SourceForge folder), checks the MD5 and attaches the image as the third disk. In the LineageOS boot menu, set SELinux to Permissive and choose Boot GSI from /dev/block/vdc. ePhone does not host the image, no licence is granted, and no OxygenOS boot in ePhone has been seen."
         ),
         RealSystemBrandNote(
             brand: .oppo,
@@ -165,7 +165,7 @@ enum RealSystemsCatalog {
         RealSystemBrandNote(
             brand: .linux,
             headline: "Ubuntu Touch files preset, plain files only. No boot yet.",
-            note: "The Linux tile has one preset: Ubuntu Touch by UBports for the PinePhone as plain files. One tap downloads the rootfs (362 MB), device package (30 MB) and keyring from UBports' own server, checks all three SHA-256 values and unpacks them under ubuntutouch/ with the OpenStore for apps. It does not boot yet: the PinePhone kernel targets Allwinner A64, not the QEMU virt board. No Debian or Phosh preset is offered; this is a phone system, not a terminal. Experimental and unproven."
+            note: "The Linux tile has one preset: Ubuntu Touch by UBports for the PinePhone as plain files. One tap downloads the rootfs (362 MB), device package (30 MB) and keyring from UBports' own server, checks all three SHA-256 values and unpacks them under ubuntutouch/ with the OpenStore for apps. It does not boot yet: the PinePhone kernel targets Allwinner A64, not the QEMU virt board. No Debian or Phosh preset is offered; this is a phone system, not a terminal. You can also import your own arm64 Linux disk: ePhone boots it through the bundled UEFI firmware. Experimental and unproven."
         ),
         RealSystemBrandNote(
             brand: .windowsPhone,
@@ -301,7 +301,7 @@ enum RealSystemsCatalog {
             urlString: oxygenOSGSIPage,
             license: "OnePlus firmware port, no open licence",
             status: .gsi,
-            detail: "OxygenOS 16 (Android 16, ARM64) ported from OnePlus OP595DL1 firmware by Mystic GSI. The OnePlus / OxygenOS 16 GSI preset downloads the free LineageOS 24 VM as the base and this 5.0 GB ZIP (one 9.5 GB system.img inside), checks its SHA-256 and attaches it as the third disk. No QEMU boot report is known for this copy and no OxygenOS boot in ePhone has been seen. ePhone links to it and does not host it."
+            detail: "OxygenOS 16 (Android 16, ARM64) ported from OnePlus OP595DL1 firmware by Mystic GSI. The OnePlus / OxygenOS 16 GSI preset downloads the free LineageOS 24 VM as the base and this 5.0 GB ZIP (one 9.5 GB system.img inside), checks its MD5 and attaches it as the third disk. No QEMU boot report is known for this copy and no OxygenOS boot in ePhone has been seen. ePhone links to it and does not host it."
         ),
         RealSystemSource(
             id: "samsung-oneui-archive-gsi",
@@ -311,7 +311,7 @@ enum RealSystemsCatalog {
             urlString: oneUIArchivePage,
             license: "Samsung firmware port, no open licence",
             status: .gsi,
-            detail: "One UI 8 (Android 16, ARM64) ported from Samsung Galaxy Z Flip 6 (F741B) firmware by Mystic GSI. SourceForge shows a browser check to scripts here, so the preset links to a community Internet Archive copy of the same MysticGSI ZIP (4.5 GB, MD5 checked). The Samsung / One UI 8 GSI preset downloads the free LineageOS 24 VM as the base and attaches this image as the third disk. No One UI boot in ePhone has been seen. ePhone does not host the file."
+            detail: "One UI 8 (Android 16, ARM64) ported from Samsung Galaxy Z Flip 6 (F741B) firmware by Mystic GSI. The preset downloads a community Internet Archive copy of the MysticGSI ZIP (4.5 GB, MD5 checked). The Samsung / One UI 8 GSI preset downloads the free LineageOS 24 VM as the base and attaches this image as the third disk. No One UI boot in ePhone has been seen. ePhone does not host the file."
         ),
         RealSystemSource(
             id: "linux-ubuntutouch-pinephone",

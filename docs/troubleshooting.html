@@ -58,14 +58,14 @@
     <a href="build.html">Build from source</a>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/ePhone-ios/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v2.2.6 · build 59<br>iOS 15.0 or later</div>
+    <div class="side-meta">v2.2.6 · build 60<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
   <main class="content" id="content">
 <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Docs</a><span class="sep">/</span><span>Troubleshooting</span></nav>
     <h1>Troubleshooting</h1>
-    <p class="lead">Find the message or problem below. ePhone shows plain error messages, so start with the exact text you see.</p>
+    <p class="lead">Find the message or problem below. ePhone shows plain error messages, so start with the exact text you see on screen.</p>
 
     <h2 id="install">The app will not install</h2>
     <p>Install problems are usually about the signature. “Unable to Install” means sign again with a development certificate without changing the bundle ID. “App integrity could not be verified” means trust the developer under Settings → General → VPN &amp; Device Management. If the app closes straight away, the certificate expired or lacks a permission. The <a href="installation.html#errors">installation errors table</a> lists each message and its fix.</p>
@@ -132,7 +132,7 @@
     <ul>
       <li><strong>The app log:</strong> it should say the engine loaded and QEMU started.</li>
       <li><strong><code>serial.log</code>:</strong> open it in the phone folder in Files. It shows the guest's own boot messages.</li>
-      <li><strong>The boot files:</strong> an imported Linux phone needs <code>kernel</code>, <code>initrd.img</code>, <code>system.img</code> and <code>userdata.qcow2</code>. An Android phone needs its disks and, for a GSI phone, the attached system image. If a file is missing, create the phone again.</li>
+      <li><strong>The boot files:</strong> an imported Linux disk needs <code>system.qcow2</code> or <code>system.img</code>, <code>edk2-aarch64-code.fd</code> and <code>userdata.qcow2</code>. A Linux phone imported on an earlier build keeps <code>kernel</code> and <code>initrd.img</code> instead of the firmware; leave them in place. An Android phone needs its disks and, for a GSI phone, the attached system image. If a file is missing, create the phone again.</li>
       <li><strong>The system itself:</strong> the GSI presets, Ubuntu Touch and the Fire OS files preset have no proven boot in ePhone yet. A black screen there may simply mean the system does not start.</li>
     </ul>
     <p>A black screen is not a crash: ePhone only shows frames that arrive from QEMU. Windows 10 Mobile shows a blue Windows logo on black first, then the Start screen.</p>
@@ -145,12 +145,13 @@
     </ul>
 
     <h2 id="linux-wait">The Linux phone does not start</h2>
-    <p>The Linux tile has one preset, Ubuntu Touch by UBports, and it is plain files only: ePhone does not start an emulator for it, so it cannot boot yet. <a href="linux.html#boot">Why it does not boot</a>.</p>
+    <p>It depends on which Linux phone you made. The Ubuntu Touch preset is plain files only, so ePhone starts no emulator for it and it cannot boot yet. <a href="linux.html#boot">Why Ubuntu Touch does not boot</a>.</p>
+    <p>An imported Linux disk does boot, through the bundled UEFI firmware. If it stays on the waiting screen, give it several minutes first. Then check that the disk has an EFI bootloader and read <code>serial.log</code>. An imported disk without an EFI bootloader cannot start. <a href="linux.html#import">Import notes</a>.</p>
 
     <h2 id="download">A download fails or uses storage</h2>
     <ul>
       <li><strong>Free space:</strong> the <a href="data.html#space">space table</a> lists every phone (3 GB for Ubuntu Touch, 2 GB for Fire OS, 6 GB for Windows 10 Mobile, 11–22 GB for GSI phones).</li>
-      <li><strong>Connection:</strong> use Wi-Fi. A captive portal or VPN can break the download. Ubuntu Touch comes from UBports' server and Fire OS 8 from Amazon's update server. The SourceForge presets (OxygenOS 16, ColorOS 16, HiOS 15, XOS 14) stream from the SourceForge mirror.</li>
+      <li><strong>Connection:</strong> use Wi-Fi. A captive portal or VPN can break the download. Ubuntu Touch comes from UBports' server and Fire OS 8 from Amazon's update server. The SourceForge presets (OxygenOS 16, ColorOS 16, HiOS 15, XOS 14) stream from SourceForge's download host.</li>
       <li><strong>Keep ePhone open:</strong> iOS can pause a background app and stop the transfer.</li>
       <li><strong>Try again:</strong> current builds delete partial files, the temporary archive and the half-created phone folder after a failure. Tap Create again without removing the app.</li>
     </ul>
@@ -159,7 +160,7 @@
     <p>Close the phone first, then tap the trash button on the card or use the <strong>…</strong> menu and choose Delete. If iOS cannot remove the folder, ePhone shows the reason. You can also delete the folder in Files while ePhone is closed. <a href="data.html#delete">Delete and backup notes</a>.</p>
 
     <h2 id="keys">Taps or hardware keys do nothing</h2>
-    <p>Input only works while the engine is running. Taps are ignored while the phone is preparing or the guest is not drawing yet. ePhone sends touch positions and a small set of hardware keys (home, back, power and volume); guests with an on-screen keyboard bring their own. The Linux files preset has no screen or keys because it does not start QEMU.</p>
+    <p>Input only works while the engine is running. Taps are ignored while the phone is preparing or the guest is not drawing yet. ePhone sends touch positions and a small set of hardware keys (home, back, power and volume); guests with an on-screen keyboard bring their own. The Ubuntu Touch preset starts no emulator, so it has no screen or keys.</p>
 
     <h2 id="snapshot">Snapshots do not work</h2>
     <p>The emulator engine does not support saving or loading snapshots. Back up the phone folder instead. <a href="data.html#backup">How to back up</a>.</p>

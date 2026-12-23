@@ -9,8 +9,8 @@ name: Build QEMU core
 # libqemu-system-{aarch64,x86_64}.dylib (interpreter, default fallback) and
 # libqemu-system-{aarch64,x86_64}-jit.dylib (TCG JIT with the StikDebug
 # split-W^X allocator), plus the x86 pcbios folder and the UEFI firmware used
-# by the Linux phone. The IPA workflow downloads this artifact and embeds all
-# of it.
+# by imported Linux disks. The IPA workflow downloads this artifact and embeds
+# all of it.
 
 on:
   workflow_dispatch:

@@ -58,14 +58,14 @@
     <a href="build.html">Build from source</a>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/ePhone-ios/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v2.2.6 · build 59<br>iOS 15.0 or later</div>
+    <div class="side-meta">v2.2.6 · build 60<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
   <main class="content" id="content">
 <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Docs</a><span class="sep">/</span><span>QEMU engine</span></nav>
     <h1>QEMU engine</h1>
-    <p class="lead">ePhone uses real QEMU 10.0.12 engines for ARM and x86. They are built for iOS and shipped inside the app. This page is for developers: it explains how the engines are built, how the app loads them and how JIT works.</p>
+    <p class="lead">ePhone uses real QEMU 10.0.12 engines for ARM and x86, built for iOS and shipped inside the app. This page is for developers: it covers how the engines are built, how the app loads them and how JIT works.</p>
 
     <h2 id="what">What the engine is</h2>
     <p>The app is a SwiftUI shell. The emulated CPU, memory, devices, disks and firmware all run inside a QEMU shared library (the app calls it the <strong>core</strong>). The app loads the needed library at runtime and runs it on its own thread. There is no QEMU window and no GPU acceleration: the adapter copies each guest frame and the app draws it.</p>
@@ -135,6 +135,7 @@
           <tr><td>Compuxter / QuantumOS</td><td>Direct kernel boot on <code>virt</code>, 2 cores, 480 × 1040 display, no UEFI.</td></tr>
           <tr><td>LineageOS 24 (Pixel)</td><td>UEFI firmware, two virtio disks, a UEFI variable store, USB input, virtio network and entropy.</td></tr>
           <tr><td>GSI phones</td><td>The LineageOS machine with the vendor system image attached as a third disk.</td></tr>
+          <tr><td>Imported Linux disk</td><td>UEFI firmware, one PCI virtio disk and a PCI virtio data disk with fixed serials, a user-mode network card, an entropy device, a virtio tablet and a virtio keyboard. Phones imported by earlier builds keep their kernel and initrd manifest and boot the same way.</td></tr>
           <tr><td>Windows 10 Mobile 14393 (x86)</td><td><code>q35</code> machine, Core 2 Duo, 2 cores, IDE disk, standard VGA, USB tablet and keyboard, e1000 network card and the bundled BIOS ROMs.</td></tr>
           <tr><td>iPhone tile</td><td>Not QEMU. It opens the <a href="engine.html">original ARMv6 engine</a>.</td></tr>
         </tbody>
