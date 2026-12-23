@@ -58,7 +58,7 @@
     <a href="build.html">Build from source</a>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/ePhone-ios/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v2.2.6 · build 63<br>iOS 15.0 or later</div>
+    <div class="side-meta">v2.2.6 · build 64<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
@@ -103,7 +103,7 @@
     </ol>
 
     <h2 id="linux">Try the Linux tile</h2>
-    <p>Pick <strong>Linux</strong>. Its one-tap preset is <strong>PinePhone / Ubuntu Touch (files only)</strong> by UBports. It downloads 392 MB in three files and unpacks them as plain, editable files under <code>ubuntutouch/</code>. The preset does not boot in ePhone yet, because the PinePhone kernel does not target ePhone's QEMU board, and it has no RAM slider.</p>
+    <p>Pick <strong>Linux</strong>. Its one-tap preset is <strong>Linux / Ubuntu Touch (x86-64 QEMU image)</strong> by UBports, hosted by ePhone. It downloads 1.19 GB in one file, unpacks it to a 5 GB disk and boots it on the x86 core with a 1–2 GB Guest RAM slider. No iPhone boot has been seen yet, and the first boot is slow without JIT. Setup needs about 7.2 GB free in total.</p>
     <p>The tile also takes a Linux disk you supply. If you have an arm64 <code>.qcow2</code> or <code>.img</code> disk, or an archive that holds one, tap the down-arrow button and import the file (or paste a direct link). ePhone puts the disk at the root of the phone folder, adds the bundled UEFI firmware and boots it, with the normal RAM and data disk sliders. <a href="linux.html#import">Import a Linux disk</a>.</p>
 
     <h2 id="android">Try an Android-family phone</h2>
@@ -130,9 +130,9 @@
     <h2 id="ram">Change RAM later</h2>
     <ul>
       <li>Every phone card has a <strong>RAM</strong> button. Tap it, choose a value and tap <strong>Save</strong>; the new value is used at the next boot.</li>
-      <li>Ranges: 512–2048 MB for QuantumOS, 1024–2048 MB for Windows 10 Mobile, 1024–4096 MB for GSI and OpenHarmony, 2048–4096 MB for LineageOS. Each range is capped by the memory iOS lets ePhone use. Imported Linux disks use the same guest RAM limits.</li>
+      <li>Ranges: 512–2048 MB for QuantumOS, 1024–2048 MB for Windows 10 Mobile, Ubuntu Touch, LuneOS and BlackBerry 10, 1024–4096 MB for GSI and OpenHarmony, 2048–4096 MB for LineageOS. Each range is capped by the memory iOS lets ePhone use. Imported Linux disks use the same guest RAM limits.</li>
       <li>The <strong>My iPhone</strong> banner shows your iPhone's model, CPU cores and memory, with the recommended RAM for every phone. <strong>Optimise all phones</strong> applies it in one tap.</li>
-      <li>The plain-files presets (Ubuntu Touch, webOS, Firefox OS, BlackBerry 10, Fire OS 8) start no emulator, so they have no RAM setting.</li>
+      <li>The plain-files presets (Firefox OS and Fire OS 8) start no emulator, so they have no RAM setting. The x86 presets (Ubuntu Touch, LuneOS, BlackBerry 10 and Windows 10 Mobile) use 1024–2048 MB.</li>
     </ul>
 
     <h2 id="first-boot">What the first boot looks like</h2>

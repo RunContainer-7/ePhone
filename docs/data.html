@@ -58,7 +58,7 @@
     <a href="build.html">Build from source</a>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/ePhone-ios/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v2.2.6 · build 63<br>iOS 15.0 or later</div>
+    <div class="side-meta">v2.2.6 · build 64<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
@@ -81,7 +81,9 @@
 ├── os.vhd                   # Windows Phone disk
 ├── serial.log               # guest console output
 ├── snapshot.png             # library thumbnail
-├── ubuntutouch/             # plain files from the Ubuntu Touch preset
+├── ubuntu-touch.img         # Ubuntu Touch 5 GB raw disk (x86 core)
+├── luneos.vmdk              # LuneOS x86-64 emulator disk (x86 core)
+├── blackberry/              # BlackBerry 10 simulator disk (x86 core)
 └── fireos/                  # the Fire OS 8 update file (plain file)</code></pre>
     <div class="table-wrap">
       <table>
@@ -142,7 +144,7 @@
     <ul>
       <li><strong>GSI phones:</strong> the LineageOS base archive (1.12 GB) is deleted right after it unpacks, before the GSI archive unpacks. The GSI archive is deleted after it unpacks too.</li>
       <li><strong>Windows 10 Mobile 14393:</strong> the 2.2 GB ZIP is deleted after it unpacks the virtual disk.</li>
-      <li><strong>Files presets:</strong> each archive is deleted after it unpacks. The Fire OS preset keeps only the plain update file under <code>fireos/</code>.</li>
+      <li><strong>Files presets:</strong> each archive is deleted after it unpacks. The Fire OS preset keeps only the plain update file under <code>fireos/</code>, and the BlackBerry 10 preset deletes its 1.16 GB installer after the simulator disk is unpacked.</li>
       <li><strong>Imported files and links:</strong> the copy and any archive are removed the same way once the disk is in place.</li>
     </ul>
     <p>Older builds kept one archive in <code>Documents/FirmwareCache</code>. Build 58 and later delete that folder at launch and before each setup. If a download or unpack fails, the partial file and the half-created phone folder are deleted too.</p>
@@ -154,7 +156,7 @@
         <thead><tr><th>Phone</th><th>Total free space</th><th>Stays after setup</th><th>Notes</th></tr></thead>
         <tbody>
           <tr><td><strong>Xubit</strong> (QuantumOS)</td><td>About 1.3 GB</td><td>About 572 MB</td><td>16 MB ZIP download, unpacked to the kernel, the initrd and a 512 MB disk (about 572 MB in total).</td></tr>
-          <tr><td><strong>Linux</strong> · Ubuntu Touch files preset</td><td>About 2.7 GB</td><td>About 1.6 GB</td><td>About 392 MB in three downloads, unpacked to plain files under <code>ubuntutouch/</code>.</td></tr>
+          <tr><td><strong>Linux</strong> · Ubuntu Touch x86-64 preset</td><td>About 7.2 GB</td><td>About 5.5 GB</td><td>1.19 GB <code>.img.gz</code> download (ePhone-hosted copy of the UBports image), unpacked to a 5 GB raw disk <code>ubuntu-touch.img</code>.</td></tr>
           <tr><td><strong>Linux</strong> · imported disk</td><td>Disk size plus data disk, plus the app</td><td>Disk size plus the data disk</td><td>A file you supply is copied into the phone folder, and a new data disk is created at the chosen size. The copy or archive is deleted once the disk is in place.</td></tr>
           <tr><td><strong>Pixel</strong> · LineageOS 24</td><td>About 4.1 GB</td><td>About 2.2 GB</td><td>1.12 GB ZIP and about 2.2 GB of unpacked disks during setup. The ZIP is deleted after it unpacks.</td></tr>
           <tr><td><strong>Xiaomi</strong> · HyperOS 2 GSI</td><td>About 10.7 GB</td><td>About 8.8 GB</td><td>Raw 6.1 GB vendor image. It stays attached as the third disk.</td></tr>
@@ -164,9 +166,9 @@
           <tr><td><strong>Tecno</strong> · HiOS 15 GSI</td><td>About 22.3 GB</td><td>About 13.7 GB</td><td>6.7 GB ZIP, streamed from SourceForge.</td></tr>
           <tr><td><strong>Infinix</strong> · XOS 14 GSI</td><td>About 19.2 GB</td><td>About 11.9 GB</td><td>5.4 GB ZIP, streamed from SourceForge.</td></tr>
           <tr><td><strong>Huawei</strong> · OpenHarmony 7.0</td><td>About 4.8 GB</td><td>About 2.9 GB</td><td>1.06 GB archive and six unpacked disks.</td></tr>
-          <tr><td><strong>Palm</strong> · LuneOS webOS</td><td>About 6.7 GB</td><td>About 4.3 GB</td><td>1.6 GB <code>.wic.gz</code> download, unpacked to a plain file under <code>webos/</code>.</td></tr>
+          <tr><td><strong>Palm</strong> · LuneOS webOS</td><td>About 3.0 GB</td><td>About 2.1 GB</td><td>548 MB <code>.zip</code> download, unpacked to a 1.6 GB VMware disk (<code>luneos.vmdk</code>) that boots on the x86 core.</td></tr>
           <tr><td><strong>Alcatel</strong> · Firefox OS 1.3</td><td>About 1.4 GB</td><td>About 537 MB</td><td>114 MB <code>.tar.xz</code> download, unpacked under <code>firefoxos/</code>.</td></tr>
-          <tr><td><strong>BlackBerry</strong> · BlackBerry 10 simulator</td><td>About 4.5 GB</td><td>About 2.6 GB</td><td>1.16 GB download, kept as a plain file under <code>blackberry/</code>.</td></tr>
+          <tr><td><strong>BlackBerry</strong> · BlackBerry 10 simulator</td><td>About 5.1 GB</td><td>About 2.5 GB</td><td>1.16 GB installer download and a 1.13 GB temporary simulator ZIP, unpacked to a 1.93 GB VMware disk under <code>blackberry/</code>. Both archives are deleted, and the disk is set up for the x86 core (no boot seen yet).</td></tr>
           <tr><td><strong>Amazon</strong> · Fire OS 8</td><td>About 2.2 GB</td><td>About 1.5 GB</td><td>1.4 GB update file kept as a plain file under <code>fireos/</code>. It is not unpacked.</td></tr>
           <tr><td><strong>Windows Phone</strong> · Windows 10 Mobile 14393 (x86)</td><td>About 6.2 GB</td><td>About 2.9 GB, grows to 10 GB</td><td>2.2 GB ZIP and a 2.9 GB virtual disk (VHD). The VHD grows as Windows writes to it.</td></tr>
           <tr><td><strong>iPhone</strong> · original test engine</td><td>No extra space</td><td>Nothing</td><td>No download. It uses only the installed app.</td></tr>
@@ -179,7 +181,7 @@
     <ul>
       <li>ePhone downloads images from the links in its catalogue. It does not upload your disks, logs or phone data.</li>
       <li>The original iPhone test engine has no network device, and QuantumOS v1 has no network either.</li>
-      <li>The LineageOS Android phone, OpenHarmony, Windows 10 Mobile and imported Linux disks get a virtual network card. Their outbound traffic goes through your internet connection. No incoming connections are forwarded.</li>
+      <li>The LineageOS Android phone, OpenHarmony, Windows 10 Mobile, the Linux, Palm and BlackBerry x86 presets and imported Linux disks get a virtual network card. Their outbound traffic goes through your internet connection. No incoming connections are forwarded.</li>
       <li>Network setup inside Windows 10 Mobile and inside an imported Linux guest is not verified yet.</li>
       <li>These docs are a static site with no tracking scripts, no external fonts and no analytics.</li>
     </ul>

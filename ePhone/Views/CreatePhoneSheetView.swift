@@ -44,10 +44,12 @@ struct CreatePhoneSheetView: View {
         FirmwareCatalog.items(for: selectedBrand)
     }
 
-    /// Architecture the selected preset needs. The x86 Windows preset uses the
-    /// x86 core; every other preset uses the brand default.
+    /// Architecture the selected preset needs. The x86 presets use the x86
+    /// core; every other preset, and an imported Linux disk, uses the brand
+    /// default (ARM64).
     private var presetArchitecture: PhoneArchitecture {
-        preset.guestArchitecture ?? selectedBrand.architecture
+        if isImportedLinuxDisk { return selectedBrand.architecture }
+        return preset.guestArchitecture ?? selectedBrand.architecture
     }
 
     var body: some View {
@@ -477,7 +479,7 @@ struct CreatePhoneSheetView: View {
                         .font(.system(size: 9, weight: .medium, design: .rounded))
                         .foregroundColor(.orange.opacity(0.85))
                         .fixedSize(horizontal: false, vertical: true)
-                } else if preset.guestArchitecture == .x86 {
+                } else if selectedBrand == .windowsPhone && preset.guestArchitecture == .x86 {
                     VStack(spacing: 14) {
                         sliderRow(title: "Guest RAM",
                                   value: "\(ramMB) MB",
@@ -514,13 +516,21 @@ struct CreatePhoneSheetView: View {
                         .font(.system(size: 9, weight: .medium, design: .rounded))
                         .foregroundColor(.orange.opacity(0.85))
                         .fixedSize(horizontal: false, vertical: true)
-                } else if isUbuntuTouchCatalogPreset {
-                    VStack(alignment: .leading, spacing: 6) {
-                        resourceFact(title: "Format", value: "Plain files (ubuntutouch/)")
-                        resourceFact(title: "Files", value: "Rootfs, device package, keyring")
-                        resourceFact(title: "Checks", value: "SHA-256 on all three files")
+                } else if isX86VMCatalogPreset {
+                    VStack(spacing: 14) {
+                        sliderRow(title: "Guest RAM",
+                                  value: "\(ramMB) MB",
+                                  binding: Binding<Double>(get: { Double(ramMB) }, set: { ramMB = Int($0) }),
+                                  range: ramRange(brand: selectedBrand, preset: preset),
+                                  step: 256)
+                        VStack(alignment: .leading, spacing: 6) {
+                            resourceFact(title: "CPU", value: "2 cores (software emulation)")
+                            resourceFact(title: "Disk", value: preset.id == FirmwareCatalog.ubuntuTouchID ? "Ubuntu Touch x86-64 image" : (preset.id == FirmwareCatalog.palmLuneOSID ? "LuneOS x86-64 VMware disk" : "BlackBerry 10 simulator VMware disk"))
+                            resourceFact(title: "Display", value: "Set by the guest")
+                        }
+                        ramHeadroomNote
                     }
-                    Label("Ubuntu Touch by UBports for the PinePhone (16.04, arm64). One tap downloads the rootfs (362 MB), the device package (30 MB) and the keyring from UBports' own server, checks all three SHA-256 values and unpacks them to plain files under ubuntutouch/. Nothing is wrapped: the kernel, disks and system files are normal files you can change, and Ubuntu Touch includes the OpenStore for apps. No boot in ePhone yet: the PinePhone kernel targets its Allwinner A64 hardware, not the QEMU virt board. Experimental and unproven.",
+                    Label("This preset boots on the x86 core with the PC machine, SeaBIOS, an IDE disk, USB input and an e1000 network card. No iPhone boot of this image has been seen yet. The x86 core runs as an interpreter without StikDebug JIT, so the first boot can take a long time. Experimental and unproven.",
                           systemImage: "exclamationmark.triangle")
                         .font(.system(size: 9, weight: .medium, design: .rounded))
                         .foregroundColor(.orange.opacity(0.85))
@@ -558,7 +568,7 @@ struct CreatePhoneSheetView: View {
                               step: 1)
                     ramHeadroomNote
 
-                    if preset.shipsOwnDisks {
+                    if preset.shipsOwnDisks && !isImportedLinuxDisk {
                         Label("The image carries its own disks. The Guest RAM slider still applies, capped by the iPhone headroom. A GSI added later uses up to 8 cores, never more than this iPhone has. The storage slider does not resize the disks.",
                               systemImage: "shippingbox")
                             .font(.system(size: 9, weight: .medium, design: .rounded))
@@ -725,7 +735,10 @@ struct CreatePhoneSheetView: View {
     /// the limits and the iPhone headroom cap, so the slider, the default and
     /// the saved value agree.
     private func ramLimits(brand: PhoneBrand, preset: FirmwareCatalogItem?) -> GuestRAMLimits {
-        GuestResources.ramLimits(brand: brand, presetID: preset?.id)
+        // An imported Linux disk is an arm64 UEFI guest. It keeps the brand's
+        // ARM RAM limits, not the limits of the catalogue x86 preset.
+        let presetID = (brand == .linux && isImportedLinuxDisk) ? nil : preset?.id
+        return GuestResources.ramLimits(brand: brand, presetID: presetID)
     }
 
     private func ramRange(brand: PhoneBrand, preset: FirmwareCatalogItem?) -> ClosedRange<Double> {
@@ -758,6 +771,13 @@ struct CreatePhoneSheetView: View {
 
     private var isUbuntuTouchCatalogPreset: Bool {
         preset.id == FirmwareCatalog.ubuntuTouchID && !isImportedLinuxDisk
+    }
+
+    /// Linux, Palm and BlackBerry presets that boot on the x86 core.
+    private var isX86VMCatalogPreset: Bool {
+        isUbuntuTouchCatalogPreset ||
+        preset.id == FirmwareCatalog.palmLuneOSID ||
+        preset.id == FirmwareCatalog.blackberry10ID
     }
 
     private var needsLocalImage: Bool {

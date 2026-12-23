@@ -120,6 +120,9 @@ final class QEMUEngineManager: ObservableObject {
     /// the q35 machine and the IDE/VGA device set.
     var isWindowsX86: Bool { manifest.usesWindowsX86 }
 
+    /// True for the generic x86 VM profile (LuneOS, BlackBerry 10, Ubuntu Touch).
+    var isX86VM: Bool { manifest.usesX86VM }
+
     /// Guest architecture this phone needs, read from the manifest on disk so
     /// a changed profile is seen on the next boot. x86 Windows uses the x86
     /// core.
@@ -213,7 +216,7 @@ final class QEMUEngineManager: ObservableObject {
     /// QEMU start error.
     private func validateBootConfiguration(manifest current: DeviceManifest, directory: URL) throws {
         let profile = current.guestProfile
-        if profile == "ubuntutouch" || profile == "plainfiles" {
+        if profile == "plainfiles" {
             throw EngineError.plainFilesOnly
         }
 
@@ -230,7 +233,7 @@ final class QEMUEngineManager: ObservableObject {
             return url
         }
 
-        let isWindowsX86Guest = current.usesWindowsX86
+        let isX86Guest = current.usesX86Guest
         let quantum = profile == "quantumos" || instance.brand == .quantumOS
 
         let primary = try requireFile(current.primaryDisk, label: "Primary disk")
@@ -247,7 +250,7 @@ final class QEMUEngineManager: ObservableObject {
             _ = try requireFile(current.firmwareVars, label: "UEFI variables")
         }
 
-        if isWindowsX86Guest {
+        if isX86Guest {
             guard primary != nil else {
                 throw EngineError.missingDisk(current.primaryDisk ?? "disk image")
             }
@@ -298,7 +301,7 @@ final class QEMUEngineManager: ObservableObject {
                 self?.hasFramebuffer = framebufferAvailable
             }
             let arguments = buildArguments(manifest: currentManifest)
-            if currentManifest.usesWindowsX86, x86BIOSDirectory() == nil {
+            if currentManifest.usesX86Guest, x86BIOSDirectory() == nil {
                 throw EngineError.biosMissing
             }
             appendLog("QEMU \(arguments.joined(separator: " "))")
@@ -446,6 +449,8 @@ final class QEMUEngineManager: ObservableObject {
         let isOpenHarmony = manifest.guestProfile == "openharmony"
         let isQuantumOS = manifest.guestProfile == "quantumos" || instance.brand == .quantumOS
         let isWindowsX86 = manifest.usesWindowsX86
+        let isX86VM = manifest.usesX86VM
+        let isX86Guest = manifest.usesX86Guest
         var arguments: [String] = []
 
         arguments += ["-name", "ePhone-\(sanitizedQEMUName(instance.name))"]
@@ -547,9 +552,10 @@ final class QEMUEngineManager: ObservableObject {
         let primary = manifest.url(for: manifest.primaryDisk, directory: directory)
         if let primary = primary {
             let format = diskFormat(for: primary)
-            if isWindowsX86 {
-                // The x86 Windows disk is a VHD on an IDE disk. It needs no
-                // virtio driver, which Windows 10 Mobile does not include.
+            if isX86Guest {
+                // x86 guests use an IDE disk: Windows 10 Mobile has no virtio
+                // driver, and the LuneOS, BlackBerry 10 and Ubuntu Touch
+                // images expect a PC disk controller.
                 arguments += ["-drive", "file=\(primary.path),format=\(format),if=ide,index=0,media=disk"]
             } else {
                 arguments += ["-drive", "file=\(primary.path),format=\(format),if=none,id=primary,media=disk"]
@@ -557,7 +563,7 @@ final class QEMUEngineManager: ObservableObject {
             }
         }
 
-        if !isWindowsX86, let userData = manifest.url(for: manifest.userDataDisk, directory: directory) {
+        if !isX86Guest, let userData = manifest.url(for: manifest.userDataDisk, directory: directory) {
             arguments += ["-drive", "file=\(userData.path),format=qcow2,if=none,id=userdata,media=disk"]
             arguments += ["-device", "\(diskDevice),drive=userdata,bootindex=1\(userDataSerial)"]
         }
@@ -574,7 +580,7 @@ final class QEMUEngineManager: ObservableObject {
         // Extra raw disks with fixed serials, in manifest order. OpenHarmony
         // uses five here after the primary updater disk; the attach order
         // decides the /dev/block/vd* names in its kernel command line.
-        if !isWindowsX86 {
+        if !isX86Guest {
             for (index, disk) in (manifest.extraDisks ?? []).enumerated() {
                 guard let url = manifest.url(for: disk.file, directory: directory),
                       FileManager.default.fileExists(atPath: url.path) else { continue }
@@ -596,7 +602,7 @@ final class QEMUEngineManager: ObservableObject {
             arguments += ["-device", "virtio-net-device,netdev=net0"]
         }
 
-        if instance.brand == .linux {
+        if instance.brand == .linux && !isX86VM {
             // Linux guests want entropy early, and a user-mode network card
             // lets the terminal use apt and fetch packages. The guest address
             // is 10.0.2.15 and the host is 10.0.2.2; no port is forwarded to
@@ -628,6 +634,26 @@ final class QEMUEngineManager: ObservableObject {
             // std VGA, USB tablet/keyboard and an e1000 NIC. SeaBIOS, the VGA
             // ROM and the NIC option ROM come from the pcbios folder via -L.
             arguments += ["-vga", "std"]
+            arguments += ["-usb"]
+            arguments += ["-device", "usb-tablet"]
+            arguments += ["-device", "usb-kbd"]
+            arguments += ["-nic", "user,model=e1000"]
+            arguments += ["-boot", "c"]
+            if let biosDirectory = x86BIOSDirectory() {
+                arguments += ["-L", biosDirectory.path]
+            }
+        } else if isX86VM {
+            // The generic x86 guests use the PC device set: SeaBIOS and the
+            // VGA ROM from pcbios, an IDE disk, USB input and an e1000 NIC.
+            // The video adapter comes from the manifest: "std" uses the
+            // bundled vgabios-stdvga.bin, while "virtio" adds virtio-gpu-pci
+            // without a VGA option ROM. pcbios ships neither vgabios-virtio.bin
+            // nor vgabios-vmware.bin, so -vga virtio and -vga vmware fail.
+            if manifest.videoDevice == "virtio" {
+                arguments += ["-vga", "none", "-device", "virtio-gpu-pci"]
+            } else {
+                arguments += ["-vga", "std"]
+            }
             arguments += ["-usb"]
             arguments += ["-device", "usb-tablet"]
             arguments += ["-device", "usb-kbd"]
@@ -762,6 +788,7 @@ final class QEMUEngineManager: ObservableObject {
         case "qcow2": return "qcow2"
         case "vhd": return "vpc"
         case "vhdx": return "vhdx"
+        case "vmdk": return "vmdk"
         default: return "raw"
         }
     }

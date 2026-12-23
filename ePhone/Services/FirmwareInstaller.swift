@@ -91,7 +91,37 @@ struct FirmwareInstaller {
                                       directory: directory,
                                       files: allFiles,
                                       log: log)
-        case .palm, .alcatel, .blackberry, .amazon:
+        case .palm:
+            // A LuneOS package (catalogue ZIP or a user file) holds a VMDK.
+            // Anything else on the Palm tile stays plain files.
+            let hasLuneOSDisk = allFiles.contains { $0.pathExtension.lowercased() == "vmdk" && !$0.hasDirectoryPath }
+            if catalogItem?.id == FirmwareCatalog.palmLuneOSID && hasLuneOSDisk {
+                return try installLuneOS(instance: instance,
+                                         catalogItem: catalogItem,
+                                         directory: directory,
+                                         files: allFiles,
+                                         log: log)
+            }
+            return try installPlainFiles(instance: instance,
+                                         catalogItem: catalogItem,
+                                         directory: directory,
+                                         log: log)
+        case .blackberry:
+            // A BlackBerry simulator installer is a .bin. Other user files on
+            // the BlackBerry tile stay plain files.
+            let hasBlackBerryInstaller = allFiles.contains { $0.pathExtension.lowercased() == "bin" && !$0.hasDirectoryPath }
+            if catalogItem?.id == FirmwareCatalog.blackberry10ID && hasBlackBerryInstaller {
+                return try installBlackBerry(instance: instance,
+                                             catalogItem: catalogItem,
+                                             directory: directory,
+                                             files: allFiles,
+                                             log: log)
+            }
+            return try installPlainFiles(instance: instance,
+                                         catalogItem: catalogItem,
+                                         directory: directory,
+                                         log: log)
+        case .alcatel, .amazon:
             return try installPlainFiles(instance: instance,
                                          catalogItem: catalogItem,
                                          directory: directory,
@@ -476,54 +506,194 @@ struct FirmwareInstaller {
                               installedAt: Date())
     }
 
-    // MARK: - Ubuntu Touch (plain files)
+    // MARK: - Ubuntu Touch (x86-64 QEMU image)
 
-    /// Installs the UBports Ubuntu Touch PinePhone update as plain files.
-    /// The rootfs and device tar.xz are unpacked into ubuntutouch/system and
-    /// ubuntutouch/partitions. Nothing is wrapped: the kernel, the disks and
-    /// every system file stay normal files the user can change, and the
-    /// image includes the OpenStore for apps.
+    /// Installs the Ubuntu Touch x86-64 QEMU image that ePhone hosts for the
+    /// Linux tile. The image is a complete PC disk: its own kernel, initrd,
+    /// bootloader and root filesystem. The x86 core boots it from an IDE disk
+    /// with the bundled SeaBIOS and VGA ROM. No UEFI image is needed.
     private static func installUbuntuTouch(instance: VirtualPhoneInstance,
                                            catalogItem: FirmwareCatalogItem?,
                                            directory: URL,
                                            files: [URL],
                                            log: (String) -> Void) throws -> DeviceManifest {
-        let root = directory.appendingPathComponent("ubuntutouch")
-        let systemDir = root.appendingPathComponent("system")
-        let partitionsDir = root.appendingPathComponent("partitions")
-        guard FileManager.default.fileExists(atPath: systemDir.path) else {
-            throw InstallerError.noPayloadFound("The Ubuntu Touch rootfs was not unpacked. Expected ubuntutouch/system with plain files.")
+        guard let payload = largest(files,
+                                    extensions: ["qcow2", "img", "raw"],
+                                    excludingNames: []) else {
+            throw InstallerError.noPayloadFound("The Ubuntu Touch download does not contain a disk image (.qcow2 or .img).")
         }
-        let plainCount = ArchiveExtractor.files(in: root).count
-        log("Ubuntu Touch: \(plainCount) plain file(s) under ubuntutouch/.")
+        let diskName = payload.pathExtension.lowercased() == "qcow2" ? "ubuntu-touch.qcow2" : "ubuntu-touch.img"
+        let disk = directory.appendingPathComponent(diskName)
+        if payload.standardizedFileURL != disk.standardizedFileURL {
+            if FileManager.default.fileExists(atPath: disk.path) {
+                try FileManager.default.removeItem(at: disk)
+            }
+            // Move, not copy: the image is several gigabytes.
+            do {
+                try FileManager.default.moveItem(at: payload, to: disk)
+            } catch {
+                try FileManager.default.copyItem(at: payload, to: disk)
+                try? FileManager.default.removeItem(at: payload)
+            }
+        }
+        try? FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: disk.path)
+        log("Ubuntu Touch x86-64: \(diskName) is ready for the x86 core.")
         let notes = [
-            "Ubuntu Touch by UBports for the PinePhone (16.04, arm64), from UBports' own system-image server. ePhone checks the SHA-256 of the rootfs, the device package and the keyring before unpacking them.",
-            "Everything is a plain file you can change: ubuntutouch/system holds the root filesystem and ubuntutouch/partitions holds the PinePhone boot images (boot.img, recovery.img, loader.img, scr.img, persist.img). There is no locked wrapper.",
-            "Ubuntu Touch includes the OpenStore for installing apps, and standard Linux tools and system files stay editable.",
-            (partitionsDir.path.isEmpty ? "" : "No boot in ePhone yet. The PinePhone kernel targets the Allwinner A64 phone hardware, not the QEMU virt board, so this image does not start in QEMU virt. ePhone has not booted it. It is experimental and unproven.")
+            "Ubuntu Touch (UBports) x86-64 QEMU image. The image is free software, and ePhone hosts this compressed copy so the Linux tile sets up in one tap with one download (about 1.2 GB) that streams out to a 5 GB disk on the phone.",
+            "The image is a complete PC disk with its own kernel, initrd, bootloader and root filesystem. The x86 core boots it with the PC machine, SeaBIOS, an IDE disk, USB tablet and keyboard input and an e1000 network card. No other boot file is needed.",
+            "RAM comes from the phone's Guest RAM setting (1 to 2 GB, limited by the memory headroom iOS gives ePhone). The x86 core runs as an interpreter without StikDebug JIT, so the first boot is very slow.",
+            "In a PC QEMU test with this device set the image reached the Ubuntu Touch text console and the ubuntu-phablet login prompt; the graphical shell has not been seen yet. The guest display is set by Ubuntu Touch; tap and type through the ePhone display and the USB tablet and keyboard.",
+            "An iPhone or iPad boot of this image has not been seen yet. Test it on the Linux tile and report what happens. Experimental and unproven."
         ]
-        return DeviceManifest(primaryDisk: "ubuntutouch/system",
+        return DeviceManifest(primaryDisk: diskName,
                               userDataDisk: nil,
                               snapshotDisk: nil,
                               kernel: nil,
                               ramdisk: nil,
                               bios: nil,
-                              guestProfile: "ubuntutouch",
+                              guestProfile: "x86-vm",
                               bootArguments: nil,
-                              machine: "virt",
-                              cpu: "cortex-a57",
+                              machine: "pc",
+                              cpu: "max",
                               extraQEMUArgs: catalogItem?.qemuArgs ?? [],
                               displayWidth: 720,
-                              displayHeight: 1440,
+                              displayHeight: 1280,
+                              videoDevice: "std",
                               notes: notes,
                               installedAt: Date())
     }
 
-    // MARK: - Plain files (LuneOS, Firefox OS, BlackBerry 10, Fire OS)
+    // MARK: - LuneOS (x86-64 emulator)
+
+    /// Installs the official LuneOS qemux86-64 emulator disk from webOS-ports.
+    /// The ZIP holds one VMDK disk and its OVF descriptor. The x86 core boots
+    /// the VMDK as an IDE disk with the bundled SeaBIOS and VGA ROM.
+    private static func installLuneOS(instance: VirtualPhoneInstance,
+                                      catalogItem: FirmwareCatalogItem?,
+                                      directory: URL,
+                                      files: [URL],
+                                      log: (String) -> Void) throws -> DeviceManifest {
+        let images = files.filter { $0.pathExtension.lowercased() == "vmdk" && !$0.hasDirectoryPath }
+        guard let payload = images.first(where: { !$0.lastPathComponent.lowercased().contains("-s0") })
+            ?? images.sorted(by: { ArchiveExtractor.fileSize($0) > ArchiveExtractor.fileSize($1) }).first else {
+            throw InstallerError.noPayloadFound("The LuneOS emulator ZIP does not contain a .vmdk disk.")
+        }
+        let diskName = "luneos.vmdk"
+        let disk = directory.appendingPathComponent(diskName)
+        if payload.standardizedFileURL != disk.standardizedFileURL {
+            if FileManager.default.fileExists(atPath: disk.path) {
+                try FileManager.default.removeItem(at: disk)
+            }
+            // Move, not copy: the virtual disk is about 1.6 GB.
+            do {
+                try FileManager.default.moveItem(at: payload, to: disk)
+            } catch {
+                try FileManager.default.copyItem(at: payload, to: disk)
+                try? FileManager.default.removeItem(at: payload)
+            }
+        }
+        try? FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: disk.path)
+        // The OVF descriptor is no longer needed by QEMU.
+        for file in files where file.pathExtension.lowercased() == "ovf" {
+            try? FileManager.default.removeItem(at: file)
+        }
+        log("LuneOS x86-64: \(diskName) is ready for the x86 core.")
+        let notes = [
+            "LuneOS (the community webOS build from webOS-ports) x86-64 emulator disk, from the project's own GitHub release. ePhone checks the SHA-256 and unpacks the .vmdk disk; nothing is locked and the image is free software.",
+            "ePhone sets the VMDK up as an IDE disk for the x86 core with the PC machine, SeaBIOS, USB tablet and keyboard input and an e1000 network card.",
+            "RAM comes from the phone's Guest RAM setting (1 to 2 GB, limited by the memory headroom iOS gives ePhone). The x86 core runs as an interpreter without StikDebug JIT, so the first boot is slow. In a PC QEMU test the kernel and webOS services started, and the boot log reached the webOS target.",
+            "An iPhone or iPad boot of this image has not been seen yet. Test it on the Palm tile and report what happens. Experimental and unproven."
+        ]
+        return DeviceManifest(primaryDisk: diskName,
+                              userDataDisk: nil,
+                              snapshotDisk: nil,
+                              kernel: nil,
+                              ramdisk: nil,
+                              bios: nil,
+                              guestProfile: "x86-vm",
+                              bootArguments: nil,
+                              machine: "pc",
+                              cpu: "max",
+                              extraQEMUArgs: catalogItem?.qemuArgs ?? [],
+                              displayWidth: 720,
+                              displayHeight: 1280,
+                              videoDevice: "virtio",
+                              notes: notes,
+                              installedAt: Date())
+    }
+
+    // MARK: - BlackBerry 10 simulator (x86 VMware disk)
+
+    /// Installs the BlackBerry 10 Device Simulator. The download is BlackBerry's
+    /// Linux installer (a shell script with a ZIP appended). The installer ZIP
+    /// holds the simulator ZIP, which holds the VMware VMDK disk. ePhone pulls
+    /// the simulator ZIP out of the installer, unpacks the VMDK and deletes the
+    /// 1.1 GB installer so only the disk stays on the phone.
+    private static func installBlackBerry(instance: VirtualPhoneInstance,
+                                          catalogItem: FirmwareCatalogItem?,
+                                          directory: URL,
+                                          files: [URL],
+                                          log: (String) -> Void) throws -> DeviceManifest {
+        let folder = directory.appendingPathComponent("blackberry")
+        let candidates = files + ArchiveExtractor.files(in: folder)
+        guard let installer = candidates.first(where: { $0.pathExtension.lowercased() == "bin" && !$0.hasDirectoryPath }) else {
+            throw InstallerError.noPayloadFound("The BlackBerry 10 simulator installer (.bin) was not found under blackberry/.")
+        }
+        let innerZip = folder.appendingPathComponent("simulator.zip")
+        log("BlackBerry 10: pulling the simulator ZIP out of the installer...")
+        _ = try ArchiveExtractor.extractEntry(archive: installer,
+                                              matchingSuffix: "BlackBerry10Simulator-BB10_3_1.zip",
+                                              to: innerZip,
+                                              progress: { _ in })
+        log("BlackBerry 10: unpacking the simulator disk...")
+        _ = try ArchiveExtractor.extract(archive: innerZip, to: folder, progress: { _ in })
+        try? FileManager.default.removeItem(at: innerZip)
+
+        let vmds = ArchiveExtractor.files(in: folder).filter { $0.pathExtension.lowercased() == "vmdk" }
+        let descriptor = vmds.first(where: {
+            let name = $0.lastPathComponent.lowercased()
+            return !name.contains("-s0") && ArchiveExtractor.fileSize($0) < 1_048_576
+        }) ?? vmds.sorted(by: { ArchiveExtractor.fileSize($0) > ArchiveExtractor.fileSize($1) }).first
+        guard let descriptor = descriptor else {
+            throw InstallerError.noPayloadFound("The simulator ZIP does not contain a .vmdk disk.")
+        }
+        // Make sure the disk files are writable for QEMU.
+        for disk in vmds {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: disk.path)
+        }
+        try? FileManager.default.removeItem(at: installer)
+        let relative = relativePath(of: descriptor, in: directory)
+        log("BlackBerry 10: \(descriptor.lastPathComponent) is ready for the x86 core.")
+        let notes = [
+            "BlackBerry's own BlackBerry 10 Device Simulator for Linux (BB10 10.3.1 build 2576, 2015), the real BlackBerry 10 OS image released for app testing, from a community Internet Archive copy. ePhone checks the MD5. BlackBerry 10 is discontinued and the vendor's terms apply.",
+            "ePhone extracts the simulator ZIP from the installer on the phone and deletes the installer and the intermediate ZIP, so only the VMware disk stays under blackberry/. ePhone sets the VMDK up as an IDE disk for the x86 core with the PC machine, SeaBIOS, USB tablet and keyboard input and an e1000 network card. No PC QEMU test of this simulator has been run yet.",
+            "RAM comes from the phone's Guest RAM setting (1 to 2 GB, limited by the memory headroom iOS gives ePhone). The x86 core runs as an interpreter without StikDebug JIT, so the first boot is slow.",
+            "An iPhone or iPad boot of this simulator has not been seen yet. Test it on the BlackBerry tile and report what happens. Experimental and unproven."
+        ]
+        return DeviceManifest(primaryDisk: relative,
+                              userDataDisk: nil,
+                              snapshotDisk: nil,
+                              kernel: nil,
+                              ramdisk: nil,
+                              bios: nil,
+                              guestProfile: "x86-vm",
+                              bootArguments: nil,
+                              machine: "pc",
+                              cpu: "max",
+                              extraQEMUArgs: catalogItem?.qemuArgs ?? [],
+                              displayWidth: 720,
+                              displayHeight: 1280,
+                              videoDevice: "std",
+                              notes: notes,
+                              installedAt: Date())
+    }
+
+    // MARK: - Plain files (Firefox OS, Fire OS)
 
     /// Installs a preset whose download is kept as plain, editable files
-    /// (webos/, firefoxos/, blackberry/, fireos/). No boot is claimed: the
-    /// image targets phone, tablet or simulator hardware, not QEMU virt.
+    /// (firefoxos/, fireos/, or a user file on the Palm or BlackBerry tile).
+    /// No boot is claimed: the image targets phone or tablet hardware, not
+    /// QEMU virt.
     private static func installPlainFiles(instance: VirtualPhoneInstance,
                                           catalogItem: FirmwareCatalogItem?,
                                           directory: URL,

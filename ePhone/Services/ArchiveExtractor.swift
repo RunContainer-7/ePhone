@@ -189,7 +189,9 @@ struct ArchiveExtractor {
         var centralDirectorySize = UInt64(readUInt32(tail, eocdIndex + 12))
         var centralDirectoryOffset = UInt64(readUInt32(tail, eocdIndex + 16))
 
-        if entryCount == 0xFFFF || centralDirectorySize == 0xFFFFFFFF || centralDirectoryOffset == 0xFFFFFFFF {
+        var zipPrefix: UInt64 = 0
+        let usesZip64 = entryCount == 0xFFFF || centralDirectorySize == 0xFFFFFFFF || centralDirectoryOffset == 0xFFFFFFFF
+        if usesZip64 {
             guard eocdIndex >= 20, readUInt32(tail, eocdIndex - 20) == 0x07064B50 else {
                 throw ArchiveError.corruptArchive("The ZIP64 locator is missing.")
             }
@@ -201,12 +203,22 @@ struct ArchiveExtractor {
             entryCount = readUInt64(record, 32)
             centralDirectorySize = readUInt64(record, 40)
             centralDirectoryOffset = readUInt64(record, 48)
+        } else {
+            // Some installers (the BlackBerry 10 simulator .bin) are a shell
+            // script with a ZIP appended. The central directory offsets then
+            // start at the ZIP, not at the file, so add the missing prefix.
+            let eocdAbsolute = UInt64(fileSize) - UInt64(tailLength) + UInt64(eocdIndex)
+            let directoryEnd = centralDirectoryOffset + centralDirectorySize
+            if eocdAbsolute > directoryEnd {
+                zipPrefix = eocdAbsolute - directoryEnd
+            }
         }
 
         guard centralDirectorySize > 0, centralDirectorySize < 512 * 1024 * 1024 else {
             throw ArchiveError.corruptArchive("The central directory size is not valid.")
         }
 
+        centralDirectoryOffset += zipPrefix
         let centralDirectory = try read(handle: handle,
                                         offset: Int64(centralDirectoryOffset),
                                         length: Int(centralDirectorySize))
@@ -272,7 +284,7 @@ struct ArchiveExtractor {
                                     method: method,
                                     compressedSize: compressedSize,
                                     uncompressedSize: uncompressedSize,
-                                    localHeaderOffset: localOffset,
+                                    localHeaderOffset: localOffset + zipPrefix,
                                     isDirectory: isDirectory))
 
             cursor = entryEnd
@@ -349,6 +361,105 @@ struct ArchiveExtractor {
 
         progress(1.0)
         return extracted
+    }
+
+    /// Extracts one entry whose name ends with `suffix` from a ZIP archive.
+    /// The archive may have bytes in front of the ZIP data (the BlackBerry 10
+    /// simulator installer is a shell script with a ZIP appended). The entry
+    /// is streamed to `destination`; stored and deflated entries are supported.
+    static func extractEntry(archive: URL,
+                             matchingSuffix suffix: String,
+                             to destination: URL,
+                             progress: @escaping (Double) -> Void) throws -> URL {
+        let handle = try FileHandle(forReadingFrom: archive)
+        defer { try? handle.close() }
+        let fileSize = ArchiveExtractor.fileSize(archive)
+        guard fileSize >= 22 else {
+            throw ArchiveError.corruptArchive("The ZIP file is too small.")
+        }
+        let tailLength = Int(min(fileSize, 22 + 65_535))
+        let tail = try read(handle: handle, offset: fileSize - Int64(tailLength), length: tailLength)
+        guard let eocdIndex = findEndOfCentralDirectory(in: tail) else {
+            throw ArchiveError.corruptArchive("The ZIP end record is missing.")
+        }
+        let entryCount = UInt64(readUInt16(tail, eocdIndex + 10))
+        let centralDirectorySize = UInt64(readUInt32(tail, eocdIndex + 12))
+        var centralDirectoryOffset = UInt64(readUInt32(tail, eocdIndex + 16))
+        guard entryCount != 0xFFFF, entryCount > 0, centralDirectorySize > 0,
+              centralDirectorySize < 512 * 1024 * 1024, centralDirectoryOffset != 0xFFFFFFFF else {
+            throw ArchiveError.unsupportedArchive("ZIP64 archives cannot be used for this entry.")
+        }
+        let eocdAbsolute = UInt64(fileSize) - UInt64(tailLength) + UInt64(eocdIndex)
+        var zipPrefix: UInt64 = 0
+        if eocdAbsolute > centralDirectoryOffset + centralDirectorySize {
+            zipPrefix = eocdAbsolute - centralDirectoryOffset - centralDirectorySize
+        }
+        centralDirectoryOffset += zipPrefix
+        let centralDirectory = try read(handle: handle,
+                                        offset: Int64(centralDirectoryOffset),
+                                        length: Int(centralDirectorySize))
+        let wantedSuffix = suffix.lowercased()
+        var cursor = 0
+        var index: UInt64 = 0
+        while index < entryCount && cursor + 46 <= centralDirectory.count {
+            guard readUInt32(centralDirectory, cursor) == 0x02014B50 else {
+                throw ArchiveError.corruptArchive("The central directory entry \(index) is damaged.")
+            }
+            let method = readUInt16(centralDirectory, cursor + 10)
+            let compressedSize = UInt64(readUInt32(centralDirectory, cursor + 20))
+            let uncompressedSize = UInt64(readUInt32(centralDirectory, cursor + 24))
+            let nameLength = Int(readUInt16(centralDirectory, cursor + 28))
+            let extraLength = Int(readUInt16(centralDirectory, cursor + 30))
+            let commentLength = Int(readUInt16(centralDirectory, cursor + 32))
+            let localOffset = UInt64(readUInt32(centralDirectory, cursor + 42))
+            let nameStart = cursor + 46
+            let extraStart = nameStart + nameLength
+            let entryEnd = extraStart + extraLength + commentLength
+            guard extraStart <= centralDirectory.count, entryEnd <= centralDirectory.count else {
+                throw ArchiveError.corruptArchive("The central directory entry \(index) is truncated.")
+            }
+            let nameData = centralDirectory.subdata(in: nameStart..<extraStart)
+            let name = String(data: nameData, encoding: .utf8)
+                ?? String(data: nameData, encoding: .isoLatin1) ?? ""
+            if name.lowercased().hasSuffix(wantedSuffix) {
+                progress(0.05)
+                let header = try read(handle: handle, offset: Int64(localOffset + zipPrefix), length: 30)
+                guard header.count == 30, readUInt32(header, 0) == 0x04034B50 else {
+                    throw ArchiveError.corruptArchive("The local header for \(name) is damaged.")
+                }
+                let localNameLength = Int(readUInt16(header, 26))
+                let localExtraLength = Int(readUInt16(header, 28))
+                let dataOffset = localOffset + zipPrefix + 30 + UInt64(localNameLength) + UInt64(localExtraLength)
+                try AppPaths.ensureDirectory(destination.deletingLastPathComponent())
+                if FileManager.default.fileExists(atPath: destination.path) {
+                    try FileManager.default.removeItem(at: destination)
+                }
+                switch method {
+                case 0:
+                    do {
+                        try copyRange(from: handle,
+                                      offset: Int64(dataOffset),
+                                      length: Int64(compressedSize),
+                                      to: destination)
+                    } catch {
+                        throw mapWriteError(error)
+                    }
+                case 8:
+                    try inflateEntry(sourcePath: archive.path,
+                                     sourceOffset: dataOffset,
+                                     compressedSize: compressedSize,
+                                     destinationPath: destination.path,
+                                     expectedSize: uncompressedSize)
+                default:
+                    throw ArchiveError.unsupportedArchive("ZIP compression method \(method) is not supported.")
+                }
+                progress(1.0)
+                return destination
+            }
+            cursor = entryEnd
+            index += 1
+        }
+        throw ArchiveError.corruptArchive("The archive does not contain \(suffix).")
     }
 
     private static func inflateEntry(sourcePath: String,
@@ -493,8 +604,8 @@ struct ArchiveExtractor {
 
     // MARK: - GZIP (single file)
 
-    /// Decompresses a single gzip file such as a LuneOS .wic.gz disk image and
-    /// writes the plain uncompressed file beside it. The C decoder streams
+    /// Decompresses a single gzip file such as the Ubuntu Touch .img.gz disk
+    /// image and writes the plain uncompressed file beside it. The C decoder streams
     /// through a fixed 256 KiB buffer, so a multi-gigabyte image never sits in
     /// memory (the old in-memory path needed about 4 GB of RAM for LuneOS).
     private static func gunzip(archive: URL,

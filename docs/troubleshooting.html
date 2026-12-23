@@ -58,7 +58,7 @@
     <a href="build.html">Build from source</a>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/ePhone-ios/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v2.2.6 · build 63<br>iOS 15.0 or later</div>
+    <div class="side-meta">v2.2.6 · build 64<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
@@ -133,7 +133,7 @@
       <li><strong>The app log:</strong> it should say the engine loaded and QEMU started.</li>
       <li><strong><code>serial.log</code>:</strong> open it in the phone folder in Files. It shows the guest's own boot messages.</li>
       <li><strong>The boot files:</strong> an imported Linux disk needs <code>system.qcow2</code> or <code>system.img</code>, <code>edk2-aarch64-code.fd</code> and <code>userdata.qcow2</code>. A Linux phone imported on an earlier build keeps <code>kernel</code> and <code>initrd.img</code> instead of the firmware; leave them in place. An Android phone needs its disks and, for a GSI phone, the attached system image. If a file is missing, create the phone again.</li>
-      <li><strong>The system itself:</strong> the GSI presets, Ubuntu Touch and the Fire OS files preset have no proven boot in ePhone yet. A black screen there may simply mean the system does not start.</li>
+      <li><strong>The system itself:</strong> the GSI presets, the x86 presets (Ubuntu Touch, LuneOS, BlackBerry 10) and the Fire OS files preset have no proven boot in ePhone yet. A black screen there may simply mean the system does not start.</li>
     </ul>
     <p>A black screen is not a crash: ePhone only shows frames that arrive from QEMU. Windows 10 Mobile shows a blue Windows logo on black first, then the Start screen.</p>
 
@@ -145,13 +145,13 @@
     </ul>
 
     <h2 id="linux-wait">The Linux phone does not start</h2>
-    <p>It depends on which Linux phone you made. The Ubuntu Touch preset is plain files only, so ePhone starts no emulator for it and it cannot boot yet. <a href="linux.html#boot">Why Ubuntu Touch does not boot</a>.</p>
+    <p>It depends on which Linux phone you made. The Ubuntu Touch preset boots on the x86 core; if the screen stays blank, read <code>serial.log</code> and give it several minutes, because the interpreter is slow without JIT. <a href="linux.html#boot">How the Ubuntu Touch preset boots</a>.</p>
     <p>An imported Linux disk does boot, through the bundled UEFI firmware. If it stays on the waiting screen, give it several minutes first. Then check that the disk has an EFI bootloader and read <code>serial.log</code>. An imported disk without an EFI bootloader cannot start. <a href="linux.html#import">Import notes</a>.</p>
 
     <h2 id="download">A download fails or uses storage</h2>
     <ul>
-      <li><strong>Free space:</strong> the <a href="data.html#space">space table</a> lists every phone (2.7 GB for Ubuntu Touch, 2.2 GB for Fire OS, 6.2 GB for Windows 10 Mobile, 10.7–22.3 GB for GSI phones, all with the app).</li>
-      <li><strong>Connection:</strong> use Wi-Fi. A captive portal or VPN can break the download. Ubuntu Touch comes from UBports' server and Fire OS 8 from Amazon's update server. The SourceForge presets (OxygenOS 16, ColorOS 16, HiOS 15, XOS 14) stream from SourceForge's download host.</li>
+      <li><strong>Free space:</strong> the <a href="data.html#space">space table</a> lists every phone (7.2 GB for Ubuntu Touch, 3.0 GB for LuneOS, 5.1 GB for BlackBerry 10, 2.2 GB for Fire OS, 6.2 GB for Windows 10 Mobile, 10.7–22.3 GB for GSI phones, all with the app).</li>
+      <li><strong>Connection:</strong> use Wi-Fi. A captive portal or VPN can break the download. Ubuntu Touch comes from ePhone's GitHub release, LuneOS from the webOS-ports GitHub release, BlackBerry 10 from the Internet Archive, and Fire OS 8 from Amazon's update server. The SourceForge presets (OxygenOS 16, ColorOS 16, HiOS 15, XOS 14) stream from SourceForge's download host.</li>
       <li><strong>Keep ePhone open:</strong> iOS can pause a background app and stop the transfer.</li>
       <li><strong>Try again:</strong> current builds delete partial files, the temporary archive and the half-created phone folder after a failure. Tap Create again without removing the app.</li>
     </ul>
@@ -160,7 +160,7 @@
     <p>Close the phone first, then tap the trash button on the card or use the <strong>…</strong> menu and choose Delete. If iOS cannot remove the folder, ePhone shows the reason. You can also delete the folder in Files while ePhone is closed. <a href="data.html#delete">Delete and backup notes</a>.</p>
 
     <h2 id="keys">Taps or hardware keys do nothing</h2>
-    <p>Input only works while the engine is running. Taps are ignored while the phone is preparing or the guest is not drawing yet. ePhone sends touch positions and a small set of hardware keys (home, back, power and volume); guests with an on-screen keyboard bring their own. The Ubuntu Touch preset starts no emulator, so it has no screen or keys.</p>
+    <p>Input only works while the engine is running. Taps are ignored while the phone is preparing or the guest is not drawing yet. ePhone sends touch positions and a small set of hardware keys (home, back, power and volume); guests with an on-screen keyboard bring their own. The x86 presets (Ubuntu Touch, LuneOS, BlackBerry 10) use the USB tablet and keyboard, so taps and typing reach the guest.</p>
 
     <h2 id="snapshot">Snapshots do not work</h2>
     <p>The emulator engine does not support saving or loading snapshots. Back up the phone folder instead. <a href="data.html#backup">How to back up</a>.</p>

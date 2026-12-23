@@ -64,7 +64,7 @@
     <a href="build.html">Build from source</a>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/ePhone-ios/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v2.2.6 · build 63<br>iOS 15.0 or later</div>
+    <div class="side-meta">v2.2.6 · build 64<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
@@ -85,7 +85,7 @@
           <div class="screen">
             <div class="screen-top"><span>ePhone</span><span class="live">● engine ready</span></div>
             <div class="home">
-              <div class="home-status"><span>9:41</span><span>Ubuntu Touch · ARM64</span></div>
+              <div class="home-status"><span>9:41</span><span>Ubuntu Touch · x86-64</span></div>
               <div class="home-grid">
                 <span class="home-app">Phone</span>
                 <span class="home-app">Messages</span>
@@ -174,9 +174,9 @@
           </tr>
           <tr>
             <td><strong>Linux</strong></td>
-            <td>Ubuntu Touch files (UBports, PinePhone), or your own Linux disk</td>
-            <td><span class="pill warn">Preset is files only</span></td>
-            <td>The 392 MB preset does not boot yet. An imported arm64 Linux disk boots through the bundled UEFI firmware. <a href="linux.html">Linux guide</a>.</td>
+            <td>Ubuntu Touch x86-64 QEMU image (UBports), or your own Linux disk</td>
+            <td><span class="pill warn">Boots on x86 core · no iPhone boot seen yet</span></td>
+            <td>The hosted 1.19 GB image unpacks to a 5 GB disk and boots on the x86 core. A PC test reached the text login prompt; the graphical shell and an iPhone boot have not been seen yet. Setup needs about 7.2 GB free. An imported arm64 Linux disk boots through the bundled UEFI firmware. <a href="linux.html">Linux guide</a>.</td>
           </tr>
           <tr>
             <td><strong>iPhone 3G</strong></td>
@@ -187,7 +187,7 @@
         </tbody>
       </table>
     </div>
-    <p class="small">The other tiles unpack real files without booting them yet: Huawei with OpenHarmony 7.0, Palm with webOS files, Alcatel with Firefox OS files, BlackBerry with a BlackBerry 10 simulator file, and Amazon with the real Fire OS 8 update. <a href="brands.html">See all 16 brands</a>.</p>
+    <p class="small">Other tiles: Huawei has the OpenHarmony 7.0 preset; Palm has the LuneOS x86-64 emulator disk (a PC test reached the Linux login prompt; the webOS screen has not been seen yet) and BlackBerry has the BlackBerry 10 simulator disk, both prepared for the x86 core (no boot seen yet); Alcatel keeps Firefox OS files and Amazon keeps the real Fire OS 8 update as plain files, and those two do not boot yet. <a href="brands.html">See all 16 brands</a>.</p>
 
     <h2 id="good-to-know">Good to know</h2>
     <div class="callout warn">

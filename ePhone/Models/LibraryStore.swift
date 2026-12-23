@@ -227,7 +227,7 @@ final class LibraryStore: ObservableObject {
         var summary = RAMOptimisationSummary()
         for instance in instances {
             let manifest = DeviceManifest.load(from: instance.directoryURL)
-            if manifest?.guestProfile == "ubuntutouch" || manifest?.guestProfile == "plainfiles" {
+            if manifest?.guestProfile == "plainfiles" {
                 summary.skipped += 1
                 continue
             }

@@ -87,7 +87,7 @@ enum RealSystemsCatalog {
     static let oneUIArchivePage = "https://archive.org/details/oneui-b-6q-16-f-741-bxxu-2-cyd-7-ab-20250415-mystic-gsi"
     static let oxygenOSGSIPage = "https://sourceforge.net/projects/mystic-gsi-updates/files/Oxygen/"
     static let fireOSRepackPage = "https://github.com/worthdoingbadly/fireos-android-emulator-repack"
-    static let ubuntuTouchPinePage = "https://system-image.ubports.com/16.04/arm64/mainline/devel/pinephone/index.json"
+    static let ubuntuTouchImagePage = "https://github.com/RunContainer-7/ePhone/releases/tag/ubuntu-touch-x86"
     static let windowsPhoneGuide = "https://betawiki.net/wiki/Guide:Windows_10_build_15035_Installation_on_QEMU"
     static let windowsPhoneThread = "https://www.betaarchive.com/forum/viewtopic.php?t=40522"
 
@@ -149,8 +149,8 @@ enum RealSystemsCatalog {
         ),
         RealSystemBrandNote(
             brand: .palm,
-            headline: "webOS continues as LuneOS, unpacked as plain files.",
-            note: "Palm webOS lives on as LuneOS from the webOS-ports community. The Palm tile has one preset: it downloads the LuneOS PinePhone arm64 image (December 2026 wrynose build, a 1.6 GB .wic.gz) from the webOS-ports GitHub release, checks the SHA-256 and unpacks the disk to a plain file under webos/ in the device folder. Nothing is locked and every system file stays editable. The x86-64 LuneOS emulator package uses an x86 disk layout that ePhone's x86 path does not boot, so the PinePhone image is used. No webOS boot in ePhone yet: the PinePhone kernel targets its Allwinner A64 hardware, not the QEMU virt board. Experimental and unproven."
+            headline: "webOS continues as LuneOS, on the x86 core.",
+            note: "Palm webOS lives on as LuneOS from the webOS-ports community. The Palm tile has one preset: it downloads the official LuneOS x86-64 emulator package (May 2023 build, a 548 MB ZIP with one 1.6 GB VMware VMDK disk) from the webOS-ports GitHub release, checks the SHA-256 and unpacks the disk. ePhone sets it up for the x86 core with the PC machine, SeaBIOS, an IDE disk, USB input and an e1000 network card. A PC QEMU test reached the Linux login prompt and the webOS target; the webOS screen has not been seen yet and no iPhone boot has been seen. Nothing is locked. Experimental and unproven."
         ),
         RealSystemBrandNote(
             brand: .alcatel,
@@ -159,13 +159,13 @@ enum RealSystemsCatalog {
         ),
         RealSystemBrandNote(
             brand: .blackberry,
-            headline: "BlackBerry 10 Simulator, kept as a plain file.",
-            note: "BlackBerry 10 is discontinued, but BlackBerry's own BlackBerry 10 Device Simulator for Linux (BB10 10.3.1 build 2576, 2015) is the real OS image the company released for app testing. The BlackBerry tile has one preset: it downloads that 1.1 GB simulator installer from a community Internet Archive copy, checks the MD5 and keeps it as a plain file under blackberry/ in the device folder. No BlackBerry 10 boot in ePhone yet: the simulator is a VMware-style VM, not a QEMU virt image. The vendor's terms apply. Experimental and unproven."
+            headline: "BlackBerry 10 Simulator, unpacked from the installer for the x86 core.",
+            note: "BlackBerry 10 is discontinued, but BlackBerry's own BlackBerry 10 Device Simulator for Linux (BB10 10.3.1 build 2576, 2015) is the real OS image the company released for app testing. The BlackBerry tile has one preset: it downloads that 1.1 GB simulator installer from a community Internet Archive copy, checks the MD5, pulls the simulator ZIP out of the installer, unpacks the VMware disk under blackberry/ and deletes the installer and the intermediate ZIP. ePhone sets the disk up for the x86 core with the PC machine, SeaBIOS, an IDE disk, USB input and an e1000 network card (2 cores, 1–2 GB RAM). No BlackBerry 10 boot has been seen yet, on a PC or on an iPhone. The vendor's terms apply. Experimental and unproven."
         ),
         RealSystemBrandNote(
             brand: .linux,
-            headline: "Ubuntu Touch files preset, plain files only. No boot yet.",
-            note: "The Linux tile has one preset: Ubuntu Touch by UBports for the PinePhone as plain files. One tap downloads the rootfs (362 MB), device package (30 MB) and keyring from UBports' own server, checks all three SHA-256 values and unpacks them under ubuntutouch/ with the OpenStore for apps. It does not boot yet: the PinePhone kernel targets Allwinner A64, not the QEMU virt board. No Debian or Phosh preset is offered; this is a phone system, not a terminal. You can also import your own arm64 Linux disk: ePhone boots it through the bundled UEFI firmware. Experimental and unproven."
+            headline: "Ubuntu Touch x86-64 QEMU image, hosted by ePhone. It boots on the x86 core.",
+            note: "The Linux tile has one preset: Ubuntu Touch by UBports as an x86-64 QEMU image. One tap downloads ePhone's hosted compressed copy of UBports' mainline generic amd64 image (one .img.gz of about 1.19 GB), checks the SHA-256, unpacks the 5 GB disk and boots it on the x86 core with the PC machine, SeaBIOS, an IDE disk, USB input and an e1000 network card. In a PC QEMU test it reached the Ubuntu Touch text console and the ubuntu-phablet login prompt; the graphical shell has not been seen yet. Ubuntu Touch is free software and includes the OpenStore for apps. ePhone hosts the compressed copy because the image is free software; the source link points to Ubuntu Touch. No Debian or Phosh preset is offered; this is a phone system, not a terminal. You can also import your own arm64 Linux disk: ePhone boots it through the bundled UEFI firmware. No iPhone boot has been seen yet. Experimental and unproven."
         ),
         RealSystemBrandNote(
             brand: .windowsPhone,
@@ -316,12 +316,12 @@ enum RealSystemsCatalog {
         RealSystemSource(
             id: "linux-ubuntutouch-pinephone",
             brand: .linux,
-            system: "Ubuntu Touch (one tap files preset)",
-            sourceName: "UBports system-image server (PinePhone)",
-            urlString: ubuntuTouchPinePage,
+            system: "Ubuntu Touch (one tap x86-64 preset)",
+            sourceName: "UBports mainline generic amd64 image (hosted by ePhone)",
+            urlString: ubuntuTouchImagePage,
             license: "Free software (UBports, Ubuntu Touch)",
             status: .qemuPreset,
-            detail: "Ubuntu Touch 16.04 (arm64) for the PinePhone from UBports' own server: rootfs (362 MB), device package (30 MB) and keyring. The Linux tile's only preset checks all three SHA-256 values and unpacks them to plain files under ubuntutouch/. Nothing is wrapped and Ubuntu Touch includes the OpenStore for apps. No boot in ePhone yet: the PinePhone kernel targets its Allwinner A64 hardware, not the QEMU virt board. Experimental and unproven."
+            detail: "Ubuntu Touch (UBports) mainline generic amd64 image, a 5 GB raw PC disk with its own kernel, initrd, bootloader and root filesystem. ePhone hosts a compressed .img.gz copy because Ubuntu Touch is free software. The Linux tile's only preset checks the SHA-256, streams out the disk and boots it on the x86 core with the PC machine, SeaBIOS, an IDE disk, USB input and an e1000 network card. A PC QEMU test reached the Ubuntu Touch text console and the ubuntu-phablet login prompt; the graphical shell has not been seen yet. Ubuntu Touch includes the OpenStore for apps. No iPhone boot has been seen yet. Experimental and unproven."
         ),
 
         // MARK: Windows Phone
@@ -405,7 +405,7 @@ enum RealSystemsCatalog {
             urlString: "https://github.com/webOS-ports/luneos-testing/releases",
             license: "Free software (LuneOS / webOS-ports)",
             status: .qemuPreset,
-            detail: "LuneOS PinePhone arm64 wrynose build (December 2026, 1.6 GB .wic.gz, SHA-256 880cc10b4e402fc35d040c2ab773e279dbd5e34f11ada083bf99a5b89eb10f3e). The Palm tile preset checks the SHA-256 and unpacks it to a plain file under webos/. The x86-64 emulator package uses an x86 disk layout ePhone does not boot. No boot in ePhone yet."
+            detail: "LuneOS x86-64 emulator package (May 2023, 548 MB ZIP, SHA-256 52979f54bfd39be00ffd359088370d64ab837220ec41a6d23cdac7e9a41809a6) with one 1.6 GB VMware VMDK disk. The Palm tile preset checks the SHA-256, unpacks the disk and sets it up as an IDE disk on the x86 core. A PC QEMU test reached the Linux login prompt and the webOS target; the webOS screen has not been seen yet. No iPhone boot has been seen. Free software."
         ),
         RealSystemSource(
             id: "alcatel-firefoxos", brand: .alcatel, system: "Firefox OS",
@@ -421,7 +421,7 @@ enum RealSystemsCatalog {
             urlString: "https://archive.org/details/blackberry10-device-simulator",
             license: "Proprietary (BlackBerry; community upload; ePhone does not host it)",
             status: .qemuPreset,
-            detail: "BlackBerry 10 Device Simulator for Linux, BB10 10.3.1 build 2576 (2015), 1.1 GB, MD5 656be03a81498b498aeb759cc95e05d6. The BlackBerry tile preset checks the MD5 and keeps the plain file under blackberry/. The simulator is a VMware-style VM, not a QEMU virt image. No boot in ePhone yet."
+            detail: "BlackBerry 10 Device Simulator for Linux, BB10 10.3.1 build 2576 (2015), 1.1 GB, MD5 656be03a81498b498aeb759cc95e05d6. The BlackBerry tile preset checks the MD5, pulls the simulator ZIP out of the installer, unpacks the VMware disk under blackberry/ and deletes the installer and the intermediate ZIP. ePhone sets the disk up for the x86 core with the PC machine, SeaBIOS, an IDE disk, USB input and an e1000 network card (2 cores, 1–2 GB RAM). No boot has been seen yet, on a PC or on an iPhone; the vendor's terms apply."
         )
     ]
 }

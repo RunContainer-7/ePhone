@@ -47,12 +47,24 @@ struct DeviceManifest: Codable {
     var extraQEMUArgs: [String]
     var displayWidth: Int
     var displayHeight: Int
+    /// Optional x86 video adapter for the generic x86 VM profile ("std"
+    /// uses vgabios-stdvga.bin; "virtio" adds virtio-gpu-pci with no option
+    /// ROM). Nil uses "std".
+    var videoDevice: String? = nil
     var notes: [String]
     var installedAt: Date
 
     /// True for the x86 Windows 10 Mobile guest. This selects the x86 core,
     /// the q35 machine and the IDE/VGA device set.
     var usesWindowsX86: Bool { guestProfile == "windows-x86" }
+
+    /// True for the generic x86 VM profile used by the LuneOS emulator, the
+    /// BlackBerry 10 simulator and the Ubuntu Touch x86-64 image. It selects
+    /// the x86 core, the PC machine and the IDE/VGA device set.
+    var usesX86VM: Bool { guestProfile == "x86-vm" }
+
+    /// True for any x86 guest (Windows x86 or the generic x86 VM profile).
+    var usesX86Guest: Bool { usesWindowsX86 || usesX86VM }
 
     /// True for an Android VM that boots from UEFI with writable firmware
     /// variables. Only these phones can take a GSI on the third disk.
@@ -62,7 +74,7 @@ struct DeviceManifest: Codable {
 
     /// Guest architecture this manifest needs.
     func resolvedArchitecture(for brand: PhoneBrand) -> PhoneArchitecture {
-        usesWindowsX86 ? .x86 : brand.architecture
+        usesX86Guest ? .x86 : brand.architecture
     }
 
     /// Resolves a manifest path against the device folder.
@@ -177,10 +189,13 @@ struct GuestResources: Equatable {
         if brand == .quantumOS || profile == "quantumos" || preset?.id == FirmwareCatalog.quantumOS.id {
             rawMin = 512
             rawMax = quantumMaxMemoryMB
-        } else if profile == "windows-x86" || preset?.guestArchitecture == .x86 {
+        } else if profile == "x86-vm" || profile == "windows-x86" || preset?.guestArchitecture == .x86 {
             rawMin = 1024
             rawMax = windowsX86MaxMemoryMB
-            preferred = 1536
+            // Windows 10 Mobile was tested at 1536 MB. The generic x86 guests
+            // (LuneOS, BlackBerry 10, Ubuntu Touch) start at the 2 GB cap.
+            let isWindowsProfile = profile == "windows-x86" || preset?.id == FirmwareCatalog.windowsPhoneX86ID
+            preferred = isWindowsProfile ? 1536 : windowsX86MaxMemoryMB
         } else if profile == "openharmony" || preset?.id == FirmwareCatalog.openHarmonyID {
             rawMin = 1024
             rawMax = gsiMaxMemoryMB
@@ -234,7 +249,7 @@ struct GuestResources: Equatable {
             return 2
         } else if guestProfile == "openharmony" {
             return 4
-        } else if guestProfile == "windows-x86" {
+        } else if guestProfile == "windows-x86" || guestProfile == "x86-vm" {
             return 2
         } else if usesAndroidVM {
             return gsiAttached ? gsiCPUCount : 2

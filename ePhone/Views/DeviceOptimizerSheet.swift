@@ -37,7 +37,13 @@ struct DeviceOptimizerSheet: View {
         Recommendation(id: "openharmony", name: "Huawei · OpenHarmony 7.0", detail: "Upstream QEMU image",
                        brand: .huawei, presetID: FirmwareCatalog.openHarmonyID, guestProfile: "openharmony", gsiAttached: false),
         Recommendation(id: "windows-x86", name: "Windows Phone · x86", detail: "Windows 10 Mobile 14393",
-                       brand: .windowsPhone, presetID: FirmwareCatalog.windowsPhoneX86ID, guestProfile: "windows-x86", gsiAttached: false)
+                       brand: .windowsPhone, presetID: FirmwareCatalog.windowsPhoneX86ID, guestProfile: "windows-x86", gsiAttached: false),
+        Recommendation(id: "ubuntu-touch", name: "Linux · Ubuntu Touch", detail: "x86-64 QEMU image",
+                       brand: .linux, presetID: FirmwareCatalog.ubuntuTouchID, guestProfile: "x86-vm", gsiAttached: false),
+        Recommendation(id: "luneos", name: "Palm · LuneOS", detail: "x86-64 emulator disk",
+                       brand: .palm, presetID: FirmwareCatalog.palmLuneOSID, guestProfile: "x86-vm", gsiAttached: false),
+        Recommendation(id: "blackberry10", name: "BlackBerry · 10 Simulator", detail: "x86 VM disk",
+                       brand: .blackberry, presetID: FirmwareCatalog.blackberry10ID, guestProfile: "x86-vm", gsiAttached: false)
     ]
 
     var body: some View {
@@ -196,7 +202,7 @@ struct DeviceOptimizerSheet: View {
 
     private func phoneRow(_ instance: VirtualPhoneInstance) -> some View {
         let manifest = DeviceManifest.load(from: instance.directoryURL)
-        let plainFiles = manifest?.guestProfile == "ubuntutouch" || manifest?.guestProfile == "plainfiles"
+        let plainFiles = manifest?.guestProfile == "plainfiles"
         let limits = GuestResources.ramLimits(brand: instance.brand,
                                               manifest: manifest,
                                               gsiAttached: GSIImporter.isGSIPhone(instance))

@@ -231,18 +231,18 @@ enum PhoneBrand: String, Codable, CaseIterable, Identifiable {
         case .quantumOS: return "Xubit / QuantumOS 1.0 (Built-in, experimental)"
         case .iphone: return "ePhone Engine platform test (not real iOS)"
         case .android: return "Pixel / LineageOS 24 (QEMU VM, experimental)"
-        case .linux: return "PinePhone / Ubuntu Touch (files only, experimental)"
+        case .linux: return "Linux / Ubuntu Touch (x86-64 QEMU image, experimental)"
         case .xiaomi: return "Redmi / HyperOS 2 GSI (one tap setup)"
         case .samsung: return "Galaxy / One UI 8 GSI (one tap setup)"
         case .huawei: return "Mate / OpenHarmony 7.0 (QEMU phone)"
         case .amazon: return "Fire / Fire OS 8 (files only, experimental)"
         case .oneplus: return "OnePlus / OxygenOS 16 GSI (one tap setup)"
-        case .palm: return "Palm / LuneOS (webOS, files only, experimental)"
+        case .palm: return "Palm / LuneOS (webOS, x86-64 emulator, experimental)"
         case .oppo: return "OPPO / ColorOS GSI (one tap setup)"
         case .tecno: return "Tecno / HiOS GSI (one tap setup)"
         case .infinix: return "Infinix / XOS GSI (one tap setup)"
         case .alcatel: return "Alcatel One Touch Fire / Firefox OS (files only, experimental)"
-        case .blackberry: return "BlackBerry 10 Simulator (files only, experimental)"
+        case .blackberry: return "BlackBerry 10 Simulator (x86 VM, experimental)"
         case .windowsPhone: return "Windows 10 Mobile 14393 (x86, experimental)"
         }
     }
@@ -487,7 +487,7 @@ struct VirtualPhoneInstance: Identifiable, Codable, Equatable {
     /// gets, including the GSI boost when a GSI is attached.
     var resourceSummary: String {
         let manifest = DeviceManifest.load(from: directoryURL)
-        if manifest?.guestProfile == "ubuntutouch" || manifest?.guestProfile == "plainfiles" {
+        if manifest?.guestProfile == "plainfiles" {
             return "plain files · no guest RAM"
         }
         let effective = GuestResources.resolve(for: self, manifest: manifest).ramMB
@@ -505,6 +505,8 @@ struct VirtualPhoneInstance: Identifiable, Codable, Equatable {
             storage = "6 disks"
         } else if manifest?.guestProfile == "windows-x86" {
             storage = "fixed VHD"
+        } else if manifest?.guestProfile == "x86-vm" {
+            storage = "VM disk"
         } else if manifest?.gsiDisk != nil {
             storage = "base VM + GSI"
         } else {
@@ -584,7 +586,6 @@ enum FirmwareAvailability: String, Codable, CaseIterable, Hashable {
 }
 
 /// One extra file that a preset downloads with its main payload.
-/// Ubuntu Touch needs the UBports rootfs, the device package and the keyring.
 /// Every extra file is checked against its SHA-256 before use.
 struct FirmwareExtraFile: Codable, Hashable {
     var url: String
@@ -621,7 +622,8 @@ struct FirmwareCatalogItem: Identifiable, Codable, Hashable {
     /// margin. A base VM named by `basePresetID` is counted separately.
     var expandedSizeMB: Int? = nil
     /// Guest architecture this preset needs. Nil means the brand default.
-    /// The Windows x86 preset sets this to .x86 so the app loads the x86 core.
+    /// The Windows x86 preset and the Linux, Palm and BlackBerry x86 presets
+    /// set this to .x86 so the app loads the x86 core.
     var guestArchitecture: PhoneArchitecture? = nil
     /// Optional MD5 of the downloaded file, for an outside copy that publishes
     /// only an MD5 (Internet Archive). Checked when `sha256` is nil.
@@ -634,8 +636,8 @@ struct FirmwareCatalogItem: Identifiable, Codable, Hashable {
     var extraFiles: [FirmwareExtraFile] = []
     /// Guest system name for a one-tap GSI preset, e.g. "One UI 8".
     var guestSystem: String? = nil
-    /// Sub-folder under the device folder that receives an unpacked plain-file
-    /// payload (Ubuntu Touch, LuneOS, Firefox OS, BlackBerry 10, Fire OS).
+    /// Sub-folder under the device folder that receives an unpacked payload
+    /// (Firefox OS, Fire OS) or a kept installer file (BlackBerry 10).
     /// Empty means the device folder itself.
     var plainFolder: String = ""
 
@@ -728,39 +730,34 @@ enum FirmwareCatalog {
         expandedSizeMB: 546
     )
 
-    // Ubuntu Touch (UBports) for the PinePhone is free software, and it is
-    // the only Linux preset. UBports publishes it as a system-image update:
-    // a rootfs tar.xz (about 362 MB), a device tar.xz (about 30 MB) and a
-    // keyring. The three files come in one tap from UBports' own server.
-    // ePhone links to them, checks each SHA-256 and unpacks them to plain
-    // files the user can change.
+    // Ubuntu Touch (UBports) is free software, and it is the only Linux
+    // preset. UBports publishes a mainline generic amd64 image on its CI: one
+    // raw PC disk (5,000,000,000 bytes) with its own kernel, initrd,
+    // bootloader and root filesystem. ePhone hosts a gzip-compressed copy of
+    // that image on its GitHub release because Ubuntu Touch is free software,
+    // so the tile downloads one file, streams it out on the phone and boots
+    // it on the x86 core.
     static let ubuntuTouchID = "linux-ubuntutouch-pinephone"
-    static let ubuntuTouchRootfsURL = "https://system-image.ubports.com/pool/ubports-0c802f412bf028e1664fe39e54ea58fe6d180131161773bda89efdadecc79ad0.tar.xz"
-    static let ubuntuTouchRootfsSHA256 = "a3e2ca282fbf1eab7ce5f33b3d2ab75aa00f7f6b2d8057b09a3e9a909e508049"
-    static let ubuntuTouchDeviceURL = "https://system-image.ubports.com/pool/device-8bad16ab1fd390c8e82aa75b6052b59a467c330db2e58b12a928ff79c1b89323.tar.xz"
-    static let ubuntuTouchDeviceSHA256 = "db95adaa7730b0b5387819d4ecc9c81523c935d3c69a824db626eb19d483282c"
-    static let ubuntuTouchKeyringURL = "https://system-image.ubports.com/pool/keyring-28992f008be20d562ea06745f563d3abe00b08da1b16e5b92e448e2d4ba21e9f.tar.xz"
-    static let ubuntuTouchKeyringSHA256 = "aa88fbf7d1aa6d9ab95a2a41cdf50b5b8da705a887cc34cde101c821ae7eb3d8"
+    static let ubuntuTouchRootfsURL = "https://github.com/ePhone-ios/ePhone/releases/download/ubuntu-touch-x86/ubuntu-touch-x86-64.img.gz"
+    static let ubuntuTouchRootfsSHA256 = "94cc1991b923cb9323bce1a163c8e476a18bdef7b98806daa08d2adb304c6eb5"
+    static let ubuntuTouchSizeMB = 1190
+    static let ubuntuTouchExpandedMB = 5000
 
     static let linuxUbuntuTouch = FirmwareCatalogItem(
         id: ubuntuTouchID,
         brand: .linux,
-        title: "PinePhone / Ubuntu Touch (files only, experimental)",
-        version: "Ubuntu Touch 16.04 · ARM64 · experimental · unproven",
+        title: "Linux / Ubuntu Touch (x86-64 QEMU image, experimental)",
+        version: "Ubuntu Touch (UBports) · x86-64 QEMU image · experimental · unproven",
         downloadURL: ubuntuTouchRootfsURL,
-        archiveType: .xz,
-        sizeMB: 362,
+        archiveType: .gz,
+        sizeMB: ubuntuTouchSizeMB,
         qemuArgs: [],
         sha256: ubuntuTouchRootfsSHA256,
-        availability: .ownerDownload,
-        availabilityNote: "Ubuntu Touch by UBports for the PinePhone, from UBports' own update server. One tap downloads the rootfs (362 MB), the device package (30 MB) and the keyring, checks all three SHA-256 values and unpacks them to plain files under ubuntutouch/ in the device folder. Nothing is locked: the kernel, disks and system files are normal files you can change, and Ubuntu Touch includes the OpenStore for apps. No boot in ePhone yet: the PinePhone kernel targets its Allwinner A64 hardware, not the QEMU virt board, and ePhone has not booted this image.",
-        // The rootfs tar.xz unpacks to about 1.5 GB of plain files.
-        expandedSizeMB: 1500,
-        extraFiles: [
-            FirmwareExtraFile(url: ubuntuTouchDeviceURL, sizeMB: 30, sha256: ubuntuTouchDeviceSHA256, fileName: "ubports-device.tar.xz", folder: "ubuntutouch"),
-            FirmwareExtraFile(url: ubuntuTouchKeyringURL, sizeMB: 1, sha256: ubuntuTouchKeyringSHA256, fileName: "ubports-keyring.tar.xz", folder: "ubuntutouch")
-        ],
-        plainFolder: "ubuntutouch"
+        availability: .freeHosted,
+        availabilityNote: "Ubuntu Touch (UBports) x86-64 QEMU image. One tap downloads ePhone's hosted compressed copy of UBports' mainline generic amd64 image (about 1.2 GB, SHA-256 checked), unpacks the 5 GB disk on the phone and boots it on the x86 core with the PC machine, SeaBIOS, an IDE disk, USB input and an e1000 network card. Ubuntu Touch is free software and includes the OpenStore for apps; ePhone hosts the compressed copy for that reason. In a PC QEMU test the image reached the Ubuntu Touch text console and the ubuntu-phablet login prompt; the graphical shell and an iPhone boot have not been seen yet. Experimental and unproven.",
+        shipsOwnDisks: true,
+        expandedSizeMB: ubuntuTouchExpandedMB,
+        guestArchitecture: .x86
     )
     /// A ready LineageOS image for the QEMU virt machine. It brings its own
     /// kernel, both disks and a UEFI variable store, so the tile sets up with
@@ -960,29 +957,31 @@ enum FirmwareCatalog {
         guestSystem: "XOS 14"
     )
 
-    // LuneOS is the community webOS build from webOS-ports. The PinePhone
-    // wic.gz image is arm64. The x86-64 LuneOS emulator package needs a VMware
-    // style x86 disk layout that ePhone's x86 path (VHD only) does not boot,
-    // so the PinePhone image is offered as plain files instead.
+    // LuneOS is the community webOS build from webOS-ports. Its official
+    // qemux86-64 emulator ZIP holds one VMware VMDK disk (1.6 GB) that the x86
+    // core boots as an IDE disk. A PC QEMU test reached the Linux login prompt
+    // and the webOS target; the webOS screen itself has not been seen yet.
     static let palmLuneOSID = "palm-luneos-pinephone"
-    static let palmLuneOSURL = "https://github.com/webOS-ports/luneos-testing/releases/download/20260911-LuneOS-Testing-Builds/luneos-dev-image-pinephone.rootfs-wrynose-20260924170559.wic.gz"
-    static let palmLuneOSSHA256 = "880cc10b4e402fc35d040c2ab773e279dbd5e34f11ada083bf99a5b89eb10f3e"
-    static let palmLuneOSSizeMB = 1565
+    static let palmLuneOSURL = "https://github.com/webOS-ports/luneos-testing/releases/download/20230514-LuneOS-Testing-Builds/luneos-dev-emulator-qemux86-64-20230514.zip"
+    static let palmLuneOSSHA256 = "52979f54bfd39be00ffd359088370d64ab837220ec41a6d23cdac7e9a41809a6"
+    static let palmLuneOSSizeMB = 548
+    static let palmLuneOSExpandedMB = 1607
 
     static let palmLuneOS = FirmwareCatalogItem(
         id: palmLuneOSID,
         brand: .palm,
-        title: "Palm / LuneOS (webOS, files only, experimental)",
-        version: "webOS (LuneOS wrynose) · ARM64 · PinePhone · experimental · unproven",
+        title: "Palm / LuneOS (webOS, x86-64 emulator)",
+        version: "webOS (LuneOS) · x86-64 emulator disk · experimental · unproven",
         downloadURL: palmLuneOSURL,
-        archiveType: .gz,
+        archiveType: .zip,
         sizeMB: palmLuneOSSizeMB,
         qemuArgs: [],
         sha256: palmLuneOSSHA256,
         availability: .outsideDownload,
-        availabilityNote: "LuneOS (the community webOS build from webOS-ports) for the PinePhone, from the project's GitHub release. ePhone checks the SHA-256 and unpacks the .wic disk image to a plain file under webos/ in the device folder. Nothing is locked and every system file stays editable. The x86-64 LuneOS emulator package uses an x86 disk layout that ePhone's x86 path does not boot, so the PinePhone arm64 image is used. No webOS boot in ePhone has been seen; the PinePhone kernel targets its Allwinner A64 hardware, not the QEMU virt board. Experimental and unproven.",
-        expandedSizeMB: 4096,
-        plainFolder: "webos"
+        availabilityNote: "LuneOS (the community webOS build from webOS-ports) x86-64 emulator disk, from the project's GitHub release. ePhone checks the SHA-256 and unpacks the 1.6 GB VMDK disk from a 0.55 GB ZIP. The image is free software and nothing is locked. ePhone sets it up for the x86 core with the PC machine, SeaBIOS, an IDE disk, USB input and an e1000 network card. A PC QEMU test reached the Linux login prompt and the webOS target; the webOS screen has not been seen yet and no iPhone boot has been seen. Experimental and unproven.",
+        shipsOwnDisks: true,
+        expandedSizeMB: palmLuneOSExpandedMB,
+        guestArchitecture: .x86
     )
 
     // Alcatel One Touch Fire: the real Firefox OS 1.3 stock firmware for the
@@ -1016,19 +1015,25 @@ enum FirmwareCatalog {
     static let blackberry10URL = "https://archive.org/download/blackberry10-device-simulator/BlackBerry10Simulator-Installer-BB10_3_1-2576-Linux-201503090030.bin"
     static let blackberry10MD5 = "656be03a81498b498aeb759cc95e05d6"
     static let blackberry10SizeMB = 1108
+    // The 1.13 GB simulator ZIP is unpacked from the 1.16 GB installer, then
+    // the ZIP unpacks to a 1.93 GB VMware disk (6 extents). Both archives are
+    // deleted, so setup counts the installer, the temporary ZIP and the disk.
+    static let blackberry10ExpandedMB = 3062
 
     static let blackberry10Simulator = FirmwareCatalogItem(
         id: blackberry10ID,
         brand: .blackberry,
-        title: "BlackBerry / BlackBerry 10 Simulator (files only, experimental)",
-        version: "BlackBerry 10.3.1 · simulator image · experimental · unproven",
+        title: "BlackBerry / BlackBerry 10 Simulator (x86 VM)",
+        version: "BlackBerry 10.3.1 · simulator VM (x86) · experimental · unproven",
         downloadURL: blackberry10URL,
         archiveType: .raw,
         sizeMB: blackberry10SizeMB,
         qemuArgs: [],
         availability: .outsideDownload,
-        availabilityNote: "BlackBerry's own BlackBerry 10 Device Simulator for Linux (BB10 10.3.1 build 2576, 2015), the real BlackBerry 10 OS image that BlackBerry released for app testing, from a community Internet Archive copy. ePhone checks the MD5 and keeps the installer as a plain file under blackberry/ in the device folder so the user can inspect and change it. BlackBerry 10 is discontinued and the vendor's terms apply. No BlackBerry 10 boot in ePhone has been seen: the simulator is a VMware-style VM, not a QEMU virt image. Experimental and unproven.",
-        expandedSizeMB: 2500,
+        availabilityNote: "BlackBerry's own BlackBerry 10 Device Simulator for Linux (BB10 10.3.1 build 2576, 2015), the real BlackBerry 10 OS image that BlackBerry released for app testing, from a community Internet Archive copy. ePhone checks the MD5, pulls the simulator ZIP out of the installer, unpacks the VMware VMDK disk under blackberry/ and deletes the 1.13 GB intermediate ZIP and the 1.16 GB installer. ePhone sets the VMDK up for the x86 core with the PC machine, SeaBIOS, an IDE disk, USB input and an e1000 network card. BlackBerry 10 is discontinued and the vendor's terms apply. No BlackBerry 10 boot has been seen yet, on a PC or on an iPhone. Experimental and unproven.",
+        shipsOwnDisks: true,
+        expandedSizeMB: blackberry10ExpandedMB,
+        guestArchitecture: .x86,
         md5: blackberry10MD5,
         plainFolder: "blackberry"
     )

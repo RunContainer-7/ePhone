@@ -4,19 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Linux phone · ePhone Docs</title>
-  <meta name="description" content="Run Ubuntu Touch files on your iPhone through ePhone. See the one-tap setup, what you get and the current limits.">
+  <meta name="description" content="Run Ubuntu Touch on your iPhone through ePhone. See the one-tap x86-64 QEMU image setup, what you get and the current limits.">
   <link rel="icon" type="image/png" href="assets/icon.png">
   <link rel="apple-touch-icon" href="assets/icon.png">
   <link rel="stylesheet" href="assets/style.css">
   <meta name="theme-color" content="#06080b">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Linux phone · ePhone Docs">
-  <meta property="og:description" content="Run Ubuntu Touch files on your iPhone through ePhone. See the one-tap setup, what you get and the current limits.">
+  <meta property="og:description" content="Run Ubuntu Touch on your iPhone through ePhone. See the one-tap x86-64 QEMU image setup, what you get and the current limits.">
   <meta property="og:image" content="https://ephone-ios.github.io/ePhone/assets/icon.png">
   <meta property="og:url" content="https://ephone-ios.github.io/ePhone/linux.html">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Linux phone · ePhone Docs">
-  <meta name="twitter:description" content="Run Ubuntu Touch files on your iPhone through ePhone. See the one-tap setup, what you get and the current limits.">
+  <meta name="twitter:description" content="Run Ubuntu Touch on your iPhone through ePhone. See the one-tap x86-64 QEMU image setup, what you get and the current limits.">
   <link rel="canonical" href="https://ephone-ios.github.io/ePhone/linux.html">
   <script src="assets/site.js" defer></script>
 </head>
@@ -47,7 +47,7 @@
     <p class="side-label">Phones</p>
     <a href="brands.html">Choose a phone</a>
     <a href="quantumos.html">Xubit · QuantumOS</a>
-    <a href="linux.html">Linux phone</a>
+    <a href="linux.html" aria-current="page">Linux phone</a>
     <a href="images.html">Images and downloads</a>
     <a href="data.html">Data and backup</a>
     <a href="troubleshooting.html">Troubleshooting</a>
@@ -58,18 +58,18 @@
     <a href="build.html">Build from source</a>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/ePhone-ios/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v2.2.6 · build 63<br>iOS 15.0 or later</div>
+    <div class="side-meta">v2.2.6 · build 64<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
     <main class="content" id="content">
 <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Docs</a><span class="sep">/</span><span>Linux phone</span></nav>
     <h1>Linux phone</h1>
-    <p class="lead">The Linux tile is for real Linux phone systems. Its one-tap preset is Ubuntu Touch by UBports for the PinePhone: a real phone system with a touch interface, unpacked as plain files. You can also import a Linux disk you supply, and ePhone boots it through the UEFI firmware inside the app.</p>
+    <p class="lead">The Linux tile is for real Linux phone systems. Its one-tap preset is Ubuntu Touch by UBports as an x86-64 QEMU image that ePhone hosts: a real phone system with a touch interface, kept as one disk image that boots on the x86 core. You can also import a Linux disk you supply, and ePhone boots it through the UEFI firmware inside the app.</p>
 
     <div class="callout note">
       <strong>Good to know before you start.</strong>
-      <p>The Ubuntu Touch download is about 392 MB in three files, and it needs about 2.7 GB free in total, with the ePhone app. That preset is plain files only, so it has no RAM or data disk slider and does not boot yet. The Debian 12 + Phosh terminal image that earlier builds offered is no longer part of the app.</p>
+      <p>The Ubuntu Touch download is one file of about 1.19 GB (a gzip-compressed disk image). It unpacks to a 5 GB disk, so setup needs about 7.2 GB free in total with the ePhone app, and about 5.5 GB stays on the iPhone. The preset has a Guest RAM slider (1–2 GB, capped by the iPhone memory headroom). A PC QEMU test reached the Ubuntu Touch text console and the <code>ubuntu-phablet</code> login prompt; the graphical shell has not been seen yet, and no iPhone boot of this image has been seen. The x86 core runs as an interpreter without JIT, so the first boot can take a long time. The Debian 12 + Phosh terminal image that earlier builds offered is no longer part of the app.</p>
     </div>
 
     <h2 id="what">What you get from the preset</h2>
@@ -77,12 +77,12 @@
       <table>
         <thead><tr><th>Part</th><th>Details</th></tr></thead>
         <tbody>
-          <tr><td>System</td><td>Ubuntu Touch 16.04 (arm64) for the PinePhone, from UBports. It includes the OpenStore for apps.</td></tr>
-          <tr><td>Download</td><td>The root filesystem (362 MB), the device package (30 MB) and the keyring, from UBports' own update server. One tap in the app.</td></tr>
-          <tr><td>Checks</td><td>SHA-256 checked on all three files before unpacking.</td></tr>
-          <tr><td>Files on the phone</td><td><code>ubuntutouch/system/</code> with the root filesystem and <code>ubuntutouch/partitions/</code> with the PinePhone boot images (<code>boot.img</code>, <code>recovery.img</code>, <code>loader.img</code>, <code>scr.img</code>, <code>persist.img</code>).</td></tr>
-          <tr><td>Boot</td><td>Not yet. The PinePhone kernel targets its Allwinner A64 hardware, not the QEMU virt board, so ePhone starts no emulator for it.</td></tr>
-          <tr><td>Editable</td><td>Every file is plain, and you can read or change it in the Files app or on a computer.</td></tr>
+          <tr><td>System</td><td>Ubuntu Touch (UBports) mainline generic amd64 image: a complete x86-64 PC disk with its own kernel, initrd, bootloader and root filesystem. It includes the OpenStore for apps.</td></tr>
+          <tr><td>Download</td><td>One 1.19 GB <code>.img.gz</code> from ePhone's GitHub release (<code>ubuntu-touch-x86</code>), a compressed copy of UBports' own mainline generic amd64 image. One tap in the app.</td></tr>
+          <tr><td>Checks</td><td>SHA-256 checked before unpacking.</td></tr>
+          <tr><td>Files on the phone</td><td><code>ubuntu-touch.img</code>, a 5 GB raw disk at the root of the phone folder. The archive is deleted after it unpacks.</td></tr>
+          <tr><td>Boot</td><td>Boots on the x86 core with the PC machine, SeaBIOS, an IDE disk, USB tablet and keyboard input and an e1000 network card, using 2 cores and the Guest RAM you choose. In a PC QEMU test the image reached the text console and the <code>ubuntu-phablet</code> login prompt; the graphical shell and an iPhone boot have not been seen yet.</td></tr>
+          <tr><td>Editable</td><td>The disk is an ordinary raw image you can copy, inspect or edit in the Files app or on a computer.</td></tr>
         </tbody>
       </table>
     </div>
@@ -91,15 +91,15 @@
     <ol class="steps">
       <li>
         <h3>Tap + and choose Linux</h3>
-        <p>The preset list has one entry: <strong>PinePhone / Ubuntu Touch (files only, experimental)</strong>. It is marked <strong>DIRECT FILE</strong>.</p>
+        <p>The preset list has one entry: <strong>Linux / Ubuntu Touch (x86-64 QEMU image, experimental)</strong>.</p>
       </li>
       <li>
         <h3>Tap Create ePhone</h3>
-        <p>The app downloads the three files, checks each SHA-256 and unpacks them under <code>ubuntutouch/</code> in the phone folder. Keep the app open until all five steps finish. The archives are deleted right after they unpack.</p>
+        <p>The app downloads the <code>.img.gz</code>, checks its SHA-256 and streams it out to <code>ubuntu-touch.img</code> in the phone folder. Keep the app open until all five steps finish. The archive is deleted right after it unpacks.</p>
       </li>
       <li>
-        <h3>Open the phone folder</h3>
-        <p>The new phone appears in the library. ePhone does not start QEMU for it, so open the folder in Files to read or change the system files. <a href="data.html">Data and backup</a>.</p>
+        <h3>Tap Boot</h3>
+        <p>Wait for the SeaBIOS screen and then the Ubuntu Touch boot. The first boot is slow without JIT. Tap and type through the ePhone display and the USB tablet and keyboard.</p>
       </li>
     </ol>
 
@@ -114,18 +114,20 @@
     </ul>
     <p class="small">Phones imported on earlier builds keep their files and their manifest, and they still boot. New imports no longer need a separate kernel and initrd pair; the app does not copy one. A Linux disk is not a phone preset: nothing is downloaded and no checksum is checked for a file you supply.</p>
 
-    <h2 id="boot">Why the Ubuntu Touch preset does not boot yet</h2>
+    <h2 id="boot">How the Ubuntu Touch preset boots</h2>
     <ul>
-      <li><strong>Hardware:</strong> the PinePhone image has a kernel and drivers for the PinePhone (Allwinner A64). ePhone's QEMU virt machine is a different board, so the image cannot start there.</li>
-      <li><strong>No boot preset yet:</strong> the tile stays <strong>files only</strong> for Ubuntu Touch until a booting phone-style Linux image exists.</li>
-      <li><strong>What boots today:</strong> imported Linux disks that ship an EFI bootloader, through the bundled UEFI firmware. A future one-tap Linux preset needs a phone system that boots on QEMU virt the same way.</li>
+      <li><strong>The image:</strong> UBports' mainline generic amd64 image is a complete PC disk built for QEMU and PCs, with its own kernel, initrd, bootloader and root filesystem. It does not need the PinePhone hardware or UEFI.</li>
+      <li><strong>The machine:</strong> the x86 core runs the PC machine with SeaBIOS, an IDE disk, a VGA adapter, USB tablet and keyboard input and an e1000 network card. No other boot file is needed.</li>
+      <li><strong>Why ePhone hosts it:</strong> Ubuntu Touch is free software, and UBports publishes the image on its CI. ePhone hosts the gzip-compressed copy so the tile sets up in one download and does not unpack an XZ archive in memory.</li>
+      <li><strong>What has been seen:</strong> in a PC QEMU test with this exact device set, the image reached the Ubuntu Touch text console and the <code>ubuntu-phablet login:</code> prompt. The graphical shell has not been seen yet, and no iPhone boot of this image has been seen.</li>
     </ul>
 
     <h2 id="limits">Current limits</h2>
     <ul>
-      <li><strong>Ubuntu Touch files only.</strong> The preset downloads and unpacks real Ubuntu Touch files; it does not start an emulator.</li>
-      <li><strong>No sound and no snapshots.</strong> The files stay on the phone until you delete the phone.</li>
-      <li><strong>Licence:</strong> Ubuntu Touch is free software from UBports. Nothing is locked and ePhone does not host the files.</li>
+      <li><strong>Experimental and unproven on iPhone.</strong> The preset boots on the x86 core in ePhone, but no iPhone boot has been confirmed. Report what happens on the Linux tile.</li>
+      <li><strong>Slow first boot.</strong> Without JIT the x86 core interprets each instruction, so the first boot is much slower than on a PC.</li>
+      <li><strong>No sound and no snapshots.</strong> The disk stays on the phone until you delete the phone.</li>
+      <li><strong>Licence:</strong> Ubuntu Touch is free software from UBports. ePhone hosts the compressed image because of that licence; the source is UBports' mainline generic amd64 image.</li>
     </ul>
 
     <h2 id="data">Where the files live</h2>
@@ -138,18 +140,17 @@
 ├── userdata.qcow2         # Linux data disk
 ├── serial.log             # guest console output
 └── snapshot.png           # library thumbnail</code></pre>
-    <p>The Ubuntu Touch preset writes the same folder with <code>ubuntutouch/</code> in place of the disks:</p>
+    <p>The Ubuntu Touch preset writes the same folder with one disk image instead:</p>
     <pre><code>Documents/ePhones/&lt;id&gt;/
 ├── instance.json      # name, brand, RAM, storage
-├── manifest.json      # plain-file record
-├── serial.log         # guest console output (empty; no emulator starts)
-└── ubuntutouch/       # plain files from UBports
-    ├── system/
-    └── partitions/</code></pre>
+├── manifest.json      # x86 PC boot settings
+├── ubuntu-touch.img   # the 5 GB raw disk
+├── serial.log         # guest console output
+└── snapshot.png       # library thumbnail</code></pre>
     <p>These are ordinary files. You can copy them, inspect them or edit them on a computer. <a href="data.html">Data and backup</a>.</p>
 
     <h2 id="next-steps">What is next</h2>
-    <p>For now, an imported disk with an EFI bootloader is the way to run Linux in ePhone. The next step for the one-tap Linux tile is a phone-style system that boots on QEMU virt. If a download fails, see <a href="troubleshooting.html#download">Troubleshooting</a>.</p>
+    <p>An imported disk with an EFI bootloader also works on the Linux tile through UEFI. If a download fails, see <a href="troubleshooting.html#download">Troubleshooting</a>.</p>
 
     <div class="pager">
       <a href="quantumos.html">

@@ -58,7 +58,7 @@
     <a href="build.html">Build from source</a>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/ePhone-ios/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v2.2.6 · build 63<br>iOS 15.0 or later</div>
+    <div class="side-meta">v2.2.6 · build 64<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
@@ -89,7 +89,7 @@
     <p>Yes. QuantumOS 1.0 is the 16 MB phone system on the Xubit tile, with its own kernel, shell, built-in apps and local store. It is offline and silent in version 1. The PC test boots it and opens every app; no iPhone boot has been seen yet. <a href="quantumos.html">QuantumOS guide</a>.</p>
 
     <h2 id="linux-login">Does the Linux tile boot yet?</h2>
-    <p>The one-tap preset does not. It is Ubuntu Touch by UBports for the PinePhone (about 392 MB of plain files under <code>ubuntutouch/</code>), and the PinePhone kernel targets Allwinner A64 hardware, not ePhone's QEMU board. An imported Linux disk does boot, though: bring an arm64 <code>.qcow2</code> or <code>.img</code> disk with an EFI bootloader, or an archive that holds one, and ePhone starts it through the bundled UEFI firmware. <a href="linux.html#import">Import a Linux disk</a>.</p>
+    <p>Yes, on the x86 core: the one-tap preset is Ubuntu Touch by UBports as a 5 GB x86-64 QEMU disk, downloaded as one 1.19 GB hosted <code>.img.gz</code>. A PC QEMU test reached the Ubuntu Touch text console and login prompt; the graphical shell and an iPhone boot have not been seen yet, and the interpreter is slow without JIT. An imported Linux disk also boots: bring an arm64 <code>.qcow2</code> or <code>.img</code> disk with an EFI bootloader, or an archive that holds one, and ePhone starts it through the bundled UEFI firmware. <a href="linux.html#import">Import a Linux disk</a>.</p>
 
     <h2 id="memory">Why is guest RAM limited?</h2>
     <p>iOS gives each app only part of the phone's memory. If a guest asks for more, iOS stops ePhone when the phone boots, so ePhone caps guest RAM at what iOS reports for the app, with room for QEMU and the app. Change RAM with the <strong>RAM</strong> button on a phone card. The <strong>My iPhone</strong> banner shows the recommended RAM for every phone, and <strong>Optimise all phones</strong> applies it in one tap. <a href="getting-started.html#ram">RAM ranges</a>.</p>

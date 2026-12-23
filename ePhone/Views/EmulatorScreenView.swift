@@ -236,7 +236,7 @@ struct EmulatorScreenView: View {
         let resources = GuestResources.resolve(for: engine.instance)
         return HStack(spacing: 8) {
             infoChip(icon: "memorychip", text: ramLabel(resources.ramMB))
-            infoChip(icon: "internaldrive", text: engine.isQuantumOS ? "512 MB disk" : (engine.isOpenHarmony ? "6 disks" : (engine.isWindowsX86 ? "fixed VHD" : "\(engine.instance.storageGB) GB")))
+            infoChip(icon: "internaldrive", text: engine.isQuantumOS ? "512 MB disk" : (engine.isOpenHarmony ? "6 disks" : (engine.isWindowsX86 ? "fixed VHD" : (engine.isX86VM ? "VM disk" : "\(engine.instance.storageGB) GB"))))
             infoChip(icon: "cpu", text: (hasGSI || engine.isOpenHarmony) ? "\(resources.cpuCount) cores" : engine.guestArchitecture.displayName)
             Spacer(minLength: 4)
 

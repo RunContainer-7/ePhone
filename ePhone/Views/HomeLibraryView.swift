@@ -75,7 +75,7 @@ struct HomeLibraryView: View {
                             }
                         }
 
-                        Text("The IPA includes the ARM64 QEMU core, the x86 QEMU core and the UEFI firmware that some guests need. Every tile is marked experimental until an iPhone boot is confirmed. Xubit is the first tile and runs QuantumOS, the project's own free phone system: one tap downloads its image, with its own custom kernel, shell, apps and store, and it boots its kernel directly with no UEFI firmware. CI boots and touch-tests it in QEMU. The Pixel tile runs the free LineageOS 24 build. The Redmi, Galaxy, OnePlus, OPPO, Tecno and Infinix tiles have one-tap presets for HyperOS 2, One UI 8, OxygenOS 16, ColorOS 16, HiOS 15 and XOS 14 GSIs (unofficial ports attached to the LineageOS VM as the third disk), and the Mate tile has the OpenHarmony 7.0 one-tap preset; no boot of these systems in ePhone has been seen. The Linux tile has one one-tap preset: Ubuntu Touch by UBports for the PinePhone, downloaded from UBports' own server as plain files (about 392 MB); it does not boot yet. A local file or direct link on the Linux tile is an imported arm64 Linux disk: it boots through the built-in UEFI firmware. The Fire tile has one one-tap preset: the real Fire OS 8.3.3.8 update for the Fire HD 10 (13th Gen) from Amazon's own server, kept as a plain file under fireos/ (1.4 GB); it does not boot yet. Every phone card has a RAM button, so you can change guest RAM after setup, capped by the iPhone memory headroom. The iPhone banner shows this iPhone's model, CPU cores and RAM, and sets safe RAM for every phone in one tap. Windows Phone has an experimental one-tap x86 preset for Microsoft's Windows 10 Mobile 14393 emulator disk, linked from the Internet Archive. It is very slow on iPhone and no iPhone boot has been seen. The iPhone tile runs the original engine and does not finish an iPhone OS boot.")
+                        Text("The IPA includes the ARM64 QEMU core, the x86 QEMU core and the UEFI firmware that some guests need. Every tile is marked experimental until an iPhone boot is confirmed. Xubit is the first tile and runs QuantumOS, the project's own free phone system: one tap downloads its image, with its own custom kernel, shell, apps and store, and it boots its kernel directly with no UEFI firmware. CI boots and touch-tests it in QEMU. The Pixel tile runs the free LineageOS 24 build. The Redmi, Galaxy, OnePlus, OPPO, Tecno and Infinix tiles have one-tap presets for HyperOS 2, One UI 8, OxygenOS 16, ColorOS 16, HiOS 15 and XOS 14 GSIs (unofficial ports attached to the LineageOS VM as the third disk), and the Mate tile has the OpenHarmony 7.0 one-tap preset; no boot of these systems in ePhone has been seen. The Linux tile has one one-tap preset: an Ubuntu Touch (UBports) x86-64 QEMU image that ePhone hosts (about 1.2 GB, unpacked on the phone to a 5 GB disk); a PC QEMU test reached the text console and login prompt, and the graphical shell and an iPhone boot have not been seen yet. A local file or direct link on the Linux tile is an imported arm64 Linux disk: it boots through the built-in UEFI firmware. The Palm tile sets up the official LuneOS x86-64 emulator disk on the x86 core (a PC test reached the Linux login prompt; the webOS screen has not been seen yet), and the BlackBerry tile extracts the BlackBerry 10 Device Simulator disk from its installer on the phone for the x86 core (no boot seen yet). The Fire tile has one one-tap preset: the real Fire OS 8.3.3.8 update for the Fire HD 10 (13th Gen) from Amazon's own server, kept as a plain file under fireos/ (1.4 GB); it does not boot yet. Every phone card has a RAM button, so you can change guest RAM after setup, capped by the iPhone memory headroom. The iPhone banner shows this iPhone's model, CPU cores and RAM, and sets safe RAM for every phone in one tap. Windows Phone has an experimental one-tap x86 preset for Microsoft's Windows 10 Mobile 14393 emulator disk, linked from the Internet Archive. It is very slow on iPhone and no iPhone boot has been seen. The iPhone tile runs the original engine and does not finish an iPhone OS boot.")
                             .font(.system(size: 9, weight: .medium, design: .rounded))
                             .foregroundColor(.white.opacity(0.28))
                             .padding(.top, 8)
@@ -356,7 +356,7 @@ struct HomeLibraryView: View {
                 Text("No ePhones yet")
                     .font(.system(size: 18, weight: .bold, design: .rounded))
                     .foregroundColor(.white)
-                Text("Create a phone in one tap.\nXubit (QuantumOS), Linux, Pixel, Galaxy, Redmi, Mate, Amazon and Windows Phone download a ready file. Linux, Amazon, Palm, Alcatel and BlackBerry can also give plain files; an imported Linux disk boots through UEFI; Windows Phone is very slow.")
+                Text("Create a phone in one tap.\nXubit (QuantumOS), Linux, Pixel, Galaxy, Redmi, Mate, Palm and BlackBerry download a ready file that boots. Linux, Palm and BlackBerry use the x86 core. Alcatel and Amazon keep plain files; an imported Linux disk boots through UEFI; Windows Phone is very slow.")
                     .font(.system(size: 11, weight: .medium, design: .rounded))
                     .foregroundColor(.white.opacity(0.45))
                     .multilineTextAlignment(.center)
@@ -735,7 +735,7 @@ struct PhoneResourcesSheet: View {
     }
 
     private var isPlainFiles: Bool {
-        manifest?.guestProfile == "ubuntutouch" || manifest?.guestProfile == "plainfiles"
+        manifest?.guestProfile == "plainfiles"
     }
 
     private var recommendedRAM: Int {
@@ -839,7 +839,7 @@ struct PhoneResourcesSheet: View {
                                 factRow("Allowed range", "\(limits.minimumMB) to \(limits.maximumMB) MB")
                             }
                             factRow("This iPhone", "\(deviceProfile.modelName) · \(deviceProfile.cpuCores) cores · \(SystemMetrics.memoryText(deviceProfile.deviceMemoryMB)) RAM")
-                            factRow("Architecture", instance.brand.architecture.displayName)
+                            factRow("Architecture", manifest?.resolvedArchitecture(for: instance.brand).displayName ?? instance.brand.architecture.displayName)
                         }
                         .padding(14)
                         .background(

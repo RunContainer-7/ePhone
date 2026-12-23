@@ -445,10 +445,11 @@ final class OneClickProvisioner: NSObject, ObservableObject {
             }
             let payloadExtractStart = hasBase ? 0.68 : 0.58
             let payloadExtractSpan = hasBase ? 0.10 : 0.16
-            // Plain-file presets (Ubuntu Touch, LuneOS, Firefox OS, BlackBerry 10)
-            // keep everything under their own sub-folder as editable files.
-            // An imported Linux disk on the Linux tile unpacks at the device
-            // root instead, so the Linux installer finds it there.
+            // Presets with a sub-folder (Firefox OS, Fire OS and the
+            // BlackBerry 10 installer) keep everything under it. Ubuntu
+            // Touch, LuneOS and the other x86 presets unpack at the device
+            // root. An imported Linux disk on the Linux tile unpacks at the
+            // device root too, so the Linux installer finds it there.
             let payloadDir = preset.plainFolder.isEmpty || isImportedLinux
                 ? directory
                 : directory.appendingPathComponent(preset.plainFolder)
