@@ -107,10 +107,15 @@ struct FirmwareInstaller {
                                          directory: directory,
                                          log: log)
         case .blackberry:
-            // A BlackBerry simulator installer is a .bin. Other user files on
-            // the BlackBerry tile stay plain files.
-            let hasBlackBerryInstaller = allFiles.contains { $0.pathExtension.lowercased() == "bin" && !$0.hasDirectoryPath }
-            if catalogItem?.id == FirmwareCatalog.blackberry10ID && hasBlackBerryInstaller {
+            // A BlackBerry 10 simulator comes as the vendor .bin installer
+            // (with the simulator ZIP inside it), or as that simulator ZIP or
+            // its .vmdk disk on its own. Other files on the BlackBerry tile
+            // stay plain files.
+            let hasBlackBerryDisk = allFiles.contains {
+                let ext = $0.pathExtension.lowercased()
+                return (ext == "bin" || ext == "vmdk") && !$0.hasDirectoryPath
+            }
+            if catalogItem?.id == FirmwareCatalog.blackberry10ID && hasBlackBerryDisk {
                 return try installBlackBerry(instance: instance,
                                              catalogItem: catalogItem,
                                              directory: directory,
@@ -601,7 +606,7 @@ struct FirmwareInstaller {
         let notes = [
             "LuneOS (the community webOS build from webOS-ports) x86-64 emulator disk, from the project's own GitHub release. ePhone checks the SHA-256 and unpacks the .vmdk disk; nothing is locked and the image is free software.",
             "ePhone sets the VMDK up as an IDE disk for the x86 core with the PC machine, SeaBIOS, USB tablet and keyboard input and an e1000 network card.",
-            "RAM comes from the phone's Guest RAM setting (1 to 2 GB, limited by the memory headroom iOS gives ePhone). The x86 core runs as an interpreter without StikDebug JIT, so the first boot is slow. In a PC QEMU test the kernel and webOS services started, and the boot log reached the webOS target.",
+            "RAM comes from the phone's Guest RAM setting (1 to 2 GB, limited by the memory headroom iOS gives ePhone). The x86 core runs as an interpreter without StikDebug JIT, so the first boot is slow. In a PC QEMU test with the same QEMU arguments the disk reached the LuneOS 1.0 framebuffer login prompt (qemux86-64 login:) on the virtio-gpu display, and the boot reached default-webos.target with the Luna system, application, surface and web app managers started. The webOS card UI itself has not been seen yet.",
             "An iPhone or iPad boot of this image has not been seen yet. Test it on the Palm tile and report what happens. Experimental and unproven."
         ]
         return DeviceManifest(primaryDisk: diskName,
@@ -624,30 +629,33 @@ struct FirmwareInstaller {
 
     // MARK: - BlackBerry 10 simulator (x86 VMware disk)
 
-    /// Installs the BlackBerry 10 Device Simulator. The download is BlackBerry's
-    /// Linux installer (a shell script with a ZIP appended). The installer ZIP
-    /// holds the simulator ZIP, which holds the VMware VMDK disk. ePhone pulls
-    /// the simulator ZIP out of the installer, unpacks the VMDK and deletes the
-    /// 1.1 GB installer so only the disk stays on the phone.
+    /// Installs the BlackBerry 10 Device Simulator. The catalogue download is
+    /// BlackBerry's Linux installer (a shell script with a ZIP appended). The
+    /// installer ZIP holds the simulator ZIP, which holds the VMware VMDK
+    /// disk. ePhone pulls the simulator ZIP out of the installer, unpacks the
+    /// VMDK and deletes the 1.1 GB installer so only the disk stays on the
+    /// phone. A simulator ZIP or .vmdk that the user supplies on the tile
+    /// skips the installer step.
     private static func installBlackBerry(instance: VirtualPhoneInstance,
                                           catalogItem: FirmwareCatalogItem?,
                                           directory: URL,
                                           files: [URL],
                                           log: (String) -> Void) throws -> DeviceManifest {
         let folder = directory.appendingPathComponent("blackberry")
+        try AppPaths.ensureDirectory(folder)
         let candidates = files + ArchiveExtractor.files(in: folder)
-        guard let installer = candidates.first(where: { $0.pathExtension.lowercased() == "bin" && !$0.hasDirectoryPath }) else {
-            throw InstallerError.noPayloadFound("The BlackBerry 10 simulator installer (.bin) was not found under blackberry/.")
+        if let installer = candidates.first(where: { $0.pathExtension.lowercased() == "bin" && !$0.hasDirectoryPath }) {
+            let innerZip = folder.appendingPathComponent("simulator.zip")
+            log("BlackBerry 10: pulling the simulator ZIP out of the installer...")
+            _ = try ArchiveExtractor.extractEntry(archive: installer,
+                                                  matchingSuffix: "BlackBerry10Simulator-BB10_3_1.zip",
+                                                  to: innerZip,
+                                                  progress: { _ in })
+            log("BlackBerry 10: unpacking the simulator disk...")
+            _ = try ArchiveExtractor.extract(archive: innerZip, to: folder, progress: { _ in })
+            try? FileManager.default.removeItem(at: innerZip)
+            try? FileManager.default.removeItem(at: installer)
         }
-        let innerZip = folder.appendingPathComponent("simulator.zip")
-        log("BlackBerry 10: pulling the simulator ZIP out of the installer...")
-        _ = try ArchiveExtractor.extractEntry(archive: installer,
-                                              matchingSuffix: "BlackBerry10Simulator-BB10_3_1.zip",
-                                              to: innerZip,
-                                              progress: { _ in })
-        log("BlackBerry 10: unpacking the simulator disk...")
-        _ = try ArchiveExtractor.extract(archive: innerZip, to: folder, progress: { _ in })
-        try? FileManager.default.removeItem(at: innerZip)
 
         let vmds = ArchiveExtractor.files(in: folder).filter { $0.pathExtension.lowercased() == "vmdk" }
         let descriptor = vmds.first(where: {
@@ -655,18 +663,18 @@ struct FirmwareInstaller {
             return !name.contains("-s0") && ArchiveExtractor.fileSize($0) < 1_048_576
         }) ?? vmds.sorted(by: { ArchiveExtractor.fileSize($0) > ArchiveExtractor.fileSize($1) }).first
         guard let descriptor = descriptor else {
-            throw InstallerError.noPayloadFound("The simulator ZIP does not contain a .vmdk disk.")
+            throw InstallerError.noPayloadFound("The BlackBerry 10 simulator package does not contain a .vmdk disk.")
         }
         // Make sure the disk files are writable for QEMU.
         for disk in vmds {
             try? FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: disk.path)
         }
-        try? FileManager.default.removeItem(at: installer)
         let relative = relativePath(of: descriptor, in: directory)
         log("BlackBerry 10: \(descriptor.lastPathComponent) is ready for the x86 core.")
         let notes = [
             "BlackBerry's own BlackBerry 10 Device Simulator for Linux (BB10 10.3.1 build 2576, 2015), the real BlackBerry 10 OS image released for app testing, from a community Internet Archive copy. ePhone checks the MD5. BlackBerry 10 is discontinued and the vendor's terms apply.",
-            "ePhone extracts the simulator ZIP from the installer on the phone and deletes the installer and the intermediate ZIP, so only the VMware disk stays under blackberry/. ePhone sets the VMDK up as an IDE disk for the x86 core with the PC machine, SeaBIOS, USB tablet and keyboard input and an e1000 network card. No PC QEMU test of this simulator has been run yet.",
+            "ePhone extracts the simulator ZIP from the installer on the phone and deletes the installer and the intermediate ZIP, so only the VMware disk stays under blackberry/. A simulator ZIP or its .vmdk disk imported on the tile is set up the same way. ePhone sets the VMDK up as an IDE disk for the x86 core with the PC machine, SeaBIOS, USB tablet and keyboard input and an e1000 network card. No PC QEMU test of this simulator has been run yet.",
+            "The simulator disk is sparse: it starts at about 1.9 GB and can grow to its 8 GB virtual size as BlackBerry 10 writes to it. Keep free space on the iPhone for it.",
             "RAM comes from the phone's Guest RAM setting (1 to 2 GB, limited by the memory headroom iOS gives ePhone). The x86 core runs as an interpreter without StikDebug JIT, so the first boot is slow.",
             "An iPhone or iPad boot of this simulator has not been seen yet. Test it on the BlackBerry tile and report what happens. Experimental and unproven."
         ]

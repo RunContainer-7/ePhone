@@ -525,7 +525,7 @@ struct CreatePhoneSheetView: View {
                                   step: 256)
                         VStack(alignment: .leading, spacing: 6) {
                             resourceFact(title: "CPU", value: "2 cores (software emulation)")
-                            resourceFact(title: "Disk", value: preset.id == FirmwareCatalog.ubuntuTouchID ? "Ubuntu Touch x86-64 image" : (preset.id == FirmwareCatalog.palmLuneOSID ? "LuneOS x86-64 VMware disk" : "BlackBerry 10 simulator VMware disk"))
+                            resourceFact(title: "Disk", value: preset.id == FirmwareCatalog.ubuntuTouchID ? "Ubuntu Touch x86-64 image" : (preset.id == FirmwareCatalog.palmLuneOSID ? "LuneOS x86-64 VMware disk" : "BlackBerry 10 simulator disk (grows to 8 GB)"))
                             resourceFact(title: "Display", value: "Set by the guest")
                         }
                         ramHeadroomNote
@@ -876,7 +876,11 @@ struct CreatePhoneSheetView: View {
             if provisioner.phase == .idle {
                 Text(needsLocalImage
                      ? "Import a \(selectedBrand.firmwareFormat.displayName) file, or paste a direct link."
-                     : "Downloads \(preset.sizeText) · \(presetArchitecture.displayName)")
+                     : (pendingImportURL != nil
+                        ? "Installs the selected file · \(presetArchitecture.displayName)"
+                        : (customURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                           ? "Downloads \(preset.sizeText) · \(presetArchitecture.displayName)"
+                           : "Downloads from the custom link · \(presetArchitecture.displayName)")))
                     .font(.system(size: 8, weight: .medium, design: .rounded))
                     .foregroundColor(.white.opacity(0.3))
             }

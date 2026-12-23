@@ -150,7 +150,7 @@ enum RealSystemsCatalog {
         RealSystemBrandNote(
             brand: .palm,
             headline: "webOS continues as LuneOS, on the x86 core.",
-            note: "Palm webOS lives on as LuneOS from the webOS-ports community. The Palm tile has one preset: it downloads the official LuneOS x86-64 emulator package (May 2023 build, a 548 MB ZIP with one 1.6 GB VMware VMDK disk) from the webOS-ports GitHub release, checks the SHA-256 and unpacks the disk. ePhone sets it up for the x86 core with the PC machine, SeaBIOS, an IDE disk, USB input and an e1000 network card. A PC QEMU test reached the Linux login prompt and the webOS target; the webOS screen has not been seen yet and no iPhone boot has been seen. Nothing is locked. Experimental and unproven."
+            note: "Palm webOS lives on as LuneOS from the webOS-ports community. The Palm tile has one preset: it downloads the official LuneOS x86-64 emulator package (May 2023 build, a 548 MB ZIP with one 1.6 GB VMware VMDK disk) from the webOS-ports GitHub release, checks the SHA-256 and unpacks the disk. ePhone sets it up for the x86 core with the PC machine, SeaBIOS, an IDE disk, USB input and an e1000 network card. A PC QEMU test with the same QEMU arguments reached the LuneOS 1.0 framebuffer login prompt (qemux86-64 login:) on the virtio-gpu display, and the boot reached default-webos.target with the Luna system, application, surface and web app managers started; the webOS card UI and an iPhone boot have not been seen yet. Nothing is locked. Experimental and unproven."
         ),
         RealSystemBrandNote(
             brand: .alcatel,
@@ -160,7 +160,7 @@ enum RealSystemsCatalog {
         RealSystemBrandNote(
             brand: .blackberry,
             headline: "BlackBerry 10 Simulator, unpacked from the installer for the x86 core.",
-            note: "BlackBerry 10 is discontinued, but BlackBerry's own BlackBerry 10 Device Simulator for Linux (BB10 10.3.1 build 2576, 2015) is the real OS image the company released for app testing. The BlackBerry tile has one preset: it downloads that 1.1 GB simulator installer from a community Internet Archive copy, checks the MD5, pulls the simulator ZIP out of the installer, unpacks the VMware disk under blackberry/ and deletes the installer and the intermediate ZIP. ePhone sets the disk up for the x86 core with the PC machine, SeaBIOS, an IDE disk, USB input and an e1000 network card (2 cores, 1–2 GB RAM). No BlackBerry 10 boot has been seen yet, on a PC or on an iPhone. The vendor's terms apply. Experimental and unproven."
+            note: "BlackBerry 10 is discontinued, but BlackBerry's own BlackBerry 10 Device Simulator for Linux (BB10 10.3.1 build 2576, 2015) is the real OS image the company released for app testing. The BlackBerry tile has one preset: it downloads that 1.1 GB simulator installer from a community Internet Archive copy, checks the MD5, pulls the simulator ZIP out of the installer, unpacks the VMware disk under blackberry/ and deletes the installer and the intermediate ZIP. A simulator ZIP or .vmdk disk imported on the tile is set up the same way. ePhone sets the disk up for the x86 core with the PC machine, SeaBIOS, an IDE disk, USB input and an e1000 network card (2 cores, 1–2 GB RAM). The sparse simulator disk starts at about 1.9 GB and can grow to its 8 GB virtual size as BlackBerry 10 writes, so keep free space for it. No BlackBerry 10 boot has been seen yet, on a PC or on an iPhone. The vendor's terms apply. Experimental and unproven."
         ),
         RealSystemBrandNote(
             brand: .linux,
@@ -405,7 +405,7 @@ enum RealSystemsCatalog {
             urlString: "https://github.com/webOS-ports/luneos-testing/releases",
             license: "Free software (LuneOS / webOS-ports)",
             status: .qemuPreset,
-            detail: "LuneOS x86-64 emulator package (May 2023, 548 MB ZIP, SHA-256 52979f54bfd39be00ffd359088370d64ab837220ec41a6d23cdac7e9a41809a6) with one 1.6 GB VMware VMDK disk. The Palm tile preset checks the SHA-256, unpacks the disk and sets it up as an IDE disk on the x86 core. A PC QEMU test reached the Linux login prompt and the webOS target; the webOS screen has not been seen yet. No iPhone boot has been seen. Free software."
+            detail: "LuneOS x86-64 emulator package (May 2023, 548 MB ZIP, SHA-256 52979f54bfd39be00ffd359088370d64ab837220ec41a6d23cdac7e9a41809a6) with one 1.6 GB VMware VMDK disk. The Palm tile preset checks the SHA-256, unpacks the disk and sets it up as an IDE disk on the x86 core. A PC QEMU test reached the LuneOS 1.0 login prompt on the virtio-gpu display and default-webos.target with the Luna services started; the webOS card UI has not been seen yet. No iPhone boot has been seen. Free software."
         ),
         RealSystemSource(
             id: "alcatel-firefoxos", brand: .alcatel, system: "Firefox OS",
@@ -421,7 +421,7 @@ enum RealSystemsCatalog {
             urlString: "https://archive.org/details/blackberry10-device-simulator",
             license: "Proprietary (BlackBerry; community upload; ePhone does not host it)",
             status: .qemuPreset,
-            detail: "BlackBerry 10 Device Simulator for Linux, BB10 10.3.1 build 2576 (2015), 1.1 GB, MD5 656be03a81498b498aeb759cc95e05d6. The BlackBerry tile preset checks the MD5, pulls the simulator ZIP out of the installer, unpacks the VMware disk under blackberry/ and deletes the installer and the intermediate ZIP. ePhone sets the disk up for the x86 core with the PC machine, SeaBIOS, an IDE disk, USB input and an e1000 network card (2 cores, 1–2 GB RAM). No boot has been seen yet, on a PC or on an iPhone; the vendor's terms apply."
+            detail: "BlackBerry 10 Device Simulator for Linux, BB10 10.3.1 build 2576 (2015), 1.1 GB, MD5 656be03a81498b498aeb759cc95e05d6. The BlackBerry tile preset checks the MD5, pulls the simulator ZIP out of the installer, unpacks the VMware disk under blackberry/ and deletes the installer and the intermediate ZIP. ePhone sets the disk up for the x86 core with the PC machine, SeaBIOS, an IDE disk, USB input and an e1000 network card (2 cores, 1–2 GB RAM). The sparse disk starts at about 1.9 GB and can grow to its 8 GB virtual size. No boot has been seen yet, on a PC or on an iPhone; the vendor's terms apply."
         )
     ]
 }

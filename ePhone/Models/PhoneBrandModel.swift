@@ -959,8 +959,10 @@ enum FirmwareCatalog {
 
     // LuneOS is the community webOS build from webOS-ports. Its official
     // qemux86-64 emulator ZIP holds one VMware VMDK disk (1.6 GB) that the x86
-    // core boots as an IDE disk. A PC QEMU test reached the Linux login prompt
-    // and the webOS target; the webOS screen itself has not been seen yet.
+    // core boots as an IDE disk with the virtio-gpu display. A PC QEMU test
+    // reached the LuneOS 1.0 framebuffer login prompt on that display and
+    // default-webos.target with the Luna services started; the webOS card UI
+    // itself has not been seen yet.
     static let palmLuneOSID = "palm-luneos-pinephone"
     static let palmLuneOSURL = "https://github.com/webOS-ports/luneos-testing/releases/download/20230514-LuneOS-Testing-Builds/luneos-dev-emulator-qemux86-64-20230514.zip"
     static let palmLuneOSSHA256 = "52979f54bfd39be00ffd359088370d64ab837220ec41a6d23cdac7e9a41809a6"
@@ -978,7 +980,7 @@ enum FirmwareCatalog {
         qemuArgs: [],
         sha256: palmLuneOSSHA256,
         availability: .outsideDownload,
-        availabilityNote: "LuneOS (the community webOS build from webOS-ports) x86-64 emulator disk, from the project's GitHub release. ePhone checks the SHA-256 and unpacks the 1.6 GB VMDK disk from a 0.55 GB ZIP. The image is free software and nothing is locked. ePhone sets it up for the x86 core with the PC machine, SeaBIOS, an IDE disk, USB input and an e1000 network card. A PC QEMU test reached the Linux login prompt and the webOS target; the webOS screen has not been seen yet and no iPhone boot has been seen. Experimental and unproven.",
+        availabilityNote: "LuneOS (the community webOS build from webOS-ports) x86-64 emulator disk, from the project's GitHub release. ePhone checks the SHA-256 and unpacks the 1.6 GB VMDK disk from a 0.55 GB ZIP. The image is free software and nothing is locked. ePhone sets it up for the x86 core with the PC machine, SeaBIOS, an IDE disk, USB input and an e1000 network card, and gives it the virtio-gpu display because the image's own kernel drives it. A PC QEMU test reached the LuneOS 1.0 framebuffer login prompt (qemux86-64 login:) on the virtio-gpu display and reached default-webos.target with the Luna services started; the webOS card UI and an iPhone boot have not been seen yet. Experimental and unproven.",
         shipsOwnDisks: true,
         expandedSizeMB: palmLuneOSExpandedMB,
         guestArchitecture: .x86
@@ -1010,7 +1012,8 @@ enum FirmwareCatalog {
     // BlackBerry 10: BlackBerry's own BlackBerry 10 Device Simulator for Linux
     // (BB10 10.3.1) from a community Internet Archive copy. It is the real
     // BlackBerry 10 OS image released for app testing, not a phone autoloader.
-    // The installer is kept as a plain file the user can inspect and change.
+    // The installer is pulled apart on the phone and deleted; only the
+    // simulator disk stays under blackberry/.
     static let blackberry10ID = "blackberry-10-simulator"
     static let blackberry10URL = "https://archive.org/download/blackberry10-device-simulator/BlackBerry10Simulator-Installer-BB10_3_1-2576-Linux-201503090030.bin"
     static let blackberry10MD5 = "656be03a81498b498aeb759cc95e05d6"
@@ -1030,7 +1033,7 @@ enum FirmwareCatalog {
         sizeMB: blackberry10SizeMB,
         qemuArgs: [],
         availability: .outsideDownload,
-        availabilityNote: "BlackBerry's own BlackBerry 10 Device Simulator for Linux (BB10 10.3.1 build 2576, 2015), the real BlackBerry 10 OS image that BlackBerry released for app testing, from a community Internet Archive copy. ePhone checks the MD5, pulls the simulator ZIP out of the installer, unpacks the VMware VMDK disk under blackberry/ and deletes the 1.13 GB intermediate ZIP and the 1.16 GB installer. ePhone sets the VMDK up for the x86 core with the PC machine, SeaBIOS, an IDE disk, USB input and an e1000 network card. BlackBerry 10 is discontinued and the vendor's terms apply. No BlackBerry 10 boot has been seen yet, on a PC or on an iPhone. Experimental and unproven.",
+        availabilityNote: "BlackBerry's own BlackBerry 10 Device Simulator for Linux (BB10 10.3.1 build 2576, 2015), the real BlackBerry 10 OS image that BlackBerry released for app testing, from a community Internet Archive copy. ePhone checks the MD5, pulls the simulator ZIP out of the installer, unpacks the VMware VMDK disk under blackberry/ and deletes the 1.13 GB intermediate ZIP and the 1.16 GB installer. A simulator ZIP or .vmdk disk imported on the tile is set up the same way. ePhone sets the VMDK up for the x86 core with the PC machine, SeaBIOS, an IDE disk, USB input and an e1000 network card. The sparse disk starts at about 1.9 GB and can grow to its 8 GB virtual size as BlackBerry 10 writes, so keep free space for it. BlackBerry 10 is discontinued and the vendor's terms apply. No BlackBerry 10 boot has been seen yet, on a PC or on an iPhone. Experimental and unproven.",
         shipsOwnDisks: true,
         expandedSizeMB: blackberry10ExpandedMB,
         guestArchitecture: .x86,

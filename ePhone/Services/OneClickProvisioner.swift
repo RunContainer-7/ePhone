@@ -457,11 +457,15 @@ final class OneClickProvisioner: NSObject, ObservableObject {
                      status: "Extracting \(firmwareURL.lastPathComponent)",
                      detail: "Reading the archive with a streaming decoder")
             appendLog("Extracting firmware archive...")
-            // A plain-file preset that declares a raw payload keeps the
+            // A plain-file preset that declares a raw .bin payload keeps the
             // downloaded file as-is even when it starts with ZIP magic bytes
-            // (the Fire OS update is a ZIP-wrapped block OTA, not an archive
-            // to unpack).
-            let keepsRawPayload = !preset.plainFolder.isEmpty && preset.archiveType == .raw
+            // (the Fire OS update is a ZIP-wrapped block OTA and the
+            // BlackBerry 10 installer is a .bin, so neither is unpacked here).
+            // A .zip or .vmdk that the user supplies on the BlackBerry tile
+            // keeps its own extension and is unpacked or kept as a disk.
+            let keepsRawPayload = !preset.plainFolder.isEmpty
+                && preset.archiveType == .raw
+                && firmwareURL.pathExtension.lowercased() == "bin"
             if keepsRawPayload || ArchiveExtractor.kind(for: firmwareURL) == .raw {
                 if preset.plainFolder.isEmpty || isImportedLinux {
                     extracted += [firmwareURL]

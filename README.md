@@ -32,8 +32,8 @@ system.
 | Xiaomi, Samsung, OnePlus, OPPO, Tecno, Infinix | HyperOS 2, One UI 8, OxygenOS 16, ColorOS 16, HiOS 15, XOS 14 (unofficial GSI ports) | Experimental; each attaches to the LineageOS base and needs two settings in its boot menu. |
 | Huawei | OpenHarmony 7.0 | Experimental; ready ARM64 QEMU package. |
 | Linux | Ubuntu Touch by UBports (x86-64 QEMU image, about 1.2 GB), or your own Linux disk | The preset boots on the x86 core (PC test reached the text login prompt; graphical shell and iPhone boot not seen yet). Imported disks boot through the bundled UEFI firmware. |
-| Palm | webOS (LuneOS x86-64 emulator disk, 548 MB ZIP) | Boots on the x86 core; a PC test reached the Linux login prompt (webOS screen not seen yet). |
-| BlackBerry | BlackBerry 10 Device Simulator (x86 VMware disk, unpacked from its 1.1 GB installer) | Unpacks the simulator disk on the phone for the x86 core. No boot seen yet. |
+| Palm | webOS (LuneOS x86-64 emulator disk, 548 MB ZIP) | Boots on the x86 core; a PC test reached the LuneOS 1.0 login prompt on the virtio-gpu display and `default-webos.target` (webOS card UI not seen yet). |
+| BlackBerry | BlackBerry 10 Device Simulator (x86 VMware disk, unpacked from its 1.1 GB installer) | Unpacks the simulator disk on the phone for the x86 core (starts at about 1.9 GB, can grow to 8 GB). No boot seen yet. |
 | Alcatel, Amazon | Firefox OS 1.3, Fire OS 8 update | Real files, kept as plain files. No boot yet. |
 | Windows Phone | Windows 10 Mobile 14393 (x86) | A PC test reached the Start screen. Very slow on iPhone. |
 | iPhone | ePhone's own test engine and kernel loader | A hardware test, not an iPhone OS boot. |
@@ -59,7 +59,7 @@ as it unpacks, so only the ready-to-run phone stays.
 
 Download the free IPA from the
 [download page](https://ephone-ios.github.io/ePhone/download.html).
-The current version is 2.2.6, build 64. It needs iOS 15.0 or later.
+The current version is 2.2.6, build 65. It needs iOS 15.0 or later.
 
 The IPA is ad-hoc signed, so sign it again before you install it. Use
 AltStore, SideStore, Sideloadly, Feather or Scarlet with your own Apple ID, or
