@@ -57,7 +57,7 @@ as it unpacks, so only the ready-to-run phone stays.
 
 Download the free IPA from the
 [download page](https://ephone-ios.github.io/ePhone/download.html).
-The current version is 2.2.6, build 62. It needs iOS 15.0 or later.
+The current version is 2.2.6, build 63. It needs iOS 15.0 or later.
 
 The IPA is ad-hoc signed, so sign it again before you install it. Use
 AltStore, SideStore, Sideloadly, Feather or Scarlet with your own Apple ID, or
