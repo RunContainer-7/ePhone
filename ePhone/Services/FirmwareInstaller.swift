@@ -606,7 +606,7 @@ struct FirmwareInstaller {
         let notes = [
             "LuneOS (the community webOS build from webOS-ports) x86-64 emulator disk, from the project's own GitHub release. ePhone checks the SHA-256 and unpacks the .vmdk disk; nothing is locked and the image is free software.",
             "ePhone sets the VMDK up as an IDE disk for the x86 core with the PC machine, SeaBIOS, USB tablet and keyboard input and an e1000 network card.",
-            "RAM comes from the phone's Guest RAM setting (1 to 2 GB, limited by the memory headroom iOS gives ePhone). The x86 core runs as an interpreter without StikDebug JIT, so the first boot is slow. In a PC QEMU test with the same QEMU arguments the disk reached the LuneOS 1.0 framebuffer login prompt (qemux86-64 login:) on the virtio-gpu display, and the boot reached default-webos.target with the Luna system, application, surface and web app managers started. The webOS card UI itself has not been seen yet.",
+            "RAM comes from the phone's Guest RAM setting (1 to 2 GB, limited by the memory headroom iOS gives ePhone). The x86 core runs as an interpreter without StikDebug JIT, so the first boot is slow. In a PC QEMU test with the same device arguments the disk reached the LuneOS 1.0 framebuffer login prompt (qemux86-64 login:) on the virtio-gpu display, and the boot reached default-webos.target with the Luna system, application, surface and web app managers started. The webOS card UI itself has not been seen yet.",
             "An iPhone or iPad boot of this image has not been seen yet. Test it on the Palm tile and report what happens. Experimental and unproven."
         ]
         return DeviceManifest(primaryDisk: diskName,

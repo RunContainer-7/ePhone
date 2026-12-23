@@ -92,9 +92,9 @@ enum FirmwareFormat: String, Codable, CaseIterable {
         case .ipsw:
             return ["ipsw"]
         case .img:
-            return ["img", "qcow2", "zip", "xz", "tar", "gz", "tgz"]
+            return ["img", "qcow2", "vmdk", "zip", "xz", "tar", "gz", "tgz"]
         case .bin:
-            return ["bin", "img", "zip", "xz"]
+            return ["bin", "img", "vmdk", "zip", "xz"]
         case .vhd:
             return ["vhd", "vhdx", "zip", "xz"]
         }
@@ -685,7 +685,7 @@ struct FirmwareCatalogItem: Identifiable, Codable, Hashable {
             path = String(path.dropLast("/download".count))
         }
         let extensionName = (path as NSString).pathExtension.lowercased()
-        let known = ["zip", "ipsw", "xz", "img", "bin", "qcow2", "iso", "vhd", "vhdx", "tar", "gz"]
+        let known = ["zip", "ipsw", "xz", "img", "bin", "qcow2", "iso", "vhd", "vhdx", "vmdk", "tar", "gz"]
         return known.contains(extensionName)
     }
 
@@ -980,7 +980,7 @@ enum FirmwareCatalog {
         qemuArgs: [],
         sha256: palmLuneOSSHA256,
         availability: .outsideDownload,
-        availabilityNote: "LuneOS (the community webOS build from webOS-ports) x86-64 emulator disk, from the project's GitHub release. ePhone checks the SHA-256 and unpacks the 1.6 GB VMDK disk from a 0.55 GB ZIP. The image is free software and nothing is locked. ePhone sets it up for the x86 core with the PC machine, SeaBIOS, an IDE disk, USB input and an e1000 network card, and gives it the virtio-gpu display because the image's own kernel drives it. A PC QEMU test reached the LuneOS 1.0 framebuffer login prompt (qemux86-64 login:) on the virtio-gpu display and reached default-webos.target with the Luna services started; the webOS card UI and an iPhone boot have not been seen yet. Experimental and unproven.",
+        availabilityNote: "LuneOS (the community webOS build from webOS-ports) x86-64 emulator disk, from the project's GitHub release. ePhone checks the SHA-256 and unpacks the 1.6 GB VMDK disk from a 0.55 GB ZIP. The image is free software and nothing is locked. ePhone sets it up for the x86 core with the PC machine, SeaBIOS, an IDE disk, USB input and an e1000 network card, and gives it the virtio-gpu display because the image's own kernel drives it. A PC QEMU test with the same device arguments reached the LuneOS 1.0 framebuffer login prompt (qemux86-64 login:) on the virtio-gpu display and reached default-webos.target with the Luna services started; the webOS card UI and an iPhone boot have not been seen yet. Experimental and unproven.",
         shipsOwnDisks: true,
         expandedSizeMB: palmLuneOSExpandedMB,
         guestArchitecture: .x86

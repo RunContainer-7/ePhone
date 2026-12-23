@@ -752,7 +752,7 @@ final class OneClickProvisioner: NSObject, ObservableObject {
             return suffix
         }
         let extensionName = url.pathExtension.lowercased()
-        let known = ["zip", "ipsw", "xz", "img", "bin", "qcow2", "iso", "vhd", "vhdx", "tar", "gz"]
+        let known = ["zip", "ipsw", "xz", "img", "bin", "qcow2", "iso", "vhd", "vhdx", "vmdk", "tar", "gz"]
         return known.contains(extensionName) ? extensionName : nil
     }
 
