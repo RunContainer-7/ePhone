@@ -313,7 +313,7 @@ kernel directly: no UEFI or other boot firmware is used.
     -device virtio-tablet -device virtio-keyboard \\
     -device virtio-rng-pci -nic none
 
-With ePhone: tap Create ePhone, pick Compuxter (QuantumOS), then tap Create ePhone.
+With ePhone: tap Create ePhone, pick Xubit (QuantumOS), then tap Create ePhone.
 The first boot takes a while because the ePhone core runs the interpreter.
 
 QuantumOS is free software (GPL-3.0-or-later). The kernel is GPL-2.0 and

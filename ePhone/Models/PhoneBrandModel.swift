@@ -719,7 +719,7 @@ enum FirmwareCatalog {
         archiveType: .zip,
         sizeMB: 16,
         qemuArgs: [],
-        sha256: "180e51366939739d229bec7c38c7551019035b17d3c966cd7c6d9e6831c20010",
+        sha256: "67fc98ac3e963665481084ad8e074bb55eb32b4a27a7952be7b43a3646befd34",
         availability: .freeHosted,
         availabilityNote: "Xubit's own free phone system, built in the ePhone repository with a custom kernel and the Quantum shell. GPL-3.0-or-later. QuantumOS boots its own kernel directly with no UEFI firmware. CI boots it in QEMU and taps through the built-in apps; an iPhone boot is not observed yet. Offline v1: no network or audio.",
         shipsOwnDisks: true,

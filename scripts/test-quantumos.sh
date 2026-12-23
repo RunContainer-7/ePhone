@@ -23,7 +23,7 @@ test -f "$PKG/Image"
 test -f "$PKG/initrd.img"
 test -f "$PKG/system.img"
 
-# Direct kernel boot: no UEFI firmware. This is the Compuxter / QuantumOS boot
+# Direct kernel boot: no UEFI firmware. This is the Xubit / QuantumOS boot
 # path in the ePhone app. virtio-blk-pci is used because the initramfs carries
 # the virtio-pci modules (not virtio-mmio).
 qemu-system-aarch64 \

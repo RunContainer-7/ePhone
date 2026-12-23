@@ -5,10 +5,11 @@ system image with a real GUI, built-in apps and an app store. It has its own
 tile in ePhone and installs in one tap. It is not a theme and not a
 mock-up. This file describes the full phone and the build plan.
 
-**Current state (v1.0, built):** `QuantumOS-1.0-arm64.zip` (16,168,932 bytes,
-SHA-256 `5dda82be805852107d4fdf52cb6f1957f7917290c949f538f6a1b133e3c34b21`) is
-on the `quantumos-v2` release, built by `scripts/build-quantumos.sh` and
-`.github/workflows/build-quantumos.yml`. It is a Debian arm64 6.1
+**Current state (v1.0, built):** `QuantumOS-1.0-arm64.zip` (16,112,945 bytes,
+SHA-256 `67fc98ac3e963665481084ad8e074bb55eb32b4a27a7952be7b43a3646befd34`) is
+on the `quantumos-v2` release; build 63 fixed the README name inside the ZIP
+without changing the kernel, initrd or disk bytes. It is built by
+`scripts/build-quantumos.sh` and `.github/workflows/build-quantumos.yml`. It is a Debian arm64 6.1
 (`6.1.0-50-arm64`) kernel with an EFI stub, a BusyBox initramfs and a 512 MB ext4 root
 disk with BusyBox, `/sbin/quantum-init` and the static shell `quantum-shell`.
 The shell draws straight to `/dev/fb0` (32 bpp, no LVGL or other toolkit) and
@@ -18,7 +19,8 @@ and Focus add-ons. The tile is in ePhone and installs in one tap (480 × 1040,
 2 cores, 512–2048 MB RAM, offline with no NIC). CI boots it in QEMU TCG,
 taps through every built-in app with screenshots, and installs and opens the
 Orbit and Focus add-ons from Store. The published v1 asset is frozen against
-rebuilds so its pinned SHA-256 always matches. An iPhone boot is not yet
+rebuilds so its pinned SHA-256 always matches; the checksum in the app matches
+the ZIP currently on the release. An iPhone boot is not yet
 observed. The sections below keep the original design and roadmap; where they
 differ from v1.0 (toolkit, screen size, store signing, network and assistant),
 v1.0 is the built state and the rest is planned.
