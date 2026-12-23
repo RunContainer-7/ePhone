@@ -46,7 +46,7 @@
     <a href="download.html">Download</a>
     <p class="side-label">Phones</p>
     <a href="brands.html">Choose a phone</a>
-    <a href="quantumos.html">Compuxter · QuantumOS</a>
+    <a href="quantumos.html">Xubit · QuantumOS</a>
     <a href="linux.html">Linux phone</a>
     <a href="images.html">Images and downloads</a>
     <a href="data.html">Data and backup</a>
@@ -58,7 +58,7 @@
     <a href="build.html">Build from source</a>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/ePhone-ios/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v2.2.6 · build 61<br>iOS 15.0 or later</div>
+    <div class="side-meta">v2.2.6 · build 62<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
@@ -103,7 +103,7 @@
 
     <h2 id="iphone-core">The iPhone tile or Windows Phone tile does nothing</h2>
     <p><strong>iPhone tile:</strong> it does not create a QEMU phone. It opens ePhone's own test engine, which needs no image and no Apple firmware. If the engine screen does not open, close Create ePhone, open it again and tap the card below the brand grid. <a href="engine.html">About the engine</a>.</p>
-    <p><strong>Windows Phone tile:</strong> the preset downloads 2.2 GB and unpacks a 2.9 GB VHD. It needs the x86 engine and the BIOS files from the IPA, plus about 6 GB free. If the SHA-256 check fails, the download was bad; try again on Wi-Fi. <a href="brands.html#windows">Windows Phone notes</a>.</p>
+    <p><strong>Windows Phone tile:</strong> the preset downloads 2.2 GB and unpacks a 2.9 GB VHD. It needs the x86 engine and the BIOS files from the IPA, plus about 6.2 GB free in total, with the app. If the SHA-256 check fails, the download was bad; try again on Wi-Fi. <a href="brands.html#windows">Windows Phone notes</a>.</p>
 
     <h2 id="framebuffer">“Core loaded, but it has no framebuffer hook”</h2>
     <p>The engine loaded, but it is not ePhone's build and cannot send screen frames to the app. ePhone refuses to boot rather than show a fake screen. Install the IPA from the <a href="download.html">download page</a>, or rebuild the engines with the project's adapter. <a href="core.html#loader">How the loader checks the engine</a>.</p>
@@ -119,7 +119,7 @@
           <tr><td>Stuck on Preparing</td><td>Loading a 33 MB library takes a moment. If it stays stuck, force-quit ePhone and try again. A failed load leaves a message in the log.</td></tr>
           <tr><td>“All bundled copies … have already been used”</td><td>Each boot loads an unused engine copy; after the bundled copies, the app clones the core into its temporary folder and deletes the file right after it loads. This message appears only if that clone cannot be loaded at all. Close ePhone fully from the app switcher, open it again and tap Boot.</td></tr>
           <tr><td>“Not enough free space” or unpacking stops partway</td><td>Setup checks free space before the first download: the archive, its unpacked image and, for a GSI phone, the LineageOS base. Archives are deleted as soon as they unpack. If the disk fills, ePhone says “Not enough free space”; free some space and tap Create again. Nothing from the failed attempt stays on the phone.</td></tr>
-          <tr><td>Compuxter stays on its boot screen</td><td>This screen is normal while the QuantumOS kernel and shell start. Without JIT the first boot is slow. Wait a couple of minutes, then read <code>serial.log</code>.</td></tr>
+          <tr><td>Xubit stays on its boot screen</td><td>This screen is normal while the QuantumOS kernel and shell start. Without JIT the first boot is slow. Wait a couple of minutes, then read <code>serial.log</code>.</td></tr>
         </tbody>
       </table>
     </div>
@@ -150,7 +150,7 @@
 
     <h2 id="download">A download fails or uses storage</h2>
     <ul>
-      <li><strong>Free space:</strong> the <a href="data.html#space">space table</a> lists every phone (3 GB for Ubuntu Touch, 2 GB for Fire OS, 6 GB for Windows 10 Mobile, 11–22 GB for GSI phones).</li>
+      <li><strong>Free space:</strong> the <a href="data.html#space">space table</a> lists every phone (2.7 GB for Ubuntu Touch, 2.2 GB for Fire OS, 6.2 GB for Windows 10 Mobile, 10.7–22.3 GB for GSI phones, all with the app).</li>
       <li><strong>Connection:</strong> use Wi-Fi. A captive portal or VPN can break the download. Ubuntu Touch comes from UBports' server and Fire OS 8 from Amazon's update server. The SourceForge presets (OxygenOS 16, ColorOS 16, HiOS 15, XOS 14) stream from SourceForge's download host.</li>
       <li><strong>Keep ePhone open:</strong> iOS can pause a background app and stop the transfer.</li>
       <li><strong>Try again:</strong> current builds delete partial files, the temporary archive and the half-created phone folder after a failure. Tap Create again without removing the app.</li>

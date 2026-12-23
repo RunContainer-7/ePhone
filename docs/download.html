@@ -4,19 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Download ePhone · ePhone Docs</title>
-  <meta name="description" content="Download ePhone 2.2.6 build 61 for iPhone and iPad. Get the IPA, its SHA-256, install steps and what is new, in plain language.">
+  <meta name="description" content="Download ePhone 2.2.6 build 62 for iPhone and iPad. Get the IPA, its SHA-256, install steps and what is new, in plain language.">
   <link rel="icon" type="image/png" href="assets/icon.png">
   <link rel="apple-touch-icon" href="assets/icon.png">
   <link rel="stylesheet" href="assets/style.css">
   <meta name="theme-color" content="#06080b">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Download ePhone · ePhone Docs">
-  <meta property="og:description" content="Download ePhone 2.2.6 build 61 for iPhone and iPad. Get the IPA, its SHA-256, install steps and what is new, in plain language.">
+  <meta property="og:description" content="Download ePhone 2.2.6 build 62 for iPhone and iPad. Get the IPA, its SHA-256, install steps and what is new, in plain language.">
   <meta property="og:image" content="https://ephone-ios.github.io/ePhone/assets/icon.png">
   <meta property="og:url" content="https://ephone-ios.github.io/ePhone/download.html">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Download ePhone · ePhone Docs">
-  <meta name="twitter:description" content="Download ePhone 2.2.6 build 61 for iPhone and iPad. Get the IPA, its SHA-256, install steps and what is new, in plain language.">
+  <meta name="twitter:description" content="Download ePhone 2.2.6 build 62 for iPhone and iPad. Get the IPA, its SHA-256, install steps and what is new, in plain language.">
   <link rel="canonical" href="https://ephone-ios.github.io/ePhone/download.html">
   <script src="assets/site.js" defer></script>
 </head>
@@ -46,7 +46,7 @@
     <a href="download.html">Download</a>
     <p class="side-label">Phones</p>
     <a href="brands.html">Choose a phone</a>
-    <a href="quantumos.html">Compuxter · QuantumOS</a>
+    <a href="quantumos.html">Xubit · QuantumOS</a>
     <a href="linux.html">Linux phone</a>
     <a href="images.html">Images and downloads</a>
     <a href="data.html">Data and backup</a>
@@ -58,22 +58,22 @@
     <a href="build.html">Build from source</a>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/ePhone-ios/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v2.2.6 · build 61<br>iOS 15.0 or later</div>
+    <div class="side-meta">v2.2.6 · build 62<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
   <main class="content" id="content">
 <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Docs</a><span class="sep">/</span><span>Download</span></nav>
     <h1>Download ePhone</h1>
-    <p class="lead">Version 2.2.6, build 61. The free IPA for iPhone and iPad, with the app and the emulator engines inside.</p>
+    <p class="lead">Version 2.2.6, build 62. The free IPA for iPhone and iPad, with the app and the emulator engines inside.</p>
 
     <div class="download-card">
       <img class="dl-icon" src="assets/icon.png" alt="ePhone app icon">
       <div class="dl-main">
         <h3>ePhone 2.2.6</h3>
-        <p class="dl-sub">Ad-hoc IPA for iPhone and iPad. Build 61.</p>
+        <p class="dl-sub">Ad-hoc IPA for iPhone and iPad. Build 62.</p>
         <div class="dl-meta"><span>iOS 15.0+</span><span>·</span><span>63.9 MB</span><span>·</span><span>arm64</span></div>
-        <div class="sha"><span class="sha-label">SHA-256</span><code id="sha-value">f0dff4bba2d8f0de50507c19e117abbfc96f6ea6ba5621dac6d10263ae03323f</code><button type="button" data-copy="#sha-value">copy</button></div>
+        <div class="sha"><span class="sha-label">SHA-256</span><code id="sha-value">5346645d4ccdd8cca5cc94f2efaea9f7dc2b8d0ed97af4ce62fb55839d4240ff</code><button type="button" data-copy="#sha-value">copy</button></div>
       </div>
       <div class="dl-actions">
         <a class="btn primary" href="download/ePhone-2.2.6-adhoc.ipa" download="ePhone-2.2.6-adhoc.ipa">Download IPA</a>
@@ -86,13 +86,12 @@
       <p>Apple does not let an ad-hoc IPA install from a browser. Sign it with your own certificate, or install it with TrollStore on a supported iOS version. Tools, certificate rules and steps are on the <a href="installation.html">Install ePhone</a> page.</p>
     </div>
 
-    <h2 id="new">What is new in build 61</h2>
-    <p>Build 61 finishes the SourceForge and Linux import work from build 60, and fixes compressed Linux downloads.</p>
+    <h2 id="new">What is new in build 62</h2>
+    <p>Build 62 renames the Compuxter tile to Xubit, adds the storage totals to the docs and fixes the Xubit free-space check.</p>
     <ul>
-      <li><strong>OPPO, OnePlus, Tecno and Infinix stream directly.</strong> SourceForge's <code>/download</code> landing page blocks script requests with a browser check. The four presets now point at SourceForge's download host (<code>downloads.sourceforge.net</code>), which sends the ZIP straight away. Links that end in <code>/download</code> still count as direct files when you paste them yourself. All four check the MD5 that SourceForge publishes; the OnePlus preset no longer carries a second, unverified SHA-256.</li>
-      <li><strong>Linux imports work again.</strong> A local file or custom link on the Linux tile is now handled as an imported Linux disk. It unpacks at the root of the phone folder, skips the Ubuntu Touch files and boots through the bundled UEFI firmware, with the RAM and data disk sliders. The create screen shows those sliders for an imported disk instead of the plain-files note. <code>.qcow2</code>, <code>.img</code>, <code>.zip</code>, <code>.xz</code>, <code>.tar.xz</code>, <code>.tar.gz</code> and <code>.img.xz</code> files all unpack correctly.</li>
-      <li><strong>Ubuntu Touch downloads unpack again.</strong> The UBports rootfs arrives as a <code>.tar.xz</code> file. The app now keeps the full suffix, so the archive unpacks to <code>ubuntutouch/system</code> as before. The preset is still plain files and does not boot yet.</li>
-      <li><strong>Old Linux phone code is gone.</strong> The direct kernel and initrd boot path and the unused Linux phone image scripts are removed. New imports always boot through UEFI. Linux phones imported by earlier builds keep their files and their manifest and still boot. The app's library notes now mention imported Linux disks too.</li>
+      <li><strong>Compuxter is now Xubit.</strong> The first tile, its preset, its boot screen, the default phone name and the library notes use the new brand name. The system is still QuantumOS 1.0, and the frozen QuantumOS image is unchanged.</li>
+      <li><strong>Xubit free-space check.</strong> The catalogue now counts the unpacked kernel, initrd and 512 MB disk (about 572 MB, or 546 MiB) when it checks free space before setup, not only the 16 MB archive and the margin. Setup needs about 0.9 GB free, or about 1.3 GB in total with the app.</li>
+      <li><strong>Storage totals in the docs.</strong> The <a href="data.html#space">space section</a> now lists the total free space for every phone, with the ePhone app included, and what stays on the iPhone after setup. Other pages use the same totals.</li>
     </ul>
 
     <h2 id="inside">What is in this download</h2>
@@ -131,13 +130,14 @@
     <h2 id="verify">Verify the file</h2>
     <p>Check the SHA-256 before you sign the IPA. The value is also in <a href="download/SHA256.txt">SHA256.txt</a>.</p>
     <pre><code>shasum -a 256 ePhone-2.2.6-adhoc.ipa
-# f0dff4bba2d8f0de50507c19e117abbfc96f6ea6ba5621dac6d10263ae03323f</code></pre>
-    <p>The file is 63,936,335 bytes. On Windows you can use <code>certutil -hashfile ePhone-2.2.6-adhoc.ipa SHA256</code>.</p>
+# 5346645d4ccdd8cca5cc94f2efaea9f7dc2b8d0ed97af4ce62fb55839d4240ff</code></pre>
+    <p>The file is 63,942,621 bytes. On Windows you can use <code>certutil -hashfile ePhone-2.2.6-adhoc.ipa SHA256</code>.</p>
 
     <h2 id="record">Earlier versions</h2>
     <p>Main changes from older builds. Full history: <a href="https://github.com/ePhone-ios/ePhone/commits/main">GitHub</a>.</p>
     <ul>
-      <li><strong>Build 60:</strong> direct SourceForge downloads, Linux imports routed through UEFI, the old Linux phone scripts removed, and the README and docs rewritten. Build 61 completes the Linux import and Ubuntu Touch unpack fixes.</li>
+      <li><strong>Build 61:</strong> SourceForge presets stream from the download host, Linux imports boot through UEFI again, compressed Linux downloads keep their full suffix, and the old Linux phone scripts are removed.</li>
+      <li><strong>Build 60:</strong> direct SourceForge downloads, Linux imports routed through UEFI, the old Linux phone scripts removed, and the README and docs rewritten.</li>
       <li><strong>Build 59:</strong> one working preset per tile, the Amazon Fire OS 8 download, Ubuntu Touch as the only Linux preset, and <code>/download</code> links recognized as direct files.</li>
       <li><strong>Build 57:</strong> free-space check for one-tap setup, clear “Not enough free space” errors, streaming gzip unpack for LuneOS, and fresh engine copies in the temporary folder so booting without JIT has no 3-boot limit.</li>
       <li><strong>Build 56:</strong> optional JIT engine for ARM and x86, a JIT panel with StikDebug help, and spare engine copies for repeat boots.</li>
@@ -147,7 +147,7 @@
       <li><strong>Build 48:</strong> a one-tap Linux preset (removed in build 59), plus a RAM button on every phone card.</li>
       <li><strong>Build 45:</strong> six new experimental tiles: Palm (webOS), OPPO (ColorOS), Tecno (HiOS), Infinix (XOS), Alcatel (Firefox OS) and BlackBerry (BlackBerry 10).</li>
       <li><strong>Build 42:</strong> the Windows 10 Mobile 14393 x86 preset and the x86 engine.</li>
-      <li><strong>Build 41:</strong> QuantumOS 1.0 on the Compuxter tile, with its own kernel, shell, apps and local store.</li>
+      <li><strong>Build 41:</strong> QuantumOS 1.0 on the Xubit tile, with its own kernel, shell, apps and local store.</li>
       <li><strong>Build 29:</strong> the first one-tap LineageOS 24 phone on the Pixel tile.</li>
       <li><strong>Build 21 was withdrawn</strong> because it included a copied third-party app. Do not use it.</li>
     </ul>

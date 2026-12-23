@@ -46,7 +46,7 @@
     <a href="download.html">Download</a>
     <p class="side-label">Phones</p>
     <a href="brands.html">Choose a phone</a>
-    <a href="quantumos.html">Compuxter · QuantumOS</a>
+    <a href="quantumos.html">Xubit · QuantumOS</a>
     <a href="linux.html">Linux phone</a>
     <a href="images.html">Images and downloads</a>
     <a href="data.html">Data and backup</a>
@@ -58,7 +58,7 @@
     <a href="build.html">Build from source</a>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/ePhone-ios/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v2.2.6 · build 61<br>iOS 15.0 or later</div>
+    <div class="side-meta">v2.2.6 · build 62<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
@@ -68,7 +68,7 @@
     <p class="lead">Short answers to common questions about ePhone. Each answer links to the page with the full detail.</p>
 
     <h2 id="real">Does ePhone really run a phone?</h2>
-    <p>Yes. ePhone runs real emulator engines and real guest systems: there is no fake boot animation and no streamed phone. PC tests boot Compuxter and open its apps, and reach the Start screen on Windows 10 Mobile. What is still missing is a finished boot on a physical iPhone, so treat every system as experimental. The engines and firmware are inside the IPA; guest images are downloaded separately.</p>
+    <p>Yes. ePhone runs real emulator engines and real guest systems: there is no fake boot animation and no streamed phone. PC tests boot Xubit and open its apps, and reach the Start screen on Windows 10 Mobile. What is still missing is a finished boot on a physical iPhone, so treat every system as experimental. The engines and firmware are inside the IPA; guest images are downloaded separately.</p>
 
     <h2 id="jit">Do I need JIT or StikDebug?</h2>
     <p>No. JIT is an optional speed mode, and <strong>JIT OFF is normal</strong>. The interpreter engine works on every device without a debugger, while the JIT engine can run guest code faster. To try JIT you need a development certificate and a helper: Xcode or another debugger, or the StikDebug app on newer iPhones with a security feature called TXM. Open <strong>JIT &amp; Signing</strong> and tap <strong>Enable JIT in StikDebug</strong> for that route. If JIT memory is not available, ePhone falls back to the interpreter engine. JIT speed on a real iPhone has not been measured yet. <a href="core.html#jit">Technical details</a>.</p>
@@ -86,7 +86,7 @@
     <p>Not to a finished iPhone OS boot. The iPhone tile opens ePhone's own ARMv6 test engine, which runs a hardware test. Its <strong>Kernelcache</strong> button can start an iPhone OS kernel that you supply, but many drivers are missing and the kernel can stop early. No Apple firmware is bundled. <a href="engine.html#kernel">Kernel loader notes</a>.</p>
 
     <h2 id="quantumos">Is QuantumOS a real phone system?</h2>
-    <p>Yes. QuantumOS 1.0 is the 16 MB phone system on the Compuxter tile, with its own kernel, shell, built-in apps and local store. It is offline and silent in version 1. The PC test boots it and opens every app; no iPhone boot has been seen yet. <a href="quantumos.html">QuantumOS guide</a>.</p>
+    <p>Yes. QuantumOS 1.0 is the 16 MB phone system on the Xubit tile, with its own kernel, shell, built-in apps and local store. It is offline and silent in version 1. The PC test boots it and opens every app; no iPhone boot has been seen yet. <a href="quantumos.html">QuantumOS guide</a>.</p>
 
     <h2 id="linux-login">Does the Linux tile boot yet?</h2>
     <p>The one-tap preset does not. It is Ubuntu Touch by UBports for the PinePhone (about 392 MB of plain files under <code>ubuntutouch/</code>), and the PinePhone kernel targets Allwinner A64 hardware, not ePhone's QEMU board. An imported Linux disk does boot, though: bring an arm64 <code>.qcow2</code> or <code>.img</code> disk with an EFI bootloader, or an archive that holds one, and ePhone starts it through the bundled UEFI firmware. <a href="linux.html#import">Import a Linux disk</a>.</p>
@@ -125,7 +125,7 @@
     <p>No. ePhone downloads images from its listed sources and keeps your phones in its own folder. It does not upload your disks or logs. The docs site is static and has no tracking. Guest systems with a network card can send traffic out through your connection, as any app can. <a href="data.html#privacy">Privacy notes</a>.</p>
 
     <h2 id="size">Why is the IPA 64 MB when the engines are much larger?</h2>
-    <p>The IPA is a compressed zip. The engines, their spare copies, the UEFI firmware and the BIOS ROMs compress well: 63.9 MB download, about 452 MB after install. Each guest phone also needs its own disk space, from 512 MB for QuantumOS up to 10 GB or more for Android and Windows.</p>
+    <p>The IPA is a compressed zip. The engines, their spare copies, the UEFI firmware and the BIOS ROMs compress well: 63.9 MB download, about 452 MB after install. Each guest phone also needs its own disk space, from about 572 MB for Xubit to about 14 GB for the largest GSI phone (HiOS 15); Windows 10 Mobile starts at about 2.9 GB and can grow to 10 GB. The <a href="data.html#space">space table</a> gives the total for every phone, with the app included.</p>
 
     <h2 id="snapshots">Can I save a snapshot?</h2>
     <p>Not yet. The emulator engine does not support snapshots. Copy the phone folder for a backup instead. <a href="data.html#backup">How to back up</a>.</p>
