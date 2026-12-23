@@ -28,7 +28,7 @@ struct DeviceOptimizerSheet: View {
     }
 
     private let recommendations: [Recommendation] = [
-        Recommendation(id: "quantumos", name: "Compuxter · QuantumOS", detail: "Own kernel",
+        Recommendation(id: "quantumos", name: "Xubit · QuantumOS", detail: "Own kernel",
                        brand: .quantumOS, presetID: FirmwareCatalog.quantumOS.id, guestProfile: "quantumos", gsiAttached: false),
         Recommendation(id: "lineage", name: "Pixel · LineageOS 24", detail: "Android VM",
                        brand: .android, presetID: FirmwareCatalog.androidLineageVM.id, guestProfile: nil, gsiAttached: false),

@@ -497,7 +497,7 @@ final class QEMUEngineManager: ObservableObject {
             arguments += ["-serial", "file:\(serialLog)"]
         }
 
-        // Compuxter / QuantumOS boots its own kernel directly. Never load UEFI
+        // Xubit / QuantumOS boots its own kernel directly. Never load UEFI
         // firmware for it, even when an older manifest still names the file.
         let bios = isQuantumOS ? nil : manifest.url(for: manifest.bios, directory: directory)
         let vars = manifest.url(for: manifest.firmwareVars, directory: directory)

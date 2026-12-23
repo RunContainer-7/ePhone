@@ -282,13 +282,13 @@ final class LibraryStore: ObservableObject {
                 text += " \(error)"
             }
         }
-        // Compuxter phones made before build 52 keep the old QuantumOS image:
+        // Xubit phones made before build 52 keep the old QuantumOS image:
         // its disk is a downloaded file, not a link to the catalogue entry.
         if instances.contains(where: { $0.brand == .quantumOS }) {
             if !text.isEmpty {
                 text += " "
             }
-            text += "Compuxter phones made before this update keep the old QuantumOS image. Delete that phone and create Compuxter again to get the new screens."
+            text += "Xubit phones made before this update keep the old QuantumOS image. Delete that phone and create Xubit again to get the new screens."
         }
         if !text.isEmpty {
             autotuneNotice = text

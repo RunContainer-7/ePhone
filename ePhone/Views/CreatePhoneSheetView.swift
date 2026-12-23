@@ -454,7 +454,7 @@ struct CreatePhoneSheetView: View {
                         }
                         ramHeadroomNote
                     }
-                    Label("Compuxter is the brand. QuantumOS is its free phone system: its own custom kernel and shell, built-in apps and a local store, with no UEFI or other third-party boot firmware. The image carries its own 512 MB disk and uses 2 cores. RAM is adjustable from 512 MB to 2 GB, limited to the memory headroom iOS gives ePhone. CI boots it in QEMU and checks the built-in apps with touch input; an iPhone boot has not been observed yet. The first boot is slow while QEMU translates code.",
+                    Label("Xubit is the brand. QuantumOS is its free phone system: its own custom kernel and shell, built-in apps and a local store, with no UEFI or other third-party boot firmware. The image carries its own 512 MB disk and uses 2 cores. RAM is adjustable from 512 MB to 2 GB, limited to the memory headroom iOS gives ePhone. CI boots it in QEMU and checks the built-in apps with touch input; an iPhone boot has not been observed yet. The first boot is slow while QEMU translates code.",
                           systemImage: "atom")
                         .font(.system(size: 9, weight: .medium, design: .rounded))
                         .foregroundColor(.white.opacity(0.55))
@@ -958,7 +958,7 @@ struct CreatePhoneSheetView: View {
         selectedPresetID = FirmwareCatalog.quantumOS.id
         ramMB = defaultRAM(for: .quantumOS, preset: FirmwareCatalog.quantumOS)
         storageGB = PhoneBrand.quantumOS.defaultStorageGB
-        deviceName = store.uniqueName(for: "Compuxter 1")
+        deviceName = store.uniqueName(for: "Xubit 1")
         coreInstalled = QEMUCoreSupport.report(for: selectedBrand, architecture: presetArchitecture).isFileFound
     }
 

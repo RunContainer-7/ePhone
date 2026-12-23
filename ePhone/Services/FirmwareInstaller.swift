@@ -403,7 +403,7 @@ struct FirmwareInstaller {
 
     // MARK: - QuantumOS
 
-    /// Installs the Compuxter / QuantumOS image: its own custom arm64 kernel,
+    /// Installs the Xubit / QuantumOS image: its own custom arm64 kernel,
     /// its initramfs and a 512 MB root disk. QEMU starts the kernel directly:
     /// no UEFI or other third-party boot firmware is used. The shell, apps and
     /// local store come from the root disk. There is no data disk: /home lives
@@ -451,8 +451,8 @@ struct FirmwareInstaller {
         log("QuantumOS: kernel, initrd.img and system.img are ready.")
 
         let notes = [
-            "Compuxter is the brand. QuantumOS 1.0 is its free phone system (GPL-3.0-or-later), with its own custom kernel, shell, built-in apps and local store.",
-            "QuantumOS boots its own kernel directly. No UEFI or other third-party boot firmware is used. ePhone shows the Compuxter boot screen until the shell draws Home.",
+            "Xubit is the brand. QuantumOS 1.0 is its free phone system (GPL-3.0-or-later), with its own custom kernel, shell, built-in apps and local store.",
+            "QuantumOS boots its own kernel directly. No UEFI or other third-party boot firmware is used. ePhone shows the Xubit boot screen until the shell draws Home.",
             "The 512 MB disk is fixed and holds /home, so notes, the theme and installed add-ons persist. The image uses 2 cores. RAM is set by the guest RAM slider between 512 MB and 2 GB, limited to the memory headroom iOS gives the app.",
             "The kernel file (kernel) and initramfs (initrd.img) are normal files in the device folder. Replace them or rebuild the image from QuantumOS/ in the ePhone repository. There is no locked bootloader.",
             "CI booted this image in QEMU and checked the Home screen, built-in apps and touch input. An iPhone boot has not been observed yet. The ePhone core is an interpreter, so the first boot is slow."

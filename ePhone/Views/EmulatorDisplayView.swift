@@ -60,7 +60,7 @@ struct EmulatorDisplayView: View {
                         symbol: "power")
         case .preparing, .booting:
             if engine.instance.brand == .quantumOS {
-                compuxterBootScreen
+                xubitBootScreen
             } else {
                 VStack(spacing: 14) {
                     ProgressView()
@@ -86,7 +86,7 @@ struct EmulatorDisplayView: View {
                             symbol: "display.trianglebadge.exclamationmark")
             } else if !engine.hasGuestFrame() {
                 if engine.instance.brand == .quantumOS {
-                    compuxterBootScreen
+                    xubitBootScreen
                 } else {
                     VStack(spacing: 10) {
                         ProgressView()
@@ -117,10 +117,10 @@ struct EmulatorDisplayView: View {
         }
     }
 
-    /// Compuxter's own boot screen. QuantumOS starts its own kernel directly,
-    /// so there is no UEFI or Tianocore screen. ePhone keeps this Compuxter
+    /// Xubit's own boot screen. QuantumOS starts its own kernel directly,
+    /// so there is no UEFI or Tianocore screen. ePhone keeps this Xubit
     /// card until the QuantumOS shell draws its first real frame.
-    private var compuxterBootScreen: some View {
+    private var xubitBootScreen: some View {
         VStack(spacing: 14) {
             ZStack {
                 Circle()
@@ -132,7 +132,7 @@ struct EmulatorDisplayView: View {
                     .font(.system(size: 34, weight: .semibold))
                     .foregroundColor(.white)
             }
-            Text("Compuxter")
+            Text("Xubit")
                 .font(.system(size: 24, weight: .heavy, design: .rounded))
                 .foregroundColor(.white)
             Text("QuantumOS 1.0")
@@ -146,7 +146,7 @@ struct EmulatorDisplayView: View {
                  : "Starting the QuantumOS kernel…")
                 .font(.system(size: 12, weight: .semibold, design: .rounded))
                 .foregroundColor(.white.opacity(0.85))
-            Text("No UEFI firmware. Compuxter boots its own kernel and shell. The first boot is slow while QEMU translates code.")
+            Text("No UEFI firmware. Xubit boots its own kernel and shell. The first boot is slow while QEMU translates code.")
                 .font(.system(size: 9, weight: .medium, design: .rounded))
                 .foregroundColor(.white.opacity(0.5))
                 .multilineTextAlignment(.center)

@@ -127,7 +127,7 @@ enum PhoneBrand: String, Codable, CaseIterable, Identifiable {
     /// Short name used on badges and cards.
     var displayName: String {
         switch self {
-        case .quantumOS: return "Compuxter"
+        case .quantumOS: return "Xubit"
         case .iphone: return "iPhone"
         case .android: return "Android"
         case .oneplus: return "OnePlus"
@@ -228,7 +228,7 @@ enum PhoneBrand: String, Codable, CaseIterable, Identifiable {
 
     var defaultPresetName: String {
         switch self {
-        case .quantumOS: return "Compuxter / QuantumOS 1.0 (Built-in, experimental)"
+        case .quantumOS: return "Xubit / QuantumOS 1.0 (Built-in, experimental)"
         case .iphone: return "ePhone Engine platform test (not real iOS)"
         case .android: return "Pixel / LineageOS 24 (QEMU VM, experimental)"
         case .linux: return "PinePhone / Ubuntu Touch (files only, experimental)"
@@ -705,7 +705,7 @@ struct FirmwareCatalogItem: Identifiable, Codable, Hashable {
 /// an Apple image in this sheet. Entries flag source pages so the UI can ask
 /// for a direct file when the vendor does not expose one.
 enum FirmwareCatalog {
-    /// Compuxter is the brand. QuantumOS is its free phone system: its own
+    /// Xubit is the brand. QuantumOS is its free phone system: its own
     /// custom kernel and shell, built-in apps and a local store. The image
     /// carries its own 512 MB disk, kernel and initramfs and boots directly,
     /// with no UEFI firmware. The SHA-256 and size come from the Build
@@ -713,7 +713,7 @@ enum FirmwareCatalog {
     static let quantumOS = FirmwareCatalogItem(
         id: "quantumos-arm64",
         brand: .quantumOS,
-        title: "Compuxter / QuantumOS 1.0 (Free phone)",
+        title: "Xubit / QuantumOS 1.0 (Free phone)",
         version: "QuantumOS 1.0 · ARM64",
         downloadURL: "https://github.com/RunContainer-7/ePhone/releases/download/quantumos-v2/QuantumOS-1.0-arm64.zip",
         archiveType: .zip,
@@ -721,8 +721,11 @@ enum FirmwareCatalog {
         qemuArgs: [],
         sha256: "180e51366939739d229bec7c38c7551019035b17d3c966cd7c6d9e6831c20010",
         availability: .freeHosted,
-        availabilityNote: "Compuxter's own free phone system, built in the ePhone repository with a custom kernel and the Quantum shell. GPL-3.0-or-later. QuantumOS boots its own kernel directly with no UEFI firmware. CI boots it in QEMU and taps through the built-in apps; an iPhone boot is not observed yet. Offline v1: no network or audio.",
-        shipsOwnDisks: true
+        availabilityNote: "Xubit's own free phone system, built in the ePhone repository with a custom kernel and the Quantum shell. GPL-3.0-or-later. QuantumOS boots its own kernel directly with no UEFI firmware. CI boots it in QEMU and taps through the built-in apps; an iPhone boot is not observed yet. Offline v1: no network or audio.",
+        shipsOwnDisks: true,
+        // The ZIP unpacks to Image (about 33 MB), initrd.img (2 MB) and
+        // system.img (512 MB), so the free-space check counts 546 MB.
+        expandedSizeMB: 546
     )
 
     // Ubuntu Touch (UBports) for the PinePhone is free software, and it is

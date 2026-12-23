@@ -367,7 +367,7 @@ assistant itself is deliberately last.
 
 1. ePhone starts the QuantumOS kernel `Image` directly with `-kernel Image
    -initrd initrd.img`, with no UEFI or other firmware (the old `bios` field in
-   a manifest is ignored). ePhone draws a Compuxter boot screen until the shell
+   a manifest is ignored). ePhone draws a Xubit boot screen until the shell
    draws its first frame.
 2. The initramfs loads the storage, display and input drivers, mounts the root
    disk (`/dev/vda`, `virtio-blk-pci`) and switches to `/sbin/quantum-init`.
