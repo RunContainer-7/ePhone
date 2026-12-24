@@ -320,7 +320,10 @@ struct FirmwareInstaller {
             }) {
                 let destination = directory.appendingPathComponent("kernel")
                 if kernel.standardizedFileURL != destination.standardizedFileURL {
-                    try? FileManager.default.copyItem(at: kernel, to: destination)
+                    if FileManager.default.fileExists(atPath: destination.path) {
+                        try FileManager.default.removeItem(at: destination)
+                    }
+                    try FileManager.default.copyItem(at: kernel, to: destination)
                 }
                 kernelName = "kernel"
                 log("Using the kernel file from the archive.")
@@ -331,7 +334,10 @@ struct FirmwareInstaller {
             }) {
                 let destination = directory.appendingPathComponent("ramdisk.img")
                 if ramdisk.standardizedFileURL != destination.standardizedFileURL {
-                    try? FileManager.default.copyItem(at: ramdisk, to: destination)
+                    if FileManager.default.fileExists(atPath: destination.path) {
+                        try FileManager.default.removeItem(at: destination)
+                    }
+                    try FileManager.default.copyItem(at: ramdisk, to: destination)
                 }
                 ramdiskName = "ramdisk.img"
                 log("Using the ramdisk from the archive.")
@@ -579,9 +585,14 @@ struct FirmwareInstaller {
                                       files: [URL],
                                       log: (String) -> Void) throws -> DeviceManifest {
         let images = files.filter { $0.pathExtension.lowercased() == "vmdk" && !$0.hasDirectoryPath }
-        guard let payload = images.first(where: { !$0.lastPathComponent.lowercased().contains("-s0") })
-            ?? images.sorted(by: { ArchiveExtractor.fileSize($0) > ArchiveExtractor.fileSize($1) }).first else {
-            throw InstallerError.noPayloadFound("The LuneOS emulator ZIP does not contain a .vmdk disk.")
+        let primaryImages = images.filter { !$0.lastPathComponent.lowercased().contains("-s0") }
+        let payload = primaryImages.first(where: { ArchiveExtractor.fileSize($0) < 1_048_576 })
+            ?? primaryImages.first
+        guard let payload = payload else {
+            if images.isEmpty {
+                throw InstallerError.noPayloadFound("The LuneOS emulator ZIP does not contain a .vmdk disk.")
+            }
+            throw InstallerError.noPayloadFound("The LuneOS emulator ZIP has only split .vmdk extents and no disk descriptor.")
         }
         let diskName = "luneos.vmdk"
         let disk = directory.appendingPathComponent(diskName)
@@ -658,12 +669,17 @@ struct FirmwareInstaller {
         }
 
         let vmds = ArchiveExtractor.files(in: folder).filter { $0.pathExtension.lowercased() == "vmdk" }
-        let descriptor = vmds.first(where: {
-            let name = $0.lastPathComponent.lowercased()
-            return !name.contains("-s0") && ArchiveExtractor.fileSize($0) < 1_048_576
-        }) ?? vmds.sorted(by: { ArchiveExtractor.fileSize($0) > ArchiveExtractor.fileSize($1) }).first
+        // Prefer the small text descriptor. A lone non "-s0" VMDK can be a
+        // monolithic sparse disk, but split "-s0" extent files alone cannot
+        // be opened by QEMU without their descriptor.
+        let primaryCandidates = vmds.filter { !$0.lastPathComponent.lowercased().contains("-s0") }
+        let descriptor = primaryCandidates.first(where: { ArchiveExtractor.fileSize($0) < 1_048_576 })
+            ?? primaryCandidates.first
         guard let descriptor = descriptor else {
-            throw InstallerError.noPayloadFound("The BlackBerry 10 simulator package does not contain a .vmdk disk.")
+            if vmds.isEmpty {
+                throw InstallerError.noPayloadFound("The BlackBerry 10 simulator package does not contain a .vmdk disk.")
+            }
+            throw InstallerError.noPayloadFound("The BlackBerry 10 package has only split .vmdk extents and no disk descriptor. Import the full simulator ZIP with its .vmdk descriptor.")
         }
         // Make sure the disk files are writable for QEMU.
         for disk in vmds {
@@ -1004,12 +1020,12 @@ struct FirmwareInstaller {
 
         if biosName == nil,
            let firmware = Bundle.main.url(forResource: "edk2-arm-code", withExtension: "fd") {
-            try? FileManager.default.removeItem(at: firmwareDestination)
-            try? FileManager.default.copyItem(at: firmware, to: firmwareDestination)
             if FileManager.default.fileExists(atPath: firmwareDestination.path) {
-                biosName = firmwareDestination.lastPathComponent
-                log("Attached the bundled 32-bit ARM UEFI firmware.")
+                try FileManager.default.removeItem(at: firmwareDestination)
             }
+            try FileManager.default.copyItem(at: firmware, to: firmwareDestination)
+            biosName = firmwareDestination.lastPathComponent
+            log("Attached the bundled 32-bit ARM UEFI firmware.")
         }
 
         guard let biosName = biosName else {
@@ -1055,7 +1071,8 @@ struct FirmwareInstaller {
     private static func relativePath(of url: URL, in directory: URL) -> String {
         let base = directory.standardizedFileURL.path
         let path = url.standardizedFileURL.path
-        guard path.hasPrefix(base) else { return url.lastPathComponent }
+        let prefix = base.hasSuffix("/") ? base : base + "/"
+        guard path.hasPrefix(prefix) else { return url.lastPathComponent }
         var relative = String(path.dropFirst(base.count))
         while relative.hasPrefix("/") {
             relative.removeFirst()

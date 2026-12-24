@@ -196,6 +196,9 @@ struct ArchiveExtractor {
                 throw ArchiveError.corruptArchive("The ZIP64 locator is missing.")
             }
             let zip64Offset = readUInt64(tail, eocdIndex - 20 + 8)
+            guard zip64Offset <= UInt64(Int64.max) else {
+                throw ArchiveError.corruptArchive("The ZIP64 end record offset is not valid.")
+            }
             let record = try read(handle: handle, offset: Int64(zip64Offset), length: 56)
             guard record.count >= 56, readUInt32(record, 0) == 0x06064B50 else {
                 throw ArchiveError.corruptArchive("The ZIP64 end record is damaged.")
@@ -208,8 +211,8 @@ struct ArchiveExtractor {
             // script with a ZIP appended. The central directory offsets then
             // start at the ZIP, not at the file, so add the missing prefix.
             let eocdAbsolute = UInt64(fileSize) - UInt64(tailLength) + UInt64(eocdIndex)
-            let directoryEnd = centralDirectoryOffset + centralDirectorySize
-            if eocdAbsolute > directoryEnd {
+            let (directoryEnd, endOverflow) = centralDirectoryOffset.addingReportingOverflow(centralDirectorySize)
+            if !endOverflow && eocdAbsolute > directoryEnd {
                 zipPrefix = eocdAbsolute - directoryEnd
             }
         }
@@ -218,7 +221,11 @@ struct ArchiveExtractor {
             throw ArchiveError.corruptArchive("The central directory size is not valid.")
         }
 
-        centralDirectoryOffset += zipPrefix
+        let (patchedOffset, offsetOverflow) = centralDirectoryOffset.addingReportingOverflow(zipPrefix)
+        guard !offsetOverflow, patchedOffset <= UInt64(Int64.max) else {
+            throw ArchiveError.corruptArchive("The central directory offset is not valid.")
+        }
+        centralDirectoryOffset = patchedOffset
         let centralDirectory = try read(handle: handle,
                                         offset: Int64(centralDirectoryOffset),
                                         length: Int(centralDirectorySize))
@@ -295,10 +302,15 @@ struct ArchiveExtractor {
             throw ArchiveError.corruptArchive("The archive has no entries.")
         }
 
-        let totalBytes = entries.reduce(UInt64(0)) { $0 + ($1.isDirectory ? 0 : $1.uncompressedSize) }
+        let totalBytes = entries.reduce(UInt64(0)) { total, entry in
+            entry.isDirectory ? total : saturatingAdd(total, entry.uncompressedSize)
+        }
         let freeSpace = AppPaths.freeSpaceBytes()
-        if totalBytes > 0 && freeSpace > 0 && Int64(totalBytes) > freeSpace {
-            throw ArchiveError.noSpaceNeeded(requiredBytes: Int64(totalBytes), freeBytes: freeSpace)
+        if totalBytes > 0 && freeSpace > 0 {
+            let required = totalBytes > UInt64(Int64.max) ? Int64.max : Int64(totalBytes)
+            if required > freeSpace {
+                throw ArchiveError.noSpaceNeeded(requiredBytes: required, freeBytes: freeSpace)
+            }
         }
 
         var extracted: [URL] = []
@@ -315,7 +327,7 @@ struct ArchiveExtractor {
             }
 
             if relativePath.hasPrefix("__MACOSX/") {
-                completedBytes += entry.uncompressedSize
+                completedBytes = saturatingAdd(completedBytes, entry.uncompressedSize)
                 continue
             }
 
@@ -324,6 +336,9 @@ struct ArchiveExtractor {
                 try FileManager.default.removeItem(at: destination)
             }
 
+            guard entry.localHeaderOffset <= UInt64(Int64.max) else {
+                throw ArchiveError.corruptArchive("The local header for \(entry.name) is out of range.")
+            }
             let header = try read(handle: handle,
                                   offset: Int64(entry.localHeaderOffset),
                                   length: 30)
@@ -332,7 +347,12 @@ struct ArchiveExtractor {
             }
             let localNameLength = Int(readUInt16(header, 26))
             let localExtraLength = Int(readUInt16(header, 28))
-            let dataOffset = entry.localHeaderOffset + 30 + UInt64(localNameLength) + UInt64(localExtraLength)
+            let (dataOffset, dataOverflow) = entry.localHeaderOffset
+                .addingReportingOverflow(30 + UInt64(localNameLength) + UInt64(localExtraLength))
+            guard !dataOverflow, dataOffset <= UInt64(Int64.max),
+                  entry.compressedSize <= UInt64(Int64.max) else {
+                throw ArchiveError.corruptArchive("The data for \(entry.name) is out of range.")
+            }
 
             switch entry.method {
             case 0:
@@ -355,7 +375,7 @@ struct ArchiveExtractor {
             }
 
             extracted.append(destination)
-            completedBytes += entry.uncompressedSize > 0 ? entry.uncompressedSize : 1
+            completedBytes = saturatingAdd(completedBytes, entry.uncompressedSize > 0 ? entry.uncompressedSize : 1)
             progress(min(1.0, Double(completedBytes) / Double(totalForProgress)))
         }
 
@@ -391,10 +411,15 @@ struct ArchiveExtractor {
         }
         let eocdAbsolute = UInt64(fileSize) - UInt64(tailLength) + UInt64(eocdIndex)
         var zipPrefix: UInt64 = 0
-        if eocdAbsolute > centralDirectoryOffset + centralDirectorySize {
-            zipPrefix = eocdAbsolute - centralDirectoryOffset - centralDirectorySize
+        let (directoryEnd, endOverflow) = centralDirectoryOffset.addingReportingOverflow(centralDirectorySize)
+        if !endOverflow && eocdAbsolute > directoryEnd {
+            zipPrefix = eocdAbsolute - directoryEnd
         }
-        centralDirectoryOffset += zipPrefix
+        let (patchedOffset, offsetOverflow) = centralDirectoryOffset.addingReportingOverflow(zipPrefix)
+        guard !offsetOverflow, patchedOffset <= UInt64(Int64.max) else {
+            throw ArchiveError.corruptArchive("The central directory offset is not valid.")
+        }
+        centralDirectoryOffset = patchedOffset
         let centralDirectory = try read(handle: handle,
                                         offset: Int64(centralDirectoryOffset),
                                         length: Int(centralDirectorySize))
@@ -423,13 +448,22 @@ struct ArchiveExtractor {
                 ?? String(data: nameData, encoding: .isoLatin1) ?? ""
             if name.lowercased().hasSuffix(wantedSuffix) {
                 progress(0.05)
-                let header = try read(handle: handle, offset: Int64(localOffset + zipPrefix), length: 30)
+                let (headerOffset, headerOverflow) = localOffset.addingReportingOverflow(zipPrefix)
+                guard !headerOverflow, headerOffset <= UInt64(Int64.max) else {
+                    throw ArchiveError.corruptArchive("The local header for \(name) is out of range.")
+                }
+                let header = try read(handle: handle, offset: Int64(headerOffset), length: 30)
                 guard header.count == 30, readUInt32(header, 0) == 0x04034B50 else {
                     throw ArchiveError.corruptArchive("The local header for \(name) is damaged.")
                 }
                 let localNameLength = Int(readUInt16(header, 26))
                 let localExtraLength = Int(readUInt16(header, 28))
-                let dataOffset = localOffset + zipPrefix + 30 + UInt64(localNameLength) + UInt64(localExtraLength)
+                let (dataOffset, dataOverflow) = headerOffset
+                    .addingReportingOverflow(30 + UInt64(localNameLength) + UInt64(localExtraLength))
+                guard !dataOverflow, dataOffset <= UInt64(Int64.max),
+                      compressedSize <= UInt64(Int64.max) else {
+                    throw ArchiveError.corruptArchive("The data for \(name) is out of range.")
+                }
                 try AppPaths.ensureDirectory(destination.deletingLastPathComponent())
                 if FileManager.default.fileExists(atPath: destination.path) {
                     try FileManager.default.removeItem(at: destination)
@@ -508,10 +542,18 @@ struct ArchiveExtractor {
         return .unreadableArchive(error.localizedDescription)
     }
 
+    private static func saturatingAdd(_ first: UInt64, _ second: UInt64) -> UInt64 {
+        let (sum, overflow) = first.addingReportingOverflow(second)
+        return overflow ? UInt64.max : sum
+    }
+
     private static func copyRange(from handle: FileHandle,
                                   offset: Int64,
                                   length: Int64,
                                   to destination: URL) throws {
+        guard offset >= 0, length >= 0 else {
+            throw ArchiveError.corruptArchive("The archive entry has a bad size or offset.")
+        }
         FileManager.default.createFile(atPath: destination.path, contents: nil, attributes: nil)
         let output = try FileHandle(forWritingTo: destination)
         defer { try? output.close() }
@@ -713,6 +755,9 @@ struct ArchiveExtractor {
 
     private static func read(handle: FileHandle, offset: Int64, length: Int) throws -> Data {
         guard length > 0 else { return Data() }
+        guard offset >= 0 else {
+            throw ArchiveError.corruptArchive("The archive has a bad offset.")
+        }
         try handle.seek(toOffset: UInt64(offset))
         guard let data = try handle.read(upToCount: length), data.count == length else {
             throw ArchiveError.corruptArchive("The file ended at offset \(offset).")

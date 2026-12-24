@@ -294,6 +294,11 @@ final class FramebufferUIView: UIView {
         samplerDescriptor.tAddressMode = .clampToEdge
         sampler = device.makeSamplerState(descriptor: samplerDescriptor)
 
+        startDisplayLink()
+    }
+
+    private func startDisplayLink() {
+        guard displayLink == nil, !didFailSetup else { return }
         let link = CADisplayLink(target: self, selector: #selector(step))
         link.preferredFramesPerSecond = 60
         link.add(to: .main, forMode: .common)
@@ -313,6 +318,8 @@ final class FramebufferUIView: UIView {
         if window == nil {
             displayLink?.invalidate()
             displayLink = nil
+        } else {
+            startDisplayLink()
         }
     }
 
@@ -455,7 +462,7 @@ final class MultiTouchCaptureUIView: UIView {
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         for touch in touches {
-            let slot = allocateSlot(for: touch)
+            guard let slot = allocateSlot(for: touch) else { continue }
             emit(touch: touch, phase: .began, slot: slot)
         }
     }
@@ -483,17 +490,17 @@ final class MultiTouchCaptureUIView: UIView {
         }
     }
 
-    private func allocateSlot(for touch: UITouch) -> Int {
+    private func allocateSlot(for touch: UITouch) -> Int? {
         if let existing = slots[ObjectIdentifier(touch)] {
             return existing
         }
-        var slot = 0
-        while usedSlots.contains(slot) && slot < 10 {
-            slot += 1
+        // The touch bridge has ten slots (0 to 9). Ignore extra touches.
+        for slot in 0..<10 where !usedSlots.contains(slot) {
+            usedSlots.insert(slot)
+            slots[ObjectIdentifier(touch)] = slot
+            return slot
         }
-        usedSlots.insert(slot)
-        slots[ObjectIdentifier(touch)] = slot
-        return slot
+        return nil
     }
 
     private func emit(touch: UITouch, phase: TouchPhase, slot: Int) {

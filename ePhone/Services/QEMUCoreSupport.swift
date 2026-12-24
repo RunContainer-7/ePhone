@@ -191,8 +191,9 @@ enum QEMUCoreSupport {
 
         let loadedMatchesBrand = bridgeCore && [expected, fallback].contains(loadedBaseName)
         let bundlePath = Bundle.main.bundleURL.standardizedFileURL.path
+        let bundlePrefix = bundlePath.hasSuffix("/") ? bundlePath : bundlePath + "/"
         let foundNameMatches = foundName.map { [expected, fallback].contains(baseCoreFileName($0)) } ?? false
-        let foundInBundle = foundNameMatches && (foundPath?.hasPrefix(bundlePath) ?? false)
+        let foundInBundle = foundNameMatches && (foundPath?.hasPrefix(bundlePrefix) ?? false)
 
         return QEMUCoreReport(brand: brand,
                               binaryName: arch.qemuBinaryName,
@@ -212,7 +213,17 @@ enum QEMUCoreSupport {
     static func hasAnyCore(jitEnabled: Bool? = nil) -> Bool {
         let jit = jitEnabled ?? JITDetector.current().isActive
         for brand in [PhoneBrand.android, .linux, .windowsPhone] {
-            let architectures: [PhoneArchitecture] = brand == .windowsPhone ? [.arm32, .x86] : [brand.architecture]
+            let architectures: [PhoneArchitecture]
+            switch brand {
+            case .windowsPhone:
+                architectures = [.arm32, .x86]
+            case .linux:
+                // The Linux tile also runs the x86 VM presets (Ubuntu Touch,
+                // LuneOS) and imported x86 disks.
+                architectures = [.aarch64, .x86]
+            default:
+                architectures = [brand.architecture]
+            }
             for architecture in architectures {
                 let coreReport = report(for: brand, architecture: architecture, jitEnabled: jit)
                 if coreReport.isAvailable || coreReport.isFileFound {

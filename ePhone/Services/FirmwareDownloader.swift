@@ -110,6 +110,7 @@ final class FirmwareDownloader: NSObject, URLSessionDownloadDelegate {
         finished = true
         let completion = completionHandler
         completionHandler = nil
+        progressHandler = nil
         let session = self.session
         self.session = nil
         lock.unlock()

@@ -254,7 +254,7 @@ final class QEMUEngineManager: ObservableObject {
             guard primary != nil else {
                 throw EngineError.missingDisk(current.primaryDisk ?? "disk image")
             }
-            guard x86BIOSDirectory() != nil else {
+            guard x86BIOSDirectory(videoDevice: current.videoDevice) != nil else {
                 throw EngineError.biosMissing
             }
             return
@@ -301,7 +301,7 @@ final class QEMUEngineManager: ObservableObject {
                 self?.hasFramebuffer = framebufferAvailable
             }
             let arguments = buildArguments(manifest: currentManifest)
-            if currentManifest.usesX86Guest, x86BIOSDirectory() == nil {
+            if currentManifest.usesX86Guest, x86BIOSDirectory(videoDevice: currentManifest.videoDevice) == nil {
                 throw EngineError.biosMissing
             }
             appendLog("QEMU \(arguments.joined(separator: " "))")
@@ -639,7 +639,7 @@ final class QEMUEngineManager: ObservableObject {
             arguments += ["-device", "usb-kbd"]
             arguments += ["-nic", "user,model=e1000"]
             arguments += ["-boot", "c"]
-            if let biosDirectory = x86BIOSDirectory() {
+            if let biosDirectory = x86BIOSDirectory(videoDevice: manifest.videoDevice) {
                 arguments += ["-L", biosDirectory.path]
             }
         } else if isX86VM {
@@ -659,7 +659,7 @@ final class QEMUEngineManager: ObservableObject {
             arguments += ["-device", "usb-kbd"]
             arguments += ["-nic", "user,model=e1000"]
             arguments += ["-boot", "c"]
-            if let biosDirectory = x86BIOSDirectory() {
+            if let biosDirectory = x86BIOSDirectory(videoDevice: manifest.videoDevice) {
                 arguments += ["-L", biosDirectory.path]
             }
         } else if instance.brand == .windowsPhone {
@@ -714,7 +714,9 @@ final class QEMUEngineManager: ObservableObject {
     }
 
     /// Folder with the SeaBIOS, std VGA and e1000 option ROMs for the x86 core.
-    private func x86BIOSDirectory() -> URL? {
+    private func x86BIOSDirectory(videoDevice: String? = nil) -> URL? {
+        // A virtio-gpu guest uses no VGA option ROM, so SeaBIOS is enough.
+        let needsStdVGA = videoDevice != "virtio"
         var candidates: [URL] = [Bundle.main.bundleURL.appendingPathComponent("pcbios", isDirectory: true)]
         if let resources = Bundle.main.resourceURL {
             candidates.append(resources.appendingPathComponent("pcbios", isDirectory: true))
@@ -723,7 +725,7 @@ final class QEMUEngineManager: ObservableObject {
             let bios = directory.appendingPathComponent("bios-256k.bin")
             let vga = directory.appendingPathComponent("vgabios-stdvga.bin")
             if FileManager.default.fileExists(atPath: bios.path),
-               FileManager.default.fileExists(atPath: vga.path) {
+               (!needsStdVGA || FileManager.default.fileExists(atPath: vga.path)) {
                 return directory
             }
         }

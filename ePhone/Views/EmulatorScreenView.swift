@@ -435,24 +435,40 @@ struct EmulatorScreenView: View {
         isImportingGSI = true
         DispatchQueue.global(qos: .userInitiated).async {
             let semaphore = DispatchSemaphore(value: 0)
+            let stateLock = NSLock()
             var result: Result<URL, Error>?
             var spaceMessage: String?
             var checkedSpace = false
             downloader.download(from: url, to: destination, progress: { _, expected, _ in
-                guard !checkedSpace, expected > 0 else { return }
-                checkedSpace = true
-                if let message = GSIImporter.freeSpaceMessage(needed: expected * 3, at: instance.directoryURL) {
+                stateLock.lock()
+                let shouldCheck = !checkedSpace && expected > 0
+                if shouldCheck {
+                    checkedSpace = true
+                }
+                stateLock.unlock()
+                guard shouldCheck else { return }
+                let needed = expected > Int64.max / 3 ? Int64.max : expected * 3
+                if let message = GSIImporter.freeSpaceMessage(needed: needed, at: instance.directoryURL) {
+                    stateLock.lock()
                     spaceMessage = message
+                    stateLock.unlock()
                     downloader.cancel()
                 }
             }, completion: { downloadResult in
+                stateLock.lock()
                 result = downloadResult
+                stateLock.unlock()
                 semaphore.signal()
             })
             semaphore.wait()
 
+            stateLock.lock()
+            let finalResult = result
+            let finalSpaceMessage = spaceMessage
+            stateLock.unlock()
+
             var failure: String?
-            switch result {
+            switch finalResult {
             case .success(let file):
                 do {
                     try GSIImporter.attach(from: file, to: instance)
@@ -462,7 +478,7 @@ struct EmulatorScreenView: View {
                 }
             case .failure(let error):
                 try? FileManager.default.removeItem(at: destination)
-                failure = spaceMessage ?? error.localizedDescription
+                failure = finalSpaceMessage ?? error.localizedDescription
             case .none:
                 failure = "The download did not start."
             }

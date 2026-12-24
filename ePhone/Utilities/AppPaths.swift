@@ -37,7 +37,10 @@ enum AppPaths {
     static func relativePath(for url: URL) -> String {
         let documentPath = documents.standardizedFileURL.path
         let path = url.standardizedFileURL.path
-        guard path.hasPrefix(documentPath) else {
+        // Require a folder boundary, so a sibling folder that shares the
+        // Documents prefix is not treated as part of Documents.
+        let prefix = documentPath.hasSuffix("/") ? documentPath : documentPath + "/"
+        guard path.hasPrefix(prefix) else {
             return path
         }
         var relative = String(path.dropFirst(documentPath.count))

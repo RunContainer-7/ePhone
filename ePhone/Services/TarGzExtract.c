@@ -87,9 +87,20 @@ static int ephoneTarParseNumber(const unsigned char *field, size_t length, uint6
     }
     // GNU base-256 form for large sizes.
     if (field[0] & 0x80) {
-        uint64_t result = (uint64_t)(field[0] & 0x7F);
+        // Negative values are invalid. Reject anything over 63 bits so the
+        // later size + padding arithmetic cannot wrap.
+        if (field[0] & 0x40) {
+            return -1;
+        }
+        uint64_t result = (uint64_t)(field[0] & 0x3F);
         for (size_t i = 1; i < length; i++) {
+            if (result > 0x00FFFFFFFFFFFFFFull) {
+                return -1;
+            }
             result = (result << 8) | field[i];
+        }
+        if (result > 0x7FFFFFFFFFFFFFFFull) {
+            return -1;
         }
         *value = result;
         return 0;
@@ -101,6 +112,9 @@ static int ephoneTarParseNumber(const unsigned char *field, size_t length, uint6
     uint64_t result = 0;
     int sawDigit = 0;
     while (i < length && field[i] >= '0' && field[i] <= '7') {
+        if (result > 0x1FFFFFFFFFFFFFFFull) {
+            return -1;
+        }
         result = (result << 3) | (uint64_t)(field[i] - '0');
         sawDigit = 1;
         i++;
@@ -429,23 +443,28 @@ int64_t ephone_extract_tar_gz(const char *archivePath,
         ephoneTarCopyField(prefix, sizeof(prefix), header + 345, 155);
 
         char combined[512];
+        const char *archiveName = combined;
         if (pendingLongName != NULL) {
-            snprintf(combined, sizeof(combined), "%s", pendingLongName);
+            // Use the full long name: GNU allows 4096 and PAX more, and a
+            // fixed 512-byte copy would truncate it to another path.
+            archiveName = pendingLongName;
         } else if (prefix[0] != '\0') {
             snprintf(combined, sizeof(combined), "%s/%s", prefix, name);
         } else {
             snprintf(combined, sizeof(combined), "%s", name);
         }
-        free(pendingLongName);
-        pendingLongName = NULL;
 
         char outputPath[4096];
-        if (ephoneTarSafePath(combined, destinationPath, outputPath, sizeof(outputPath)) != 0) {
+        if (ephoneTarSafePath(archiveName, destinationPath, outputPath, sizeof(outputPath)) != 0) {
             ephoneTarSetErrorFormat(errorBuffer, errorBufferSize,
-                                    "The archive contains an unsafe path: %s", combined);
+                                    "The archive contains an unsafe path: %s", archiveName);
+            free(pendingLongName);
+            pendingLongName = NULL;
             failed = 1;
             break;
         }
+        free(pendingLongName);
+        pendingLongName = NULL;
 
         if (typeFlag == '5') {
             if (ephoneTarMakeDirectories(outputPath) != 0) {

@@ -210,7 +210,7 @@ struct HomeLibraryView: View {
 
     private var coreBanner: some View {
         Button(action: {
-            coreSetupBrand = store.instances.first(where: { $0.brand.hasShippedCore })?.brand ?? .linux
+            refreshRuntimeState()
             activeSheet = .core
         }) {
             HStack(spacing: 10) {
@@ -386,20 +386,40 @@ struct HomeLibraryView: View {
 
     private func refreshRuntimeState() {
         jitStatus = JITDetector.current()
-        if let instance = store.instances.first(where: { $0.brand.hasShippedCore }) {
-            coreSetupBrand = instance.brand
+        let shipped = store.instances.filter { $0.brand.hasShippedCore }
+        var missingBrand: PhoneBrand?
+        var missingArchitecture: PhoneArchitecture?
+        var checked = Set<String>()
+        for instance in shipped {
             let manifest = DeviceManifest.load(from: instance.directoryURL)
-            coreSetupArchitecture = manifest?.resolvedArchitecture(for: instance.brand) ?? instance.brand.architecture
+            let architecture = manifest?.resolvedArchitecture(for: instance.brand) ?? instance.brand.architecture
+            let key = "\(instance.brand.rawValue)-\(architecture.rawValue)"
+            if !checked.insert(key).inserted { continue }
+            let report = QEMUCoreSupport.report(for: instance.brand, architecture: architecture)
+            if !(report.isAvailable || report.isFileFound) {
+                missingBrand = instance.brand
+                missingArchitecture = architecture
+                break
+            }
+        }
+        // A core in the bundle or in Documents/cores is loaded when a phone
+        // boots, so a found core file counts as installed. With several
+        // phones, every phone must have its architecture's core; the core
+        // banner opens Core Setup for the phone that is missing one.
+        if let instance = shipped.first {
+            coreSetupBrand = missingBrand ?? instance.brand
+            if let missingArchitecture = missingArchitecture {
+                coreSetupArchitecture = missingArchitecture
+            } else {
+                let manifest = DeviceManifest.load(from: instance.directoryURL)
+                coreSetupArchitecture = manifest?.resolvedArchitecture(for: instance.brand) ?? instance.brand.architecture
+            }
+            coreInstalled = missingBrand == nil
         } else {
             coreSetupBrand = .linux
             coreSetupArchitecture = .aarch64
+            coreInstalled = QEMUCoreSupport.hasAnyCore()
         }
-        let report = QEMUCoreSupport.report(for: coreSetupBrand, architecture: coreSetupArchitecture)
-        // A core in the bundle or in Documents/cores is loaded when a phone
-        // boots, so a found core file counts as installed. Asking for a core
-        // loaded right now showed "Core file found — not loaded" on every
-        // fresh launch, before the first boot had loaded anything.
-        coreInstalled = report.isAvailable || report.isFileFound
     }
 
     private func clone(_ instance: VirtualPhoneInstance) {

@@ -119,6 +119,14 @@ int64_t ephone_inflate_raw(const char *sourcePath,
         }
 
         size_t produced = bufferSize - stream.avail_out;
+        if (expectedSize > 0 && (written > expectedSize || (uint64_t)produced > expectedSize - written)) {
+            /* Stop a lying header before the file fills the disk. */
+            failure = 1;
+            NSString *message = [NSString stringWithFormat:
+                @"Size mismatch: expected %llu bytes, the data is larger.", expectedSize];
+            ephoneSetInflateError(errorBuffer, errorBufferSize, message);
+            break;
+        }
         if (produced > 0) {
             errno = 0;
             if (fwrite(output, 1, produced, destination) != produced) {
