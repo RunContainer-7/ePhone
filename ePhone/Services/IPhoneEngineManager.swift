@@ -325,7 +325,7 @@ final class IPhoneEngineManager: ObservableObject {
     }
 
     private func publishFrame(_ iphone: OpaquePointer) {
-        var rgba = [UInt8](repeating: 0, count: Int(S5L_IPHONE_FRAME_RGBA_BYTES))
+        var rgba = [UInt8](repeating: 0, count: Int(S5L_IPHONE_FRAME_WIDTH) * Int(S5L_IPHONE_FRAME_HEIGHT) * 4)
         var width: Int32 = 0
         var height: Int32 = 0
         let rc = rgba.withUnsafeMutableBytes { bytes -> Int32 in

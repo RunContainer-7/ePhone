@@ -273,6 +273,10 @@ struct IPhoneScreenView: View {
         }
     }
 
+    private var bootTitle: String {
+        engine.state == .failed ? "Try Again" : "Boot"
+    }
+
     @ViewBuilder
     private var statusArea: some View {
         if let error = engine.state.errorText {
@@ -343,7 +347,7 @@ struct IPhoneScreenView: View {
                 .buttonStyle(PlainButtonStyle())
             } else {
                 Button(action: { engine.boot() }) {
-                    Label(engine.state == .failed ? "Try Again" : "Boot", systemImage: "play.fill")
+                    Label(bootTitle, systemImage: "play.fill")
                         .font(.system(size: 12, weight: .bold, design: .rounded))
                         .foregroundColor(.black)
                         .frame(maxWidth: .infinity)
