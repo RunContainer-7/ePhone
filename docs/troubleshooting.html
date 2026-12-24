@@ -58,7 +58,7 @@
     <a href="build.html">Build from source</a>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/ePhone-ios/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v2.2.6 · build 66<br>iOS 15.0 or later</div>
+    <div class="side-meta">v2.2.6 · build 67<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
@@ -141,7 +141,7 @@
     <p>Without JIT, ePhone interprets each guest instruction in software: correct, but slow. A first boot can take minutes. <a href="faq.html#jit">How to turn on JIT</a>.</p>
     <ul>
       <li>Windows 10 Mobile 14393 is much slower than the PC test. Give it a long time, or try again later with JIT.</li>
-      <li>Things that help a little: close other apps, keep the iPhone on power, choose a lower RAM value with the phone card's <strong>RAM</strong> button, and do not tap the screen during the first boot.</li>
+      <li>Things that help a little: close other apps, keep the iPhone on power, choose a lower RAM value in <strong>Settings → RAM tuning</strong> (or the <strong>RAM</strong> action on the phone row), and do not tap the screen during the first boot.</li>
     </ul>
 
     <h2 id="linux-wait">The Linux phone does not start</h2>
@@ -157,7 +157,7 @@
     </ul>
 
     <h2 id="delete">A phone will not delete</h2>
-    <p>Close the phone first, then tap the trash button on the card or use the <strong>…</strong> menu and choose Delete. If iOS cannot remove the folder, ePhone shows the reason. You can also delete the folder in Files while ePhone is closed. <a href="data.html#delete">Delete and backup notes</a>.</p>
+    <p>Close the phone first, then swipe left on the phone row in the Library and tap <strong>Delete</strong>, or long-press the row and choose <strong>Delete</strong>. If iOS cannot remove the folder, ePhone shows the reason. You can also delete the folder in Files while ePhone is closed. <a href="data.html#delete">Delete and backup notes</a>.</p>
 
     <h2 id="keys">Taps or hardware keys do nothing</h2>
     <p>Input only works while the engine is running. Taps are ignored while the phone is preparing or the guest is not drawing yet. ePhone sends touch positions and a small set of hardware keys (home, back, power and volume); guests with an on-screen keyboard bring their own. The x86 presets (Ubuntu Touch, LuneOS, BlackBerry 10) use the USB tablet and keyboard, so taps and typing reach the guest.</p>

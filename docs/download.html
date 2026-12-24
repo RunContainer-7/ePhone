@@ -4,19 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Download ePhone · ePhone Docs</title>
-  <meta name="description" content="Download ePhone 2.2.6 build 66 for iPhone and iPad. Get the IPA, its SHA-256, install steps and what is new, in plain language.">
+  <meta name="description" content="Download ePhone 2.2.6 build 67 for iPhone and iPad. Get the IPA, its SHA-256, install steps and what is new, in plain language.">
   <link rel="icon" type="image/png" href="assets/icon.png">
   <link rel="apple-touch-icon" href="assets/icon.png">
   <link rel="stylesheet" href="assets/style.css">
   <meta name="theme-color" content="#06080b">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Download ePhone · ePhone Docs">
-  <meta property="og:description" content="Download ePhone 2.2.6 build 66 for iPhone and iPad. Get the IPA, its SHA-256, install steps and what is new, in plain language.">
+  <meta property="og:description" content="Download ePhone 2.2.6 build 67 for iPhone and iPad. Get the IPA, its SHA-256, install steps and what is new, in plain language.">
   <meta property="og:image" content="https://ephone-ios.github.io/ePhone/assets/icon.png">
   <meta property="og:url" content="https://ephone-ios.github.io/ePhone/download.html">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Download ePhone · ePhone Docs">
-  <meta name="twitter:description" content="Download ePhone 2.2.6 build 66 for iPhone and iPad. Get the IPA, its SHA-256, install steps and what is new, in plain language.">
+  <meta name="twitter:description" content="Download ePhone 2.2.6 build 67 for iPhone and iPad. Get the IPA, its SHA-256, install steps and what is new, in plain language.">
   <link rel="canonical" href="https://ephone-ios.github.io/ePhone/download.html">
   <script src="assets/site.js" defer></script>
 </head>
@@ -58,22 +58,22 @@
     <a href="build.html">Build from source</a>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/ePhone-ios/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v2.2.6 · build 66<br>iOS 15.0 or later</div>
+    <div class="side-meta">v2.2.6 · build 67<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
   <main class="content" id="content">
 <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Docs</a><span class="sep">/</span><span>Download</span></nav>
     <h1>Download ePhone</h1>
-    <p class="lead">Version 2.2.6, build 66. The free IPA for iPhone and iPad, with the app and the emulator engines inside.</p>
+    <p class="lead">Version 2.2.6, build 67. The free IPA for iPhone and iPad, with the app and the emulator engines inside.</p>
 
     <div class="download-card">
       <img class="dl-icon" src="assets/icon.png" alt="ePhone app icon">
       <div class="dl-main">
         <h3>ePhone 2.2.6</h3>
-        <p class="dl-sub">Ad-hoc IPA for iPhone and iPad. Build 66.</p>
+        <p class="dl-sub">Ad-hoc IPA for iPhone and iPad. Build 67.</p>
         <div class="dl-meta"><span>iOS 15.0+</span><span>·</span><span>64.0 MB</span><span>·</span><span>arm64</span></div>
-        <div class="sha"><span class="sha-label">SHA-256</span><code id="sha-value">edd40da2844cb5c9e3b3387c1c854b2c18c56667283bd7c1fca897055ae131b4</code><button type="button" data-copy="#sha-value">copy</button></div>
+        <div class="sha"><span class="sha-label">SHA-256</span><code id="sha-value">3e5257f5ff90e6419bdbd91afccf6e4a7c94d115a8fc963c9dc973ca2466910b</code><button type="button" data-copy="#sha-value">copy</button></div>
       </div>
       <div class="dl-actions">
         <a class="btn primary" href="download/ePhone-2.2.6-adhoc.ipa" download="ePhone-2.2.6-adhoc.ipa">Download IPA</a>
@@ -86,15 +86,14 @@
       <p>Apple does not let an ad-hoc IPA install from a browser. Sign it with your own certificate, or install it with TrollStore on a supported iOS version. Tools, certificate rules and steps are on the <a href="installation.html">Install ePhone</a> page.</p>
     </div>
 
-    <h2 id="new">What is new in build 66</h2>
-    <p>Build 66 fixes stability bugs across the whole app. It makes unpacking, installs, downloads and the emulator screen safer and more reliable.</p>
+    <h2 id="new">What is new in build 67</h2>
+    <p>Build 67 makes the app look and feel like a native SwiftUI app and adds a Settings tab. No new assets or libraries were added, so the app size is about the same.</p>
     <ul>
-      <li><strong>Safer unpacking.</strong> ZIP and tar.gz unpacking now rejects bad sizes and offsets before they can crash the app or fill the disk, and long file names in tar.gz archives are kept whole instead of being cut to another name.</li>
-      <li><strong>Installs fail clearly.</strong> Kernel, ramdisk and bundled firmware copies now report an error when they fail instead of leaving a phone that cannot boot. A LuneOS or BlackBerry package with only split <code>-s0</code> VMDK extents and no disk descriptor is rejected with a clear message.</li>
-      <li><strong>Screen and touch fixes.</strong> The emulator display restarts after it leaves and re-enters the window, so it no longer freezes after switching back. Touches past the ten hardware slots are ignored instead of using an invalid slot.</li>
-      <li><strong>Download and GSI fixes.</strong> A finished or cancelled download no longer sends more progress updates. The free-space check during a GSI download no longer races with the result.</li>
-      <li><strong>Core checks and x86 BIOS.</strong> The &ldquo;core missing&rdquo; banner now opens Core Setup for the phone that is actually missing its core. The app counts the ARM64 and x86 cores (including the Linux x86 core), and a virtio-gpu x86 preset needs only SeaBIOS, not the std VGA ROM.</li>
-      <li><strong>Path checks.</strong> Relative path conversion now needs a folder boundary, so a sibling folder with the same name prefix is not treated as part of the app's Documents folder.</li>
+      <li><strong>Native tab bar and home screen.</strong> A bottom tab bar switches between Library and Settings. The Library is now a standard grouped SwiftUI list with a large title, a + button in the toolbar, a compact row for each phone with a Boot button, and swipe or long-press actions for RAM, clone and delete. The old custom dark cards and tiny text are gone.</li>
+      <li><strong>Settings tab.</strong> One place for this iPhone's model, chip, iOS, CPU and memory; RAM tuning with per-phone settings and <strong>Optimise all phones</strong>; JIT and signing status with the full details sheet; emulator core status and core setup; storage info (free space, total space and the size of the phone folders); and credits and licences.</li>
+      <li><strong>Home button in the emulator.</strong> The emulator top bar now has a Home button that stops the phone and returns to the Library.</li>
+      <li><strong>Shared core status.</strong> The Library banner and the Settings tab use the same core check, so they always point at the same phone and architecture.</li>
+      <li><strong>Small fixes.</strong> The ePhone data size now shows zero correctly, the Boot button keeps dark text on bright brand colours, and in-app notes point to Settings for RAM changes.</li>
     </ul>
 
     <h2 id="inside">What is in this download</h2>
@@ -133,12 +132,13 @@
     <h2 id="verify">Verify the file</h2>
     <p>Check the SHA-256 before you sign the IPA. The value is also in <a href="download/SHA256.txt">SHA256.txt</a>.</p>
     <pre><code>shasum -a 256 ePhone-2.2.6-adhoc.ipa
-# 7fa907daad5643b8d3aaa2cb06df9e390f4a3ff346691dd4f74292c50497c441</code></pre>
-    <p>The file is 63,957,828 bytes. On Windows you can use <code>certutil -hashfile ePhone-2.2.6-adhoc.ipa SHA256</code>.</p>
+# 3e5257f5ff90e6419bdbd91afccf6e4a7c94d115a8fc963c9dc973ca2466910b</code></pre>
+    <p>The file is 63,979,060 bytes. On Windows you can use <code>certutil -hashfile ePhone-2.2.6-adhoc.ipa SHA256</code>.</p>
 
     <h2 id="record">Earlier versions</h2>
     <p>Main changes from older builds. Full history: <a href="https://github.com/ePhone-ios/ePhone/commits/main">GitHub</a>.</p>
     <ul>
+      <li><strong>Build 66:</strong> whole-app stability fixes: safer ZIP and tar.gz unpacking, clearer firmware install errors, display restart after switching back, download and GSI race fixes, better core and x86 BIOS checks, and path boundary checks.</li>
       <li><strong>Build 65:</strong> the Linux, Palm and BlackBerry tiles boot on the x86 core, local BlackBerry simulator ZIP and <code>.vmdk</code> files work, the Create screen text follows the selected file or link, and the LuneOS PC-test notes are more exact.</li>
       <li><strong>Build 64:</strong> the Linux, Palm and BlackBerry tiles boot on the x86 core: the Linux preset downloads a hosted Ubuntu Touch x86-64 image, Palm unpacks the official LuneOS emulator disk, and BlackBerry unpacks the simulator disk from its installer; imported Linux disks stay arm64 UEFI disks.</li>
       <li><strong>Build 63:</strong> fixes the last old brand name inside the Xubit download and updates its checksum.</li>
