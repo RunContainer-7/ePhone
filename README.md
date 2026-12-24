@@ -36,7 +36,7 @@ ePhone does not carry any phone system inside the app. When you create a phone, 
 
 ## Get ePhone
 
-Download the free IPA from the [download page](https://ephone-ios.github.io/ePhone/download/). The current version is 2.2.6, build 68 (64.3 MB), and it needs iOS 15.0 or later.
+Download the free IPA from the [download page](https://ephone-ios.github.io/ePhone/download/). The current version is 2.2.6, build 69 (64.3 MB), and it needs iOS 15.0 or later.
 
 The IPA is ad-hoc signed, so sign it again with your own Apple ID before you install it. AltStore, SideStore, Sideloadly, Feather or Scarlet all work, or you can use Xcode. TrollStore and LiveContainer also work on supported iOS versions. If you want to try JIT, pick a **development certificate**.
 

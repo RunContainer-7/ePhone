@@ -102,7 +102,7 @@ struct SettingsView: View {
         } header: {
             Text("RAM tuning")
         } footer: {
-            Text("The recommended RAM comes from this iPhone's memory headroom. Plain-files phones are skipped because they do not start QEMU.")
+            Text("The recommended RAM comes from this iPhone's memory headroom. Firmware-file phones are skipped because they do not start QEMU.")
         }
     }
 
@@ -168,7 +168,7 @@ struct SettingsView: View {
             parts.append("\(summary.unchanged) already at the recommended RAM")
         }
         if summary.skipped > 0 {
-            parts.append("skipped \(summary.skipped) plain-files phone\(summary.skipped == 1 ? "" : "s")")
+            parts.append("skipped \(summary.skipped) firmware-file phone\(summary.skipped == 1 ? "" : "s")")
         }
         if summary.failed > 0 {
             parts.append("\(summary.failed) could not be saved")

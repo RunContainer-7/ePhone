@@ -258,7 +258,7 @@ struct DeviceOptimizerSheet: View {
                     .background(Capsule().fill(accent))
                 }
                 .buttonStyle(PlainButtonStyle())
-                Text("Sets the recommended RAM on every QEMU phone in your library. Plain-files phones and the fixed-RAM iPhone 3G are skipped.")
+                Text("Sets the recommended RAM on every QEMU phone in your library. Firmware-file phones and the fixed-RAM iPhone 3G are skipped.")
                     .font(.system(size: 9.5, weight: .medium, design: .rounded))
                     .foregroundColor(.white.opacity(0.45))
                     .fixedSize(horizontal: false, vertical: true)
@@ -293,7 +293,7 @@ struct DeviceOptimizerSheet: View {
             parts.append("\(summary.unchanged) already at the recommended RAM")
         }
         if summary.skipped > 0 {
-            parts.append("skipped \(summary.skipped) plain-files phone\(summary.skipped == 1 ? "" : "s")")
+            parts.append("skipped \(summary.skipped) firmware-file phone\(summary.skipped == 1 ? "" : "s")")
         }
         if summary.failed > 0 {
             parts.append("\(summary.failed) could not be saved")
