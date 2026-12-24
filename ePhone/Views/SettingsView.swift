@@ -15,7 +15,8 @@ struct SettingsView: View {
     @State private var jitStatus = JITDetector.current()
     @State private var profile = DeviceProfile.current()
     @State private var optimizeMessage: String?
-    @State private var coreTarget = CoreSetupTarget(brand: .linux, architecture: .aarch64, installed: true)
+    @State private var optimizeFailed = false
+    @State private var coreTarget = CoreSetupTarget(brand: .linux, architecture: .aarch64, installed: QEMUCoreSupport.hasAnyCore())
     @State private var storage = StorageSummary()
     @State private var activeSheet: SettingsSheet?
 
@@ -39,7 +40,7 @@ struct SettingsView: View {
             .sheet(item: $activeSheet, onDismiss: { refresh() }) { sheet in
                 switch sheet {
                 case .jit:
-                    JITStatusSheet(status: jitStatus, onChange: { _ in refresh() })
+                    JITStatusSheet(status: jitStatus, coreTarget: coreTarget, onChange: { _ in refresh() })
                 case .core:
                     CoreSetupSheet(brand: coreTarget.brand, architecture: coreTarget.architecture) {
                         refresh()
@@ -90,9 +91,9 @@ struct SettingsView: View {
                 }
             }
             if let message = optimizeMessage {
-                Label(message, systemImage: "checkmark.circle.fill")
+                Label(message, systemImage: optimizeFailed ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
                     .font(.footnote)
-                    .foregroundColor(.green)
+                    .foregroundColor(optimizeFailed ? .orange : .green)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Button(action: { activeSheet = .phoneChecks }) {
@@ -108,6 +109,7 @@ struct SettingsView: View {
     private func ramRow(_ instance: VirtualPhoneInstance) -> some View {
         let manifest = DeviceManifest.load(from: instance.directoryURL)
         let plainFiles = manifest?.guestProfile == "plainfiles"
+        let fixedIPhone = instance.brand == .iphone
         let limits = GuestResources.ramLimits(brand: instance.brand,
                                               manifest: manifest,
                                               gsiAttached: GSIImporter.isGSIPhone(instance))
@@ -117,11 +119,17 @@ struct SettingsView: View {
         if plainFiles {
             detail = "Plain files · QEMU is not started"
             color = .secondary
+        } else if fixedIPhone {
+            detail = "Fixed \(SystemMetrics.ramText(limits.maximumMB)) · S5LBox engine"
+            color = .secondary
         } else {
             detail = "Stored \(SystemMetrics.ramText(instance.ramMB)) · Recommended \(SystemMetrics.ramText(recommended))"
             color = instance.ramMB == recommended ? .green : .orange
         }
-        return Button(action: { activeSheet = .ram(instance) }) {
+        return Button(action: {
+            guard !plainFiles, !fixedIPhone else { return }
+            activeSheet = .ram(instance)
+        }) {
             HStack(spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(instance.name)
@@ -135,14 +143,17 @@ struct SettingsView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 4)
-                Image(systemName: "chevron.right")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundColor(.gray.opacity(0.6))
+                if !plainFiles && !fixedIPhone {
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundColor(.gray.opacity(0.6))
+                }
             }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Change RAM for \(instance.name)")
+        .disabled(plainFiles)
+        .accessibilityLabel(plainFiles ? "\(instance.name), plain files, RAM not used" : (fixedIPhone ? "\(instance.name), fixed RAM" : "Change RAM for \(instance.name)"))
     }
 
     private func optimiseAll() {
@@ -166,6 +177,7 @@ struct SettingsView: View {
         if summary.failed > 0, let error = summary.firstError {
             text += " \(error)"
         }
+        optimizeFailed = summary.failed > 0
         optimizeMessage = text
     }
 
@@ -334,7 +346,7 @@ struct CreditsView: View {
     var body: some View {
         List {
             Section {
-                Text("ePhone is a native SwiftUI app that runs phone systems with QEMU and its own small ARM test engine.")
+                Text("ePhone is a native SwiftUI app that runs phone systems with QEMU and the S5LBox S5L8900 engine for classic iPhone.")
                     .font(.subheadline)
             } header: {
                 Text("ePhone")
@@ -345,7 +357,8 @@ struct CreditsView: View {
                 creditRow("UTM", "The QEMU 10.0.12 source and the shared-library build patch. GPL-2.0-or-later.")
                 creditRow("Husk", "The iOS cross-compile recipe for QEMU and its dependencies.")
                 creditRow("ePhone adapter", "Entry point, framebuffer, touch, keys, quit and the JIT hooks. GPL-2.0-or-later.")
-                creditRow("ePhone ARMv6 engine", "Original CPU, devices, test ROM and tests. It runs a hardware test, not iPhone OS.")
+                creditRow("S5LBox engine", "S5L8900 emulator core, ARMv6 CPU, iPhone OS 3 boot path and writable disk builder for the iPhone tile. MIT, by j0shua-SYSON.")
+                creditRow("ePhone ARMv6 engine", "Original CPU, devices, test ROM and tests in Engine/.")
             } header: {
                 Text("Emulator engines")
             }

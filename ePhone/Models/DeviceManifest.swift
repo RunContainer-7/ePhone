@@ -186,7 +186,10 @@ struct GuestResources: Equatable {
         let rawMin: Int
         let rawMax: Int
         var preferred: Int?
-        if brand == .quantumOS || profile == "quantumos" || preset?.id == FirmwareCatalog.quantumOS.id {
+        if brand == .iphone || profile == "iphone3g" {
+            // The S5LBox S5L8900 machine has the iPhone 3G's fixed 128 MB.
+            return GuestRAMLimits(minimumMB: 128, maximumMB: 128, preferredMB: 128)
+        } else if brand == .quantumOS || profile == "quantumos" || preset?.id == FirmwareCatalog.quantumOS.id {
             rawMin = 512
             rawMax = quantumMaxMemoryMB
         } else if profile == "x86-vm" || profile == "windows-x86" || preset?.guestArchitecture == .x86 {

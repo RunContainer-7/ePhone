@@ -12,5 +12,6 @@
 #import "ZipInflate.h"
 #import "TarGzExtract.h"
 #import "EPEngine.h"
+#import "s5l_iphone.h"
 
 #endif /* BridgingHeader_h */

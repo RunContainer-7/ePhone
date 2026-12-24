@@ -86,8 +86,11 @@ struct CreatePhoneSheetView: View {
         .navigationViewStyle(StackNavigationViewStyle())
         .preferredColorScheme(.dark)
         .fullScreenCover(isPresented: $showEngine) {
-            OriginalEngineView()
-                .ignoresSafeArea()
+            IPhoneSetupView(store: store, onDone: {
+                showEngine = false
+                presentationMode.wrappedValue.dismiss()
+            })
+            .ignoresSafeArea()
         }
         .sheet(item: $activeSheet) { sheet in
             switch sheet {
@@ -139,43 +142,6 @@ struct CreatePhoneSheetView: View {
                     brandTile(brand: brand)
                 }
             }
-            Button(action: { showEngine = true }) {
-                HStack(spacing: 10) {
-                    ZStack {
-                        Circle()
-                            .fill(Color.orange.opacity(0.15))
-                            .frame(width: 30, height: 30)
-                        Image(systemName: "iphone.homebutton")
-                            .font(.system(size: 12, weight: .bold))
-                            .foregroundColor(.orange)
-                    }
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("ePhone Engine (original)")
-                            .font(.system(size: 11, weight: .bold, design: .rounded))
-                            .foregroundColor(.white.opacity(0.9))
-                        Text("ARMv6 + Thumb core. Runs an S5L8900 platform test. It is not an iPhone OS boot.")
-                            .font(.system(size: 9, weight: .medium, design: .rounded))
-                            .foregroundColor(.white.opacity(0.45))
-                            .lineLimit(3)
-                    }
-                    Spacer(minLength: 6)
-                    Image(systemName: "play.fill")
-                        .font(.system(size: 11, weight: .bold))
-                        .foregroundColor(.orange.opacity(0.8))
-                }
-                .padding(.horizontal, 11)
-                .padding(.vertical, 9)
-                .background(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .fill(Color.orange.opacity(0.06))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                .stroke(Color.orange.opacity(0.18), lineWidth: 0.7)
-                        )
-                )
-            }
-            .buttonStyle(PlainButtonStyle())
-
             Button(action: { activeSheet = .rules }) {
                 HStack(spacing: 10) {
                     ZStack {
@@ -254,10 +220,10 @@ struct CreatePhoneSheetView: View {
 
     private func brandTile(brand: PhoneBrand) -> some View {
         let isSelected = brand == selectedBrand
-        let isAvailable = brand.hasShippedCore || brand.opensPlatformTest
+        let isAvailable = brand.hasShippedCore || brand.opensIPhoneSetup
         return Button(action: {
             guard !provisioner.isBusy, isAvailable else { return }
-            if brand.opensPlatformTest {
+            if brand.opensIPhoneSetup {
                 showEngine = true
             } else {
                 selectBrand(brand)
@@ -283,7 +249,7 @@ struct CreatePhoneSheetView: View {
                         .lineLimit(1)
                 }
                 Spacer(minLength: 0)
-                if brand.opensPlatformTest {
+                if brand.opensIPhoneSetup {
                     Image(systemName: "play.circle.fill")
                         .font(.system(size: 12, weight: .bold))
                         .foregroundColor(BrandTheme.accent(brand))

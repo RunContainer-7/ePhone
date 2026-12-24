@@ -14,6 +14,7 @@ struct DeviceOptimizerSheet: View {
 
     @State private var profile = DeviceProfile.current()
     @State private var resultMessage: String?
+    @State private var resultFailed = false
 
     private let accent = BrandTheme.accent(.android)
 
@@ -258,9 +259,9 @@ struct DeviceOptimizerSheet: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let resultMessage = resultMessage {
-                Label(resultMessage, systemImage: "checkmark.circle")
+                Label(resultMessage, systemImage: resultFailed ? "exclamationmark.triangle.fill" : "checkmark.circle")
                     .font(.system(size: 10, weight: .semibold, design: .rounded))
-                    .foregroundColor(.green.opacity(0.9))
+                    .foregroundColor(resultFailed ? .orange.opacity(0.9) : .green.opacity(0.9))
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -296,6 +297,7 @@ struct DeviceOptimizerSheet: View {
         if summary.failed > 0, let error = summary.firstError {
             text += " \(error)"
         }
+        resultFailed = summary.failed > 0
         resultMessage = text
     }
 

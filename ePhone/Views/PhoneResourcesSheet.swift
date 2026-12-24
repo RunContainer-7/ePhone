@@ -50,6 +50,10 @@ struct PhoneResourcesSheet: View {
         manifest?.guestProfile == "plainfiles"
     }
 
+    private var isIPhone: Bool {
+        instance.brand == .iphone
+    }
+
     private var recommendedRAM: Int {
         DeviceProfile.current().recommendedRAM(for: limits)
     }
@@ -87,7 +91,9 @@ struct PhoneResourcesSheet: View {
                             if isPlainFiles || limits.minimumMB >= limits.maximumMB {
                                 Text(isPlainFiles
                                      ? "Plain files: QEMU is not started, so guest RAM does not apply."
-                                     : "Fixed at \(SystemMetrics.ramText(limits.maximumMB)): the current iOS memory headroom leaves no other value.")
+                                     : (isIPhone
+                                        ? "Fixed at 128 MB: iPhone OS 3 runs on the S5LBox S5L8900 machine, which has 128 MB of RAM."
+                                        : "Fixed at \(SystemMetrics.ramText(limits.maximumMB)): the current iOS memory headroom leaves no other value."))
                                     .font(.system(size: 10, weight: .semibold, design: .rounded))
                                     .foregroundColor(.white.opacity(0.6))
                                     .fixedSize(horizontal: false, vertical: true)
@@ -98,7 +104,9 @@ struct PhoneResourcesSheet: View {
                                        step: 256)
                                     .accentColor(accent)
                             }
-                            Text("The guest uses this memory only while it runs. Lower values leave more memory for iOS and other apps. Recommended for this iPhone: \(SystemMetrics.ramText(recommendedRAM)). iOS gives ePhone up to \(max(512, GuestResources.headroomAvailableMB())) MB of memory headroom now; a value above the headroom is not used.")
+                            Text(isIPhone
+                                 ? "iPhone OS 3 uses the fixed 128 MB of RAM of the iPhone 3G's S5L8900 chip. The S5LBox engine sets this automatically."
+                                 : "The guest uses this memory only while it runs. Lower values leave more memory for iOS and other apps. Recommended for this iPhone: \(SystemMetrics.ramText(recommendedRAM)). iOS gives ePhone up to \(max(512, GuestResources.headroomAvailableMB())) MB of memory headroom now; a value above the headroom is not used.")
                                 .font(.system(size: 9.5, weight: .medium, design: .rounded))
                                 .foregroundColor(.white.opacity(0.5))
                                 .fixedSize(horizontal: false, vertical: true)
@@ -111,7 +119,7 @@ struct PhoneResourcesSheet: View {
                                     .font(.system(size: 8, weight: .semibold, design: .rounded))
                                     .foregroundColor(.white.opacity(0.35))
                             }
-                            if !isPlainFiles {
+                            if !isPlainFiles && !isIPhone {
                                 Button(action: { ramMB = recommendedRAM }) {
                                     HStack(spacing: 5) {
                                         Image(systemName: "wand.and.stars")
@@ -144,6 +152,9 @@ struct PhoneResourcesSheet: View {
                             if isPlainFiles {
                                 factRow("QEMU", "Not started for this preset (plain files)")
                                 factRow("Guest RAM", "Not used")
+                            } else if isIPhone {
+                                factRow("Engine", "S5LBox S5L8900 · fixed 128 MB RAM")
+                                factRow("Stored setting", "\(instance.ramMB) MB")
                             } else {
                                 factRow("QEMU will receive", "\(previewResources.ramMB) MB RAM · \(previewResources.cpuCount) cores")
                                 factRow("Stored setting", "\(instance.ramMB) MB")
@@ -172,7 +183,9 @@ struct PhoneResourcesSheet: View {
                                 .fixedSize(horizontal: false, vertical: true)
                         }
 
-                        Text("Memory is set per phone. The value you save is stored in instance.json, and at the next boot QEMU gets it as its -m argument. RAM above the iPhone headroom can make iOS stop the app, so the range is capped at the headroom.")
+                        Text(isIPhone
+                             ? "iPhone OS 3 runs with the iPhone 3G's fixed 128 MB of RAM. There is no RAM setting to save for this phone."
+                             : "Memory is set per phone. The value you save is stored in instance.json, and at the next boot QEMU gets it as its -m argument. RAM above the iPhone headroom can make iOS stop the app, so the range is capped at the headroom.")
                             .font(.system(size: 9, weight: .medium, design: .rounded))
                             .foregroundColor(.white.opacity(0.35))
                             .fixedSize(horizontal: false, vertical: true)
@@ -189,7 +202,7 @@ struct PhoneResourcesSheet: View {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button("Save") { save() }
                         .font(.system(size: 15, weight: .bold))
-                        .disabled(isPlainFiles)
+                        .disabled(isPlainFiles || isIPhone)
                 }
             }
         }

@@ -8,6 +8,7 @@
 
 import SwiftUI
 import UIKit
+import ImageIO
 
 struct HomeLibraryView: View {
     @ObservedObject var store: LibraryStore
@@ -16,7 +17,7 @@ struct HomeLibraryView: View {
     @State private var bootTarget: VirtualPhoneInstance?
     @State private var activeAlert: LibraryAlert?
     @State private var jitStatus = JITDetector.current()
-    @State private var coreInstalled = false
+    @State private var coreInstalled = QEMUCoreSupport.hasAnyCore()
     @State private var coreSetupBrand: PhoneBrand = .android
     @State private var coreSetupArchitecture: PhoneArchitecture = .aarch64
 
@@ -68,7 +69,7 @@ struct HomeLibraryView: View {
                         Label("Docs and phone notes", systemImage: "book")
                     }
                 } footer: {
-                    Text("Every tile is experimental until an iPhone boot is confirmed. Boot support and test notes are in the docs.")
+                    Text("Setup steps, storage needs and notes for every system are in the docs.")
                 }
             }
             .listStyle(.insetGrouped)
@@ -108,7 +109,11 @@ struct HomeLibraryView: View {
             }
         }
         .fullScreenCover(item: $bootTarget, onDismiss: { store.reload(); refreshRuntimeState() }) { instance in
-            EmulatorScreenView(instance: instance)
+            if instance.brand == .iphone {
+                IPhoneScreenView(instance: instance)
+            } else {
+                EmulatorScreenView(instance: instance)
+            }
         }
         .alert(item: $activeAlert) { alert in
             switch alert {
@@ -148,7 +153,7 @@ struct HomeLibraryView: View {
                           subtitle: "\(deviceProfile.cpuCores) CPU cores · \(SystemMetrics.memoryText(deviceProfile.deviceMemoryMB)) RAM")
             }
             .buttonStyle(.plain)
-            .accessibilityLabel("My iPhone and optimise settings")
+            .accessibilityLabel("This iPhone and device check")
         } header: {
             Text("This iPhone")
         }
@@ -214,7 +219,7 @@ struct HomeLibraryView: View {
                 .foregroundColor(.secondary)
             Text("No ePhones yet")
                 .font(.headline)
-            Text("Create a phone in one tap. Xubit, Linux, Pixel, Galaxy, Redmi, Mate, Palm and BlackBerry download a ready file. Alcatel and Amazon keep plain files; Windows Phone is very slow.")
+                            Text("Create a phone in one tap. Xubit, Linux, Pixel, Galaxy, Redmi, OnePlus, OPPO, Tecno, Infinix, Mate, Palm, BlackBerry and iPhone set up in one tap. Alcatel and Amazon keep plain files; Windows Phone is very slow.")
                 .font(.footnote)
                 .foregroundColor(.secondary)
                 .multilineTextAlignment(.center)
@@ -240,8 +245,12 @@ struct HomeLibraryView: View {
     private func clone(_ instance: VirtualPhoneInstance) {
         do {
             _ = try store.clone(instance)
+            refreshRuntimeState()
         } catch {
-            activeAlert = .message(title: "Clone failed", message: error.localizedDescription)
+            // Wait for the context menu to close before showing an alert.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                activeAlert = .message(title: "Clone failed", message: error.localizedDescription)
+            }
         }
     }
 
@@ -255,7 +264,10 @@ struct HomeLibraryView: View {
     }
 
     private func delete(_ instance: VirtualPhoneInstance) {
-        if store.delete(instance) { return }
+        if store.delete(instance) {
+            refreshRuntimeState()
+            return
+        }
         let detail = store.lastError ?? "The device folder could not be removed."
         // The alert binding is cleared while the confirmation alert dismisses,
         // so present the error after that alert has closed.
@@ -356,10 +368,10 @@ struct DeviceLibraryRow: View {
         }
         .padding(.vertical, 4)
         .contextMenu {
-            Button(action: onBoot) {
+            Button(action: { afterMenuDismiss(onBoot) }) {
                 Label("Boot", systemImage: "play.fill")
             }
-            Button(action: onRAM) {
+            Button(action: { afterMenuDismiss(onRAM) }) {
                 Label("Change RAM", systemImage: "memorychip")
             }
             Button(action: onClone) {
@@ -380,8 +392,35 @@ struct DeviceLibraryRow: View {
                 Label("RAM", systemImage: "memorychip")
             }
         }
-        .onAppear {
-            thumbnail = UIImage(contentsOfFile: instance.snapshotThumbnailURL.path)
+        .onAppear { loadThumbnail() }
+    }
+
+    /// Sheets presented in the same frame as a context-menu tap can be
+    /// dropped; wait for the menu to close first.
+    private func afterMenuDismiss(_ action: @escaping () -> Void) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: action)
+    }
+
+    /// Downsample off the main thread so a full-size snapshot never stalls
+    /// scrolling or stays decoded in memory.
+    private func loadThumbnail() {
+        let url = instance.snapshotThumbnailURL
+        guard FileManager.default.fileExists(atPath: url.path) else { return }
+        DispatchQueue.global(qos: .userInitiated).async {
+            let options: [CFString: Any] = [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceCreateThumbnailWithTransform: true,
+                kCGImageSourceThumbnailMaxPixelSize: 180,
+                kCGImageSourceShouldCacheImmediately: true,
+            ]
+            guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+                  let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
+                return
+            }
+            let thumbnail = UIImage(cgImage: image)
+            DispatchQueue.main.async {
+                self.thumbnail = thumbnail
+            }
         }
     }
 

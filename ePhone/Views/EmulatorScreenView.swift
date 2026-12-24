@@ -98,15 +98,13 @@ struct EmulatorScreenView: View {
     private var topBar: some View {
         HStack(spacing: 12) {
             Button(action: { presentationMode.wrappedValue.dismiss() }) {
-                Label("Home", systemImage: "house.fill")
-                    .font(.system(size: 11, weight: .semibold, design: .rounded))
+                Image(systemName: "house.fill")
+                    .font(.system(size: 13, weight: .bold))
                     .foregroundColor(.white.opacity(0.9))
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 7)
-                    .background(Capsule().fill(Color.white.opacity(0.1)))
+                    .frame(width: 34, height: 34)
+                    .background(Circle().fill(Color.white.opacity(0.1)))
             }
             .buttonStyle(PlainButtonStyle())
-            .fixedSize()
             .accessibilityLabel("Home")
 
             VStack(alignment: .leading, spacing: 2) {

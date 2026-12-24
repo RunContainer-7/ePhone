@@ -26,7 +26,7 @@ settings:
     SWIFT_VERSION: "5.0"
     IPHONEOS_DEPLOYMENT_TARGET: "15.0"
     MARKETING_VERSION: "2.2.6"
-    CURRENT_PROJECT_VERSION: "67"
+    CURRENT_PROJECT_VERSION: "68"
     TARGETED_DEVICE_FAMILY: "1,2"
     ENABLE_BITCODE: NO
     ENABLE_USER_SCRIPT_SANDBOXING: NO
@@ -52,6 +52,14 @@ targets:
           - "ep_bus.h"
           - "ep_cpu.h"
           - "ep_rom.h"
+      # S5LBox S5L8900 engine for the iPhone tile (MIT). tests/ is host-only.
+      - path: Engine/s5lbox
+        name: S5LBoxEngine
+        excludes:
+          - "tests/**"
+          - "README.md"
+          - "NOTICE.md"
+          - "LICENSE"
     dependencies:
       - package: SWCompression
         product: SWCompression
@@ -101,6 +109,13 @@ targets:
         HEADER_SEARCH_PATHS:
           - "$(SRCROOT)/Engine/include"
           - "$(SRCROOT)/Engine/src"
+          - "$(SRCROOT)/Engine/s5lbox"
+          - "$(SRCROOT)/Engine/s5lbox/core/include"
+          - "$(SRCROOT)/Engine/s5lbox/core/src"
+          - "$(SRCROOT)/Engine/s5lbox/core/src/soc"
+          - "$(SRCROOT)/Engine/s5lbox/core/src/arm"
+          - "$(SRCROOT)/Engine/s5lbox/app"
+          - "$(SRCROOT)/Engine/s5lbox/tools"
         GCC_C_LANGUAGE_STANDARD: c11
         # The interpreter is the whole workload. Keep it optimized.
         GCC_OPTIMIZATION_LEVEL: 3

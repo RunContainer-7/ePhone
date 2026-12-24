@@ -16,14 +16,18 @@ struct JITStatusSheet: View {
     @State private var coreSummary: String
     @State private var coreIsJIT: Bool
     @State private var copied = false
+    private let coreTarget: CoreSetupTarget?
     var onChange: ((JITStatus) -> Void)?
 
-    init(status: JITStatus, onChange: ((JITStatus) -> Void)? = nil) {
+    init(status: JITStatus,
+         coreTarget: CoreSetupTarget? = nil,
+         onChange: ((JITStatus) -> Void)? = nil) {
         let loaded = Self.loadedCoreSummary()
         _status = State(initialValue: status)
-        _coreInstalled = State(initialValue: QEMUCoreSupport.hasAnyCore())
+        _coreInstalled = State(initialValue: coreTarget?.installed ?? QEMUCoreSupport.hasAnyCore())
         _coreSummary = State(initialValue: loaded.text)
         _coreIsJIT = State(initialValue: loaded.isJIT)
+        self.coreTarget = coreTarget
         self.onChange = onChange
     }
 
@@ -312,7 +316,7 @@ struct JITStatusSheet: View {
 
     private func refresh(notify: Bool) {
         status = JITDetector.current()
-        coreInstalled = QEMUCoreSupport.hasAnyCore()
+        coreInstalled = coreTarget?.installed ?? QEMUCoreSupport.hasAnyCore()
         let loaded = Self.loadedCoreSummary()
         coreSummary = loaded.text
         coreIsJIT = loaded.isJIT
