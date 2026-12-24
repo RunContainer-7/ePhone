@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FAQ · ePhone Docs</title>
+  <meta name="description" content="Short answers about ePhone: what it can run, JIT, signing, iPhone OS, RAM limits, speed, updates, privacy and more.">
+  <link rel="icon" type="image/png" href="/ePhone/assets/icon.png">
+  <link rel="apple-touch-icon" href="/ePhone/assets/icon.png">
+  <link rel="stylesheet" href="/ePhone/assets/style.css">
+  <meta name="theme-color" content="#06080b">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="FAQ · ePhone Docs">
+  <meta property="og:description" content="Short answers about ePhone: what it can run, JIT, signing, iPhone OS, RAM limits, speed, updates, privacy and more.">
+  <meta property="og:image" content="https://ephone-ios.github.io/ePhone/assets/icon.png">
+  <meta property="og:url" content="https://ephone-ios.github.io/ePhone/faq/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="FAQ · ePhone Docs">
+  <meta name="twitter:description" content="Short answers about ePhone: what it can run, JIT, signing, iPhone OS, RAM limits, speed, updates, privacy and more.">
+  <link rel="canonical" href="https://ephone-ios.github.io/ePhone/faq/">
+  <script src="/ePhone/assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+
+<header class="topbar">
+  <a class="brand" href="/ePhone/"><img src="/ePhone/assets/icon.png" alt=""><span>ePhone</span><span class="docs-badge">Docs</span></a>
+  <button class="search-button" type="button" data-search-open aria-label="Search the docs">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+    <span class="search-label">Search docs</span><kbd>⌘ K</kbd>
+  </button>
+  <nav class="top-actions" aria-label="Top links">
+    <a class="top-download" href="/ePhone/download/">Download</a>
+    <a href="https://github.com/ePhone-ios/ePhone">GitHub</a>
+    <button class="icon-button" type="button" data-theme-toggle aria-label="Switch theme">☾</button>
+    <button class="menu-button" type="button" data-menu-toggle aria-label="Open menu" aria-expanded="false">☰</button>
+  </nav>
+</header>
+
+<div class="layout">
+  <aside class="sidebar" aria-label="Docs navigation">
+    <p class="side-label">Start</p>
+    <a href="/ePhone/">Overview</a>
+    <a href="/ePhone/getting-started/">Getting started</a>
+    <a href="/ePhone/installation/">Install ePhone</a>
+    <a href="/ePhone/download/">Download</a>
+    <p class="side-label">Phones</p>
+    <a href="/ePhone/brands/">Choose a phone</a>
+    <a href="/ePhone/quantumos/">Xubit · QuantumOS</a>
+    <a href="/ePhone/linux/">Linux phone</a>
+    <a href="/ePhone/images/">Images and downloads</a>
+    <a href="/ePhone/data/">Data and backup</a>
+    <a href="/ePhone/troubleshooting/">Troubleshooting</a>
+    <a href="/ePhone/faq/">FAQ</a>
+    <p class="side-label">For developers</p>
+    <a href="/ePhone/engine/">S5LBox iPhone engine</a>
+    <a href="/ePhone/core/">QEMU engine</a>
+    <a href="/ePhone/build/">Build from source</a>
+    <a href="/ePhone/credits/">Credits and licenses</a>
+    <a href="https://github.com/ePhone-ios/ePhone/actions" class="side-external">Build runs</a>
+    <div class="side-meta">v2.2.6 · build 68<br>iOS 15.0 or later</div>
+  </aside>
+  <div class="nav-overlay"></div>
+
+  <main class="content" id="content">
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="/ePhone/">Docs</a><span class="sep">/</span><span>FAQ</span></nav>
+    <h1>FAQ</h1>
+    <p class="lead">Short answers to the questions people ask most. Each answer links to the page with the full story.</p>
+
+    <h2 id="real">Does ePhone really run a phone?</h2>
+    <p>Yes. ePhone runs real emulator engines and real guest systems, with no fake boot animation and nothing streamed from a server. Xubit boots and opens its apps, and Windows 10 Mobile reaches the Start screen. The engines and firmware are inside the IPA; each phone system is downloaded separately or supplied by you.</p>
+
+    <h2 id="jit">Do I need JIT or StikDebug?</h2>
+    <p>No. ePhone works out of the box on the interpreter engine, and most people never need JIT. JIT is an optional speed boost: it runs guest code faster, but it needs a development certificate and a helper such as Xcode, another debugger, or StikDebug on newer iPhones. To try it, open <strong>Settings → JIT and signing → JIT and signing details</strong> and tap <strong>Enable JIT in StikDebug</strong>. If JIT memory is not available, ePhone uses the interpreter instead. <a href="/ePhone/core/#jit">Technical details</a>.</p>
+
+    <h2 id="signing">Why must I sign the IPA?</h2>
+    <p>Apple only installs apps signed with a certificate and a profile. The ePhone download is ad-hoc signed, so your signing tool adds your own signature. On supported iOS versions, TrollStore installs the IPA without a certificate. <a href="/ePhone/installation/">Install ePhone</a> lists the tools, certificate lifetimes and steps.</p>
+
+    <h2 id="livecontainer">Can I run ePhone in LiveContainer?</h2>
+    <p>Yes, with one extra tap. LiveContainer has to sign ePhone and its emulator libraries with a working certificate. Stop ePhone, open its settings in LiveContainer and tap <strong>Force Sign</strong> before the first launch. <a href="/ePhone/troubleshooting/#livecontainer">LiveContainer steps</a>.</p>
+
+    <h2 id="paid">Do I need a paid Apple Developer account?</h2>
+    <p>No. A free Apple ID certificate works with AltStore, SideStore, Sideloadly, Scarlet and LiveContainer; you refresh it every 7 days. A paid Apple Developer account gives a 1-year certificate and works with every tool. <a href="/ePhone/installation/#certificate">Certificate details</a>.</p>
+
+    <h2 id="iphone">Can ePhone boot an iPhone?</h2>
+    <p>Yes. The iPhone tile runs real iPhone OS 3.1.3 on a virtual iPhone 3G with the S5LBox S5L8900 engine. Tap <strong>Download iPhone OS</strong> to fetch Apple's 239 MB firmware, or <strong>Import IPSW</strong> to use your own iPhone 3G 3.1.3 file. ePhone prepares the disk and boots to the lock screen. It is experimental: the interpreter is slow, and audio, networking and saved states are not ready yet. Apple firmware is not included. <a href="/ePhone/engine/">S5LBox engine notes</a>.</p>
+
+    <h2 id="quantumos">Is QuantumOS a real phone system?</h2>
+    <p>Yes. QuantumOS 1.0 is the 16 MB phone system behind the Xubit tile, with its own kernel, shell, built-in apps and local store. Version 1 stays offline and silent. It boots and opens every built-in app. <a href="/ePhone/quantumos/">QuantumOS guide</a>.</p>
+
+    <h2 id="linux-login">Does the Linux tile boot yet?</h2>
+    <p>Yes. The one-tap preset is Ubuntu Touch by UBports on the x86 engine: a 5 GB x86-64 disk downloaded as a 1.19 GB <code>.img.gz</code>. It boots to the Ubuntu Touch text console and login prompt; the graphical shell is still in progress, and the interpreter is slow without JIT. You can also import your own Linux disk: bring an arm64 <code>.qcow2</code> or <code>.img</code> with an EFI bootloader, or an archive that contains one, and ePhone boots it through the bundled UEFI firmware. <a href="/ePhone/linux/#import">Import a Linux disk</a>.</p>
+
+    <h2 id="memory">Why is guest RAM limited?</h2>
+    <p>iOS gives each app only part of the phone's memory. If a guest asks for more, iOS can stop ePhone while the phone boots, so ePhone caps guest RAM at what iOS reports for the app, with room for QEMU and the app. Change it in <strong>Settings → RAM tuning</strong>, or swipe left on a phone row and tap <strong>RAM</strong>. <strong>Optimise all phones</strong> sets every phone to the value recommended for this iPhone in one tap. <a href="/ePhone/getting-started/#ram">RAM ranges</a>.</p>
+
+    <h2 id="speed">Why is it slow?</h2>
+    <p>Without JIT, ePhone runs every guest instruction in software. That is slower, but it works on every device without a debugger. A first boot can take several minutes. <a href="/ePhone/troubleshooting/#slow">Tips for slow boots</a>.</p>
+
+    <h2 id="windows">Can ePhone run Windows 10 Mobile or Windows Phone 7?</h2>
+    <p>There is an experimental one-tap preset for Windows 10 Mobile 14393 (x86). It starts to the Start screen and is very slow without JIT. Windows Phone 8.1 stops at the loading spinner, and Windows Phone 7 uses an emulator ROM format, so neither is offered. <a href="/ePhone/brands/#windows">Windows Phone notes</a>.</p>
+
+    <h2 id="ios">Which iOS versions work?</h2>
+    <p>iOS and iPadOS 15.0 or later.</p>
+
+    <h2 id="ipad">Does it run on iPad?</h2>
+    <p>Yes. ePhone runs on iPhone and iPad, and each virtual phone keeps its own shape on the larger screen.</p>
+
+    <h2 id="trollstore">Can I use TrollStore?</h2>
+    <p>Yes, on the iOS versions TrollStore supports. Open the ePhone IPA in TrollStore and install it: no certificate and no expiry. TrollStore 2.0.12 or later can also start ePhone with JIT.</p>
+
+    <h2 id="own-engine">Is the iPhone engine original to ePhone?</h2>
+    <p>The iPhone tile uses the S5LBox S5L8900 engine in <code>Engine/s5lbox/</code>; S5LBox is MIT-licensed and written by j0shua-SYSON. The QEMU engines are third-party software under GPL-2.0-or-later; the app, the wrapper and the screens are ePhone work. <a href="/ePhone/engine/">About the engine</a>.</p>
+
+    <h2 id="all-images">Why not ship every phone image?</h2>
+    <p>Most phone systems are proprietary, several gigabytes each, and their licences do not allow a public repack. All of them together would also be far too large for one app. So ePhone offers its own free images, downloads free community images from their sources, and asks you for a vendor image where it cannot share one. <a href="/ePhone/images/">Image rules</a>.</p>
+
+    <h2 id="images">Can I add my own image?</h2>
+    <p>Yes, on most brand tiles. Open Create ePhone, pick the brand, then tap the down-arrow button to choose a file or paste a direct link in <strong>Custom direct URL</strong>. The image must match the brand and CPU type. On the Linux tile, an imported disk boots through the UEFI firmware. For the iPhone tile, tap iPhone in Create ePhone and choose <strong>Import IPSW</strong>. <a href="/ePhone/brands/#images">How to add an image</a>.</p>
+
+    <h2 id="network">Does the guest have internet?</h2>
+    <p>LineageOS, OpenHarmony, Windows 10 Mobile and imported Linux disks get a virtual network card, so traffic can go out through your iPhone once the guest is set up for networking. Incoming connections are not forwarded. QuantumOS 1 is offline, and sound is off for every guest.</p>
+
+    <h2 id="data">Does ePhone upload my data?</h2>
+    <p>No. ePhone downloads images from its listed sources and keeps your phones in its own folder. It does not upload your disks or logs, and this docs site is static with no tracking. A guest with a network card can send traffic out through your connection, just like any other app. <a href="/ePhone/data/#privacy">Privacy notes</a>.</p>
+
+    <h2 id="size">Why is the IPA 64 MB when the engines are much larger?</h2>
+    <p>The IPA is a compressed zip, and the engines, spare copies, UEFI firmware and BIOS ROMs compress well: 64.3 MB to download, about 452 MB once installed. Each phone also needs disk space of its own, from about 572 MB for Xubit to about 14 GB for the largest GSI phone (HiOS 15); Windows 10 Mobile starts at about 2.9 GB and can grow to 10 GB. The <a href="/ePhone/data/#space">space table</a> lists totals with the app included.</p>
+
+    <h2 id="snapshots">Can I save a snapshot?</h2>
+    <p>Not yet. The emulator engine does not support snapshots. To keep a copy of a phone, copy its folder. <a href="/ePhone/data/#backup">How to back up</a>.</p>
+
+    <h2 id="updates">How do I update?</h2>
+    <p>Download the new IPA, sign it and install it over the old app with the same bundle ID. iOS normally keeps your phones, but back up the phone folder first. <a href="/ePhone/installation/#update">Update notes</a>.</p>
+
+    <h2 id="source">Is it open source?</h2>
+    <p>The source code is on <a href="https://github.com/ePhone-ios/ePhone">GitHub</a>. QEMU and the adapter are GPL-2.0-or-later. There is no separate licence file for the Swift app code yet, so do not assume it is MIT or public domain. <a href="/ePhone/credits/#app-license">License notes</a>.</p>
+
+    <h2 id="images-legal">Can I use any IPSW or firmware?</h2>
+    <p>No. ePhone does not ship Apple or vendor firmware. Use only files you have the right to use, and follow the owner's terms. <a href="/ePhone/images/">Image rules</a>.</p>
+
+    <h2 id="help">Where do I report a bug?</h2>
+    <p>Open an issue on <a href="https://github.com/ePhone-ios/ePhone/issues">GitHub</a>. Include the app version, iOS version, device, the exact error message and the app log. Do not include your Apple ID, certificate or provisioning profile.</p>
+
+    <div class="pager">
+      <a href="/ePhone/troubleshooting/">
+        <span class="pager-label">Previous</span>
+        <span class="pager-title">← Troubleshooting</span>
+      </a>
+      <a class="next" href="/ePhone/engine/">
+        <span class="pager-label">Next</span>
+        <span class="pager-title">S5LBox iPhone engine →</span>
+      </a>
+    </div>
+  </main>
+
+  <aside class="toc" data-toc aria-label="On this page"><p>On this page</p></aside>
+</div>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <p>ePhone docs. QEMU and the ePhone adapter are GPL-2.0-or-later. <a href="/ePhone/credits/">Credits and licenses</a>.</p>
+    <div class="footer-links"><a href="https://github.com/ePhone-ios/ePhone">Source</a><a href="https://github.com/ePhone-ios/ePhone/actions">Build runs</a><a href="/ePhone/download/">Download</a></div>
+  </div>
+</footer>
+</body>
+</html>

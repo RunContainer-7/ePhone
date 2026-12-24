@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import sys
 from html.parser import HTMLParser
 from pathlib import Path
@@ -17,23 +18,26 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 SHA_FILE = DOCS / "download" / "SHA256.txt"
+BASE_URL = "https://ephone-ios.github.io/ePhone/"
 
+# Page names in docs order. "index" is the root page; every other page lives
+# at docs/<name>/index.html and is served at /ePhone/<name>/.
 PAGES = [
-    "index.html",
-    "getting-started.html",
-    "installation.html",
-    "download.html",
-    "linux.html",
-    "quantumos.html",
-    "brands.html",
-    "data.html",
-    "troubleshooting.html",
-    "faq.html",
-    "core.html",
-    "engine.html",
-    "images.html",
-    "build.html",
-    "credits.html",
+    "index",
+    "getting-started",
+    "installation",
+    "download",
+    "linux",
+    "quantumos",
+    "brands",
+    "data",
+    "troubleshooting",
+    "faq",
+    "core",
+    "engine",
+    "images",
+    "build",
+    "credits",
 ]
 
 # Elements whose text is not part of the readable page.
@@ -41,11 +45,29 @@ SKIP_TEXT = {"script", "style", "nav", "aside", "footer", "button", "svg"}
 BLOCK_TAGS = {"p", "li", "td", "th", "pre", "div", "section", "h1", "h2", "h3", "br"}
 
 
+def page_path(name: str) -> Path:
+    if name == "index":
+        return DOCS / "index.html"
+    return DOCS / name / "index.html"
+
+
+def page_route(name: str) -> str:
+    if name == "index":
+        return "/ePhone/"
+    return f"/ePhone/{name}/"
+
+
+def page_canonical(name: str) -> str:
+    if name == "index":
+        return BASE_URL
+    return f"{BASE_URL}{name}/"
+
+
 class PageParser(HTMLParser):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.in_main = False
-        self.current_file = ""
+        self.current_route = ""
         self.skip_depth = 0
         self.page_title = ""
         self.h1 = ""
@@ -129,10 +151,10 @@ class PageParser(HTMLParser):
             page = "Overview"
         if self.section:
             title = self.section
-            url = self.current_file + ("#" + self.section_id if self.section_id else "")
+            url = self.current_route + ("#" + self.section_id if self.section_id else "")
         else:
             title = page
-            url = self.current_file
+            url = self.current_route
         self.entries.append(
             {
                 "title": title,
@@ -171,22 +193,31 @@ class LinkParser(HTMLParser):
                 self.refs.append((name, value))
 
 
-def parse_page(path: Path) -> PageParser:
+def parse_page(path: Path, route: str) -> PageParser:
     parser = PageParser()
-    parser.current_file = path.name
-    parser.feed(path.read_text(encoding="utf-8"))
+    parser.current_route = route
+    with path.open("r", encoding="utf-8") as handle:
+        parser.feed(handle.read())
     parser.close()
     parser.flush()
+    return parser
+
+
+def parse_links(path: Path) -> LinkParser:
+    parser = LinkParser()
+    with path.open("r", encoding="utf-8") as handle:
+        parser.feed(handle.read())
+    parser.close()
     return parser
 
 
 def build_index() -> None:
     entries: list[dict[str, str]] = []
     for name in PAGES:
-        path = DOCS / name
+        path = page_path(name)
         if not path.exists():
             raise SystemExit(f"missing page: {name}")
-        parser = parse_page(path)
+        parser = parse_page(path, page_route(name))
         if not parser.h1:
             raise SystemExit(f"missing h1: {name}")
         entries.extend(parser.entries)
@@ -199,47 +230,86 @@ def build_index() -> None:
     print(f"wrote {output.relative_to(ROOT)} ({len(entries)} entries)")
 
 
+def resolve_local_target(value: str) -> tuple[Path | None, str]:
+    """Map a local URL to a docs file, returning (path, anchor)."""
+    path_part, _, anchor = value.partition("#")
+    if path_part.startswith("/ePhone/"):
+        relative = path_part[len("/ePhone/"):]
+        if relative == "":
+            return DOCS / "index.html", anchor
+        candidate = DOCS / relative
+        if relative.endswith("/") or candidate.is_dir():
+            candidate = candidate / "index.html"
+        return candidate, anchor
+    return None, anchor
+
+
 def check_links() -> int:
     problems: list[str] = []
-    files = [DOCS / name for name in PAGES] + [DOCS / "404.html"]
+    page_files = [page_path(name) for name in PAGES]
+    files = page_files + [DOCS / "404.html"]
     parsed: dict[Path, LinkParser] = {}
     for path in files:
-        parser = LinkParser()
-        parser.feed(path.read_text(encoding="utf-8"))
-        parser.close()
-        parsed[path] = parser
-
-    for path, parser in parsed.items():
-        if path.name == "404.html":
+        if not path.exists():
+            problems.append(f"missing page file {path.relative_to(DOCS)}")
             continue
+        parsed[path] = parse_links(path)
+
+    for name in PAGES:
+        path = page_path(name)
+        if path not in parsed:
+            continue
+        parser = parsed[path]
         if parser.duplicate_ids:
-            problems.append(f"{path.name}: duplicate ids {sorted(parser.duplicate_ids)}")
+            problems.append(f"{path.parent.name or 'root'}: duplicate ids {sorted(parser.duplicate_ids)}")
         for key in ("description", "og:image", "og:url"):
             if not parser.meta.get(key):
-                problems.append(f"{path.name}: missing meta {key}")
-        if not parser.canonical:
-            problems.append(f"{path.name}: missing canonical link")
+                problems.append(f"{path.parent.name or 'root'}: missing meta {key}")
+        if parser.canonical != page_canonical(name):
+            problems.append(
+                f"{path.parent.name or 'root'}: canonical is {parser.canonical!r}, expected {page_canonical(name)!r}"
+            )
+        if parser.meta.get("og:url") != page_canonical(name):
+            problems.append(f"{path.parent.name or 'root'}: og:url does not match {page_canonical(name)}")
+
+    for path, parser in parsed.items():
+        label = "404.html" if path.name == "404.html" else path.parent.name or "root"
+        if path.name == "404.html":
+            parser_canonical_ok = True
+        else:
+            parser_canonical_ok = True
         for attr, value in parser.refs:
             if value.startswith(("http://", "https://", "mailto:", "data:", "tel:")):
                 continue
             if value.startswith("#"):
                 if value[1:] and value[1:] not in parser.ids:
-                    problems.append(f"{path.name}: missing anchor {value}")
+                    problems.append(f"{label}: missing anchor {value}")
                 continue
-            target_name, _, anchor = value.partition("#")
-            target = (path.parent / target_name).resolve()
-            if not target.exists():
-                problems.append(f"{path.name}: missing {attr} target {value}")
+            target, anchor = resolve_local_target(value)
+            if target is None:
+                target = (path.parent / value.partition("#")[0]).resolve()
+                anchor = value.partition("#")[2]
+            if not target.exists() or target.is_dir():
+                problems.append(f"{label}: missing {attr} target {value}")
                 continue
             if anchor:
                 target_parser = parsed.get(target)
                 if target_parser is None:
-                    check = LinkParser()
-                    check.feed(target.read_text(encoding="utf-8"))
-                    check.close()
-                    target_parser = check
+                    target_parser = parse_links(target)
                 if anchor not in target_parser.ids:
-                    problems.append(f"{path.name}: missing anchor {value}")
+                    problems.append(f"{label}: missing anchor {value}")
+
+    # Old .html links must keep working through redirect pages.
+    for name in PAGES:
+        if name == "index":
+            continue
+        stub = DOCS / f"{name}.html"
+        if not stub.exists():
+            problems.append(f"missing redirect page {name}.html")
+            continue
+        text = stub.read_text(encoding="utf-8")
+        if f'url=/ePhone/{name}/' not in text or f'href="{BASE_URL}{name}/"' not in text:
+            problems.append(f"redirect page {name}.html does not point to /ePhone/{name}/")
 
     if not SHA_FILE.exists():
         problems.append("missing download/SHA256.txt")
@@ -256,11 +326,11 @@ def check_links() -> int:
 
     sitemap = (DOCS / "sitemap.xml").read_text(encoding="utf-8")
     for name in PAGES:
-        expected = "https://ephone-ios.github.io/ePhone/"
-        if name != "index.html":
-            expected += name
-        if expected not in sitemap:
-            problems.append(f"sitemap.xml is missing {name}")
+        expected = page_canonical(name)
+        if f"<loc>{expected}</loc>" not in sitemap:
+            problems.append(f"sitemap.xml is missing {expected}")
+    if re.search(r"https://ephone-ios\.github\.io/ePhone/[^<]*\.html", sitemap):
+        problems.append("sitemap.xml still lists a .html page")
 
     if not (DOCS / "assets" / "search-index.json").exists():
         problems.append("missing assets/search-index.json")
@@ -270,7 +340,7 @@ def check_links() -> int:
         for problem in problems:
             print("  -", problem)
         return 1
-    print(f"docs check ok: {len(files)} pages, local links and IPA verified")
+    print(f"docs check ok: {len(files)} pages, local links, redirects and IPA verified")
     return 0
 
 

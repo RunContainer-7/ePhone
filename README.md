@@ -36,17 +36,17 @@ ePhone does not carry any phone system inside the app. When you create a phone, 
 
 ## Get ePhone
 
-Download the free IPA from the [download page](https://ephone-ios.github.io/ePhone/download.html). The current version is 2.2.6, build 68 (64.3 MB), and it needs iOS 15.0 or later.
+Download the free IPA from the [download page](https://ephone-ios.github.io/ePhone/download/). The current version is 2.2.6, build 68 (64.3 MB), and it needs iOS 15.0 or later.
 
 The IPA is ad-hoc signed, so sign it again with your own Apple ID before you install it. AltStore, SideStore, Sideloadly, Feather or Scarlet all work, or you can use Xcode. TrollStore and LiveContainer also work on supported iOS versions. If you want to try JIT, pick a **development certificate**.
 
-New to ePhone? The [getting started guide](https://ephone-ios.github.io/ePhone/getting-started.html) gets you to your first phone. Start with Xubit: it is small and quick.
+New to ePhone? The [getting started guide](https://ephone-ios.github.io/ePhone/getting-started/) gets you to your first phone. Start with Xubit: it is small and quick.
 
 ## Good to know
 
-- **Space:** totals include the ePhone app (about 452 MB installed). Xubit needs about 1.3 GB, Ubuntu Touch 7.2 GB, LuneOS 3.0 GB, BlackBerry 10 5.1 GB, LineageOS 24 4.1 GB, Fire OS 8 2.2 GB, Windows 10 Mobile 6.2 GB and the GSI presets 10.7 to 22.3 GB. ePhone checks free space before the first download and tells you when to make room. The [space table](https://ephone-ios.github.io/ePhone/data.html#space) lists every phone and what stays on your iPhone.
+- **Space:** totals include the ePhone app (about 452 MB installed). Xubit needs about 1.3 GB, Ubuntu Touch 7.2 GB, LuneOS 3.0 GB, BlackBerry 10 5.1 GB, LineageOS 24 4.1 GB, Fire OS 8 2.2 GB, Windows 10 Mobile 6.2 GB and the GSI presets 10.7 to 22.3 GB. ePhone checks free space before the first download and tells you when to make room. The [space table](https://ephone-ios.github.io/ePhone/data/#space) lists every phone and what stays on your iPhone.
 - **GSI boot menu:** in the LineageOS boot menu, set SELinux to Permissive and choose Boot GSI from `/dev/block/vdc`.
-- **Image sources:** ePhone links to images on their public homes or uses a file you supply. The owner's terms still apply, so only use images you are allowed to use. The [images page](https://ephone-ios.github.io/ePhone/images.html) lists every source and checksum.
+- **Image sources:** ePhone links to images on their public homes or uses a file you supply. The owner's terms still apply, so only use images you are allowed to use. The [images page](https://ephone-ios.github.io/ePhone/images/) lists every source and checksum.
 - **No audio and no snapshots.** Phones stop when you leave the emulator screen, because iOS does not let them run in the background.
 - **iPhone 3G:** tap the iPhone tile, then **Download iPhone OS** to fetch Apple's 239 MB firmware or **Import IPSW** to pick your own. Setup needs about 1.5 GB free and keeps about 900 MB. The first boot takes a few minutes; the Home, Power, volume and Silent buttons sit below the screen.
 - **Storage trouble:** if ePhone is using far more space than expected or a partial download was left behind, delete the phone from the Library first. If the space does not return, delete ePhone, install it again and remove its old data folder. You can also report bugs on GitHub.
@@ -69,7 +69,7 @@ bash scripts/test-engine.sh
 python3 scripts/test_tar_gz.py
 ```
 
-A build you make yourself has no QEMU engine inside until you add the engine files. The IPA from the download page already includes them, and GitHub Actions rebuilds it when the app changes. To add the engines yourself, see [how the engine loads](https://ephone-ios.github.io/ePhone/core.html#loader) and the [build guide](https://ephone-ios.github.io/ePhone/build.html).
+A build you make yourself has no QEMU engine inside until you add the engine files. The IPA from the download page already includes them, and GitHub Actions rebuilds it when the app changes. To add the engines yourself, see [how the engine loads](https://ephone-ios.github.io/ePhone/core/#loader) and the [build guide](https://ephone-ios.github.io/ePhone/build/).
 
 ## Inside the project
 
@@ -87,8 +87,8 @@ The docs live at <https://ephone-ios.github.io/ePhone/>. To edit them locally, r
 
 ## Credits
 
-ePhone stands on free software from other people: QEMU, UTM, Husk, EDK2, SeaBIOS, UBports, the LineageOS 24 QEMU build by jqssun, OpenHarmony, S5LBox by j0shua-SYSON and more. The full list, with licences, is on the [credits page](https://ephone-ios.github.io/ePhone/credits.html).
+ePhone stands on free software from other people: QEMU, UTM, Husk, EDK2, SeaBIOS, UBports, the LineageOS 24 QEMU build by jqssun, OpenHarmony, S5LBox by j0shua-SYSON and more. The full list, with licences, is on the [credits page](https://ephone-ios.github.io/ePhone/credits/).
 
 ## License
 
-The QEMU engines and the ePhone adapter are GPL-2.0-or-later. This repository has no separate LICENSE file for the Swift app code yet, so do not assume it is MIT or public domain. See the [credits page](https://ephone-ios.github.io/ePhone/credits.html#app-license).
+The QEMU engines and the ePhone adapter are GPL-2.0-or-later. This repository has no separate LICENSE file for the Swift app code yet, so do not assume it is MIT or public domain. See the [credits page](https://ephone-ios.github.io/ePhone/credits/#app-license).

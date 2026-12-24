@@ -106,14 +106,19 @@
 
   /* ------------------------------------------------------------- active sidebar link */
 
-  const current = window.location.pathname.split("/").pop() || "index.html";
+  let currentPath = window.location.pathname;
+  if (currentPath.endsWith("/index.html")) {
+    currentPath = currentPath.slice(0, -"index.html".length);
+  } else if (!currentPath.endsWith("/")) {
+    currentPath += "/";
+  }
   document.querySelectorAll(".sidebar a[href]").forEach((link) => {
     const href = link.getAttribute("href");
     if (!href || href.startsWith("http") || href.startsWith("#")) {
       return;
     }
-    const target = href.split("#")[0] || "index.html";
-    if (target === current) {
+    const target = href.split("#")[0];
+    if (target === currentPath) {
       link.classList.add("active");
       link.setAttribute("aria-current", "page");
     }
@@ -254,7 +259,7 @@
       return Promise.resolve(index);
     }
     if (!indexPromise) {
-      indexPromise = fetch("assets/search-index.json")
+      indexPromise = fetch("/ePhone/assets/search-index.json")
         .then((response) => {
           if (!response.ok) {
             throw new Error("search index not found");

@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Getting started · ePhone Docs</title>
+  <meta name="description" content="Install ePhone, create your first virtual phone and boot it. Simple steps for Xubit (QuantumOS), the Linux phone, Android and Windows Phone.">
+  <link rel="icon" type="image/png" href="/ePhone/assets/icon.png">
+  <link rel="apple-touch-icon" href="/ePhone/assets/icon.png">
+  <link rel="stylesheet" href="/ePhone/assets/style.css">
+  <meta name="theme-color" content="#06080b">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Getting started · ePhone Docs">
+  <meta property="og:description" content="Install ePhone, create your first virtual phone and boot it. Simple steps for Xubit (QuantumOS), the Linux phone, Android and Windows Phone.">
+  <meta property="og:image" content="https://ephone-ios.github.io/ePhone/assets/icon.png">
+  <meta property="og:url" content="https://ephone-ios.github.io/ePhone/getting-started/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Getting started · ePhone Docs">
+  <meta name="twitter:description" content="Install ePhone, create your first virtual phone and boot it. Simple steps for Xubit (QuantumOS), the Linux phone, Android and Windows Phone.">
+  <link rel="canonical" href="https://ephone-ios.github.io/ePhone/getting-started/">
+  <script src="/ePhone/assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+
+<header class="topbar">
+  <a class="brand" href="/ePhone/"><img src="/ePhone/assets/icon.png" alt=""><span>ePhone</span><span class="docs-badge">Docs</span></a>
+  <button class="search-button" type="button" data-search-open aria-label="Search the docs">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+    <span class="search-label">Search docs</span><kbd>⌘ K</kbd>
+  </button>
+  <nav class="top-actions" aria-label="Top links">
+    <a class="top-download" href="/ePhone/download/">Download</a>
+    <a href="https://github.com/ePhone-ios/ePhone">GitHub</a>
+    <button class="icon-button" type="button" data-theme-toggle aria-label="Switch theme">☾</button>
+    <button class="menu-button" type="button" data-menu-toggle aria-label="Open menu" aria-expanded="false">☰</button>
+  </nav>
+</header>
+
+<div class="layout">
+  <aside class="sidebar" aria-label="Docs navigation">
+    <p class="side-label">Start</p>
+    <a href="/ePhone/">Overview</a>
+    <a href="/ePhone/getting-started/">Getting started</a>
+    <a href="/ePhone/installation/">Install ePhone</a>
+    <a href="/ePhone/download/">Download</a>
+    <p class="side-label">Phones</p>
+    <a href="/ePhone/brands/">Choose a phone</a>
+    <a href="/ePhone/quantumos/">Xubit · QuantumOS</a>
+    <a href="/ePhone/linux/">Linux phone</a>
+    <a href="/ePhone/images/">Images and downloads</a>
+    <a href="/ePhone/data/">Data and backup</a>
+    <a href="/ePhone/troubleshooting/">Troubleshooting</a>
+    <a href="/ePhone/faq/">FAQ</a>
+    <p class="side-label">For developers</p>
+    <a href="/ePhone/engine/">S5LBox iPhone engine</a>
+    <a href="/ePhone/core/">QEMU engine</a>
+    <a href="/ePhone/build/">Build from source</a>
+    <a href="/ePhone/credits/">Credits and licenses</a>
+    <a href="https://github.com/ePhone-ios/ePhone/actions" class="side-external">Build runs</a>
+    <div class="side-meta">v2.2.6 · build 68<br>iOS 15.0 or later</div>
+  </aside>
+  <div class="nav-overlay"></div>
+
+  <main class="content" id="content">
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="/ePhone/">Docs</a><span class="sep">/</span><span>Getting started</span></nav>
+    <h1>Getting started</h1>
+    <p class="lead">From download to your first virtual phone in a few minutes. Sign the app, create a phone, and tap Boot.</p>
+
+    <h2 id="before">What you need</h2>
+    <ul>
+      <li>An iPhone or iPad on iOS or iPadOS 15.0 or later.</li>
+      <li>The IPA from the <a href="/ePhone/download/">download page</a>, plus a signing tool or TrollStore to install it. The <a href="/ePhone/installation/">installation page</a> lists the options.</li>
+      <li>Wi-Fi and enough free space for the phone you choose. Xubit needs about 1.3 GB in total, including the app; the <a href="/ePhone/data/#space">space table</a> covers every phone.</li>
+    </ul>
+
+    <h2 id="steps">Your first phone</h2>
+    <ol class="steps">
+      <li>
+        <h3>Download ePhone</h3>
+        <p>Grab the IPA from the <a href="/ePhone/download/">download page</a>. Leave it zipped.</p>
+      </li>
+      <li>
+        <h3>Sign and install it</h3>
+        <p>Sign the IPA with your Apple ID, or use TrollStore on a supported iOS version. The <a href="/ePhone/installation/">Install ePhone</a> page has the steps, tools and certificate advice.</p>
+      </li>
+      <li>
+        <h3>Open ePhone</h3>
+        <p>You start with an empty library and a <strong>This iPhone</strong> section that shows your JIT status. JIT is an optional speed boost, so seeing <strong>JIT OFF</strong> is completely normal and phones still work without it. <a href="/ePhone/faq/#jit">Do I need JIT?</a></p>
+      </li>
+      <li>
+        <h3>Tap + and choose a phone</h3>
+        <p>Tap the <strong>+</strong> button in the top corner. <strong>Xubit</strong> is picked for you by default: a 16 MB QuantumOS image with 512 MB to 2 GB of RAM (1 GB unless you change it). Choose your RAM and tap <strong>Create</strong>. The slider stops at the memory your iPhone can spare.</p>
+      </li>
+      <li>
+        <h3>Wait for the download</h3>
+        <p>ePhone downloads, checks and unpacks the image in five steps. Keep the app open while it works. If a download fails, ePhone removes the partial files so you can simply try again.</p>
+      </li>
+      <li>
+        <h3>Tap Boot</h3>
+        <p>Your new phone appears in the Library list. Tap <strong>Boot</strong> on its row. A waiting screen stays up until the guest system draws its first real image, and the first boot takes a while.</p>
+      </li>
+    </ol>
+
+    <h2 id="linux">Try the Linux tile</h2>
+    <p>Pick <strong>Linux</strong>. The ready-to-download preset is <strong>Ubuntu Touch</strong> by UBports (an x86-64 QEMU image), hosted by ePhone. It comes as one 1.19 GB download, unpacks to a 5 GB disk and boots on the x86 core with a 1–2 GB RAM slider. Setup needs about 7.2 GB free in total, and the first boot is slow without JIT. It currently reaches a text login prompt; the graphical shell is still in progress.</p>
+    <p>You can also bring your own Linux disk. If you have an arm64 <code>.qcow2</code> or <code>.img</code> disk, or an archive that contains one, tap the down-arrow button and import the file (or paste a direct link). ePhone places the disk in the phone folder, adds the bundled UEFI firmware and boots it with the usual RAM and data disk sliders. <a href="/ePhone/linux/#import">Import a Linux disk</a>.</p>
+
+    <h2 id="android">Try an Android-family phone</h2>
+    <p>On the <strong>Pixel</strong> tile, leave <strong>LineageOS 24</strong> selected, choose 2–4 GB of RAM (2 GB is the default) and tap <strong>Create</strong>. These phones are still experimental.</p>
+    <ul>
+      <li>The download is 1.12 GB, and ePhone keeps just one copy, so a second Android-family phone does not download it again.</li>
+      <li>LineageOS 24 is a free community build. It is not an official Google or vendor release and comes without Google apps.</li>
+      <li>Without JIT, expect the first boot to take many minutes.</li>
+      <li>The Xiaomi, Samsung, OnePlus, OPPO, Tecno and Infinix tiles layer a vendor system image (a GSI) on top of LineageOS and need a couple of manual steps in the boot menu. <a href="/ePhone/brands/#gsi">GSI steps</a>.</li>
+    </ul>
+
+    <h2 id="windows">Try Windows Phone</h2>
+    <p>Pick <strong>Windows Phone</strong> and keep <strong>Windows 10 Mobile 14393 (x86)</strong>.</p>
+    <ul>
+      <li>The download is 2.2 GB. The disk expands to 2.9 GB and can grow to 10 GB as Windows writes to it.</li>
+      <li>By default it uses 1536 MB of RAM and 2 cores.</li>
+      <li>It starts to the Windows 10 Mobile Start screen. Without JIT it is very slow, so give it time.</li>
+    </ul>
+    <p><a href="/ePhone/brands/#windows">Windows Phone notes</a>.</p>
+
+    <h2 id="iphone-os">Try iPhone OS on the iPhone tile</h2>
+    <p>The iPhone tile runs real iPhone OS 3.1.3 on a virtual iPhone 3G with the S5LBox S5L8900 engine. It does not use QEMU. Tap <strong>iPhone</strong> in Create ePhone, name the phone, then tap <strong>Download iPhone OS</strong> to fetch Apple's 239 MB firmware or <strong>Import IPSW</strong> to pick your own iPhone 3G 3.1.3 file. Setup takes a few minutes and needs about 1.5 GB free. When it finishes, tap <strong>Boot</strong> on the new phone in your Library. The first boot is slow and ends at the lock screen, where you can swipe to unlock; the Home, Power, volume and Silent buttons sit below the screen. <a href="/ePhone/engine/">More about the S5LBox engine</a>.</p>
+
+    <h2 id="ram">Change RAM later</h2>
+    <ul>
+      <li>Open <strong>Settings → RAM tuning</strong> and tap a phone. From the Library you can also swipe left on a phone row and tap <strong>RAM</strong>, or long-press the row. Pick a value and tap <strong>Save</strong>; it takes effect at the next boot.</li>
+      <li>Ranges: 512–2048 MB for QuantumOS, 1024–2048 MB for Windows 10 Mobile, Ubuntu Touch, LuneOS and BlackBerry 10, 1024–4096 MB for GSI and OpenHarmony, and 2048–4096 MB for LineageOS. iOS caps every range at the memory it can give ePhone. Imported Linux disks follow the same guest RAM limits.</li>
+      <li>Your iPhone's model, CPU cores and memory, plus the recommended RAM for each phone, are listed in the <strong>This iPhone</strong> section on the Library and in <strong>Settings</strong>. <strong>Settings → RAM tuning → Optimise all phones</strong> applies the recommended values in one tap.</li>
+      <li>Firefox OS and Fire OS 8 keep plain files and start no emulator, so they have no RAM setting. The x86 presets (Ubuntu Touch, LuneOS, BlackBerry 10 and Windows 10 Mobile) use 1024–2048 MB.</li>
+    </ul>
+
+    <h2 id="first-boot">What the first boot looks like</h2>
+    <p>Every frame on screen comes straight from the guest system, so a first boot can sit on a plain screen for several minutes before anything familiar appears.</p>
+    <ul>
+      <li><strong>Xubit:</strong> the Xubit boot screen, then the QuantumOS home screen.</li>
+      <li><strong>Android and Windows Phone:</strong> firmware comes first, then the guest's own boot screen. Windows 10 Mobile opens with a blue Windows logo on black.</li>
+      <li><strong>Imported Linux disks:</strong> the UEFI firmware takes over first, followed by the disk's bootloader. If the disk has no EFI bootloader, it stays on the waiting screen.</li>
+      <li>If the screen stays black or keeps waiting, check the app log and <code>serial.log</code> in the phone folder. <a href="/ePhone/troubleshooting/#black">What to check</a>.</li>
+    </ul>
+
+    <div class="pager">
+      <a href="/ePhone/">
+        <span class="pager-label">Previous</span>
+        <span class="pager-title">← Overview</span>
+      </a>
+      <a class="next" href="/ePhone/installation/">
+        <span class="pager-label">Next</span>
+        <span class="pager-title">Install ePhone →</span>
+      </a>
+    </div>
+  </main>
+
+  <aside class="toc" data-toc aria-label="On this page"><p>On this page</p></aside>
+</div>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <p>ePhone docs. QEMU and the ePhone adapter are GPL-2.0-or-later. <a href="/ePhone/credits/">Credits and licenses</a>.</p>
+    <div class="footer-links"><a href="https://github.com/ePhone-ios/ePhone">Source</a><a href="https://github.com/ePhone-ios/ePhone/actions">Build runs</a><a href="/ePhone/download/">Download</a></div>
+  </div>
+</footer>
+</body>
+</html>

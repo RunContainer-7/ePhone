@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Xubit · QuantumOS · ePhone Docs</title>
+  <meta name="description" content="Xubit runs QuantumOS, a small free phone system built by the ePhone project. See how to try it, what apps it has and what is still missing.">
+  <link rel="icon" type="image/png" href="/ePhone/assets/icon.png">
+  <link rel="apple-touch-icon" href="/ePhone/assets/icon.png">
+  <link rel="stylesheet" href="/ePhone/assets/style.css">
+  <meta name="theme-color" content="#06080b">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Xubit · QuantumOS · ePhone Docs">
+  <meta property="og:description" content="Xubit runs QuantumOS, a small free phone system built by the ePhone project. See how to try it, what apps it has and what is still missing.">
+  <meta property="og:image" content="https://ephone-ios.github.io/ePhone/assets/icon.png">
+  <meta property="og:url" content="https://ephone-ios.github.io/ePhone/quantumos/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Xubit · QuantumOS · ePhone Docs">
+  <meta name="twitter:description" content="Xubit runs QuantumOS, a small free phone system built by the ePhone project. See how to try it, what apps it has and what is still missing.">
+  <link rel="canonical" href="https://ephone-ios.github.io/ePhone/quantumos/">
+  <script src="/ePhone/assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+
+<header class="topbar">
+  <a class="brand" href="/ePhone/"><img src="/ePhone/assets/icon.png" alt=""><span>ePhone</span><span class="docs-badge">Docs</span></a>
+  <button class="search-button" type="button" data-search-open aria-label="Search the docs">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+    <span class="search-label">Search docs</span><kbd>⌘ K</kbd>
+  </button>
+  <nav class="top-actions" aria-label="Top links">
+    <a class="top-download" href="/ePhone/download/">Download</a>
+    <a href="https://github.com/ePhone-ios/ePhone">GitHub</a>
+    <button class="icon-button" type="button" data-theme-toggle aria-label="Switch theme">☾</button>
+    <button class="menu-button" type="button" data-menu-toggle aria-label="Open menu" aria-expanded="false">☰</button>
+  </nav>
+</header>
+
+<div class="layout">
+  <aside class="sidebar" aria-label="Docs navigation">
+    <p class="side-label">Start</p>
+    <a href="/ePhone/">Overview</a>
+    <a href="/ePhone/getting-started/">Getting started</a>
+    <a href="/ePhone/installation/">Install ePhone</a>
+    <a href="/ePhone/download/">Download</a>
+    <p class="side-label">Phones</p>
+    <a href="/ePhone/brands/">Choose a phone</a>
+    <a href="/ePhone/quantumos/" aria-current="page">Xubit · QuantumOS</a>
+    <a href="/ePhone/linux/">Linux phone</a>
+    <a href="/ePhone/images/">Images and downloads</a>
+    <a href="/ePhone/data/">Data and backup</a>
+    <a href="/ePhone/troubleshooting/">Troubleshooting</a>
+    <a href="/ePhone/faq/">FAQ</a>
+    <p class="side-label">For developers</p>
+    <a href="/ePhone/engine/">S5LBox iPhone engine</a>
+    <a href="/ePhone/core/">QEMU engine</a>
+    <a href="/ePhone/build/">Build from source</a>
+    <a href="/ePhone/credits/">Credits and licenses</a>
+    <a href="https://github.com/ePhone-ios/ePhone/actions" class="side-external">Build runs</a>
+    <div class="side-meta">v2.2.6 · build 68<br>iOS 15.0 or later</div>
+  </aside>
+  <div class="nav-overlay"></div>
+
+  <main class="content" id="content">
+<nav class="breadcrumb" aria-label="Breadcrumb"><a href="/ePhone/">Docs</a><span class="sep">/</span><span>Xubit · QuantumOS</span></nav>
+    <h1>Xubit · QuantumOS</h1>
+    <p class="lead">Xubit is the first brand tile in ePhone. It runs QuantumOS, a small free phone system built by this project: one 16 MB download, its own kernel, and a home screen with a handful of working apps.</p>
+
+    <div class="callout ok">
+      <strong>The easiest place to start.</strong>
+      <p>Xubit is the lightest phone in ePhone: quick to download, quick to set up, and every built-in app opens. Version 1 is offline and silent.</p>
+    </div>
+
+    <h2 id="one-tap">Try it in ePhone</h2>
+    <ol class="steps">
+      <li>
+        <h3>Tap + in the library</h3>
+        <p>Xubit is the first tile and is selected by default. Keep <strong>Xubit / QuantumOS 1.0 (Free phone)</strong>.</p>
+      </li>
+      <li>
+        <h3>Pick the RAM</h3>
+        <p>Choose from 512 MB to 2 GB. The default is 1 GB. The top of the slider is capped by the memory your iPhone allows.</p>
+      </li>
+      <li>
+        <h3>Tap Create</h3>
+        <p>ePhone downloads <code>QuantumOS-1.0-arm64.zip</code> (about 16 MB), checks its SHA-256 and unpacks the kernel, initrd and 512 MB disk. Setup needs about 0.9 GB of free space, or about 1.3 GB in total with the app.</p>
+      </li>
+      <li>
+        <h3>Tap Boot</h3>
+        <p>An Xubit boot screen shows while the kernel and shell start, then the home screen at 480 × 1040. The first boot is slow without JIT.</p>
+      </li>
+    </ol>
+    <p class="small">An Xubit phone made before build 52 keeps the older image. Delete it and create Xubit again to get the current version with no Linux wording on its screens.</p>
+
+    <h2 id="inside">What is inside the image</h2>
+    <ul>
+      <li><strong>Own kernel and initramfs:</strong> QuantumOS starts directly, with no UEFI firmware and no boot menu.</li>
+      <li><strong>512 MB disk</strong> holding the system, the shell and the built-in apps.</li>
+      <li><strong>2 CPU cores</strong> and 512 MB–2 GB of RAM.</li>
+      <li><strong>Quantum shell:</strong> a simple framebuffer interface drawn with shapes and text, so it stays light on an emulated CPU.</li>
+      <li><strong>Offline by design in v1:</strong> no network, sound, camera or cellular modem. No fake status icons.</li>
+    </ul>
+
+    <h2 id="apps">Apps and the Quantum Store</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>App</th><th>What it does</th></tr></thead>
+        <tbody>
+          <tr><td>Home</td><td>Shows the time, an orbital card, the app grid, the dock and a Back button.</td></tr>
+          <tr><td>Store</td><td>A local store with two free add-ons: <strong>Orbit</strong> and <strong>Focus</strong>.</td></tr>
+          <tr><td>Notes</td><td>Writes notes to <code>/home/notes.txt</code>.</td></tr>
+          <tr><td>Calculator</td><td>Add, subtract, multiply, divide, percent, delete and clear.</td></tr>
+          <tr><td>Files</td><td>Lists <code>/home</code> and previews files from disk.</td></tr>
+          <tr><td>Clock</td><td>Shows the guest clock, date and uptime from a small analog dial.</td></tr>
+          <tr><td>Gallery</td><td>Shows real pictures stored in <code>/usr/share/quantum/gallery</code>.</td></tr>
+          <tr><td>Settings</td><td>Midnight or Daylight theme, kernel version, free storage, licence text and Power off.</td></tr>
+          <tr><td>Orbit and Focus</td><td>Store add-ons: a live model of the solar system that moves with the guest clock, and a 25-minute focus timer.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>The store is local for now: there is no internet connection, online catalogue or installable package format yet. Both add-ons ship with the image.</p>
+
+    <h2 id="modify">Screens and source</h2>
+    <div class="shots">
+      <figure><img src="/ePhone/assets/quantumos-home.png" alt="QuantumOS Home screen with the orbital card and app grid" width="480" height="1040" loading="lazy"><figcaption>Home · Midnight theme</figcaption></figure>
+      <figure><img src="/ePhone/assets/quantumos-calc.png" alt="QuantumOS Calculator" width="480" height="1040" loading="lazy"><figcaption>Calculator</figcaption></figure>
+      <figure><img src="/ePhone/assets/quantumos-store.png" alt="QuantumOS Store" width="480" height="1040" loading="lazy"><figcaption>Quantum Store</figcaption></figure>
+      <figure><img src="/ePhone/assets/quantumos-settings.png" alt="QuantumOS Settings" width="480" height="1040" loading="lazy"><figcaption>Settings</figcaption></figure>
+    </div>
+    <p>The kernel, shell, apps and build scripts live in the <a href="https://github.com/ePhone-ios/ePhone/tree/main/QuantumOS">QuantumOS folder</a> on GitHub. Design notes and future plans are in <code>QuantumOS/PLAN.md</code>. The shell is GPL-3.0-or-later; no proprietary assets are included.</p>
+
+    <h2 id="build">How it is built</h2>
+    <p>A GitHub Actions workflow builds the kernel, shell, gallery pictures, initramfs and 512 MB disk. It then boots the image in QEMU with no UEFI firmware, opens every built-in app, installs both Store add-ons and checks that their icons stay on Home after going back. The published image on the <code>quantumos-v2</code> release is frozen, so its SHA-256 in the app stays valid. <a href="/ePhone/build/#ci">How the workflows work</a>.</p>
+
+    <h2 id="limits">Current limits</h2>
+    <ul>
+      <li><strong>Offline and silent.</strong> No network, audio, camera or modem.</li>
+      <li><strong>Slow.</strong> Without JIT the CPU is emulated by an interpreter.</li>
+      <li><strong>Local store only.</strong> Online repositories, signed packages, permissions and system updates are planned, not built.</li>
+      <li><strong>Next:</strong> networking, signed system updates that keep your files, more built-in apps and optional kernel changes.</li>
+    </ul>
+    <p><a href="/ePhone/troubleshooting/#boot">Boot help</a> · <a href="/ePhone/faq/#quantumos">QuantumOS FAQ</a></p>
+
+    <div class="pager">
+      <a href="/ePhone/brands/">
+        <span class="pager-label">Previous</span>
+        <span class="pager-title">← Choose a phone</span>
+      </a>
+      <a class="next" href="/ePhone/linux/">
+        <span class="pager-label">Next</span>
+        <span class="pager-title">Linux phone →</span>
+      </a>
+    </div>
+  </main>
+
+  <aside class="toc" data-toc aria-label="On this page"><p>On this page</p></aside>
+</div>
+
+<footer class="footer">
+  <div class="footer-inner">
+    <p>ePhone docs. QEMU and the ePhone adapter are GPL-2.0-or-later. <a href="/ePhone/credits/">Credits and licenses</a>.</p>
+    <div class="footer-links"><a href="https://github.com/ePhone-ios/ePhone">Source</a><a href="https://github.com/ePhone-ios/ePhone/actions">Build runs</a><a href="/ePhone/download/">Download</a></div>
+  </div>
+</footer>
+</body>
+</html>
