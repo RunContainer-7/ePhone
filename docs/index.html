@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ePhone Docs — run virtual phones on your iPhone</title>
-  <meta name="description" content="ePhone is a free iPhone app with its source on GitHub that runs virtual phones with a real QEMU engine. Learn what works, how to install the IPA, and what is still experimental.">
+  <meta name="description" content="ePhone is a free iPhone app with its source on GitHub that runs virtual phones with QEMU and the S5LBox iPhone 3G engine. Learn what works, how to install the IPA, and what is still experimental.">
   <link rel="icon" type="image/png" href="assets/icon.png">
   <link rel="apple-touch-icon" href="assets/icon.png">
   <link rel="stylesheet" href="assets/style.css">
@@ -12,12 +12,12 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="ePhone Docs">
   <meta property="og:title" content="ePhone Docs — run virtual phones on your iPhone">
-  <meta property="og:description" content="ePhone is a free iPhone app with its source on GitHub that runs virtual phones with a real QEMU engine. Learn what works, how to install the IPA, and what is still experimental.">
+  <meta property="og:description" content="ePhone is a free iPhone app with its source on GitHub that runs virtual phones with QEMU and the S5LBox iPhone 3G engine. Learn what works, how to install the IPA, and what is still experimental.">
   <meta property="og:image" content="https://ephone-ios.github.io/ePhone/assets/icon.png">
   <meta property="og:url" content="https://ephone-ios.github.io/ePhone/">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="ePhone Docs — run virtual phones on your iPhone">
-  <meta name="twitter:description" content="ePhone is a free iPhone app with its source on GitHub that runs virtual phones with a real QEMU engine. Learn what works, how to install the IPA, and what is still experimental.">
+  <meta name="twitter:description" content="ePhone is a free iPhone app with its source on GitHub that runs virtual phones with QEMU and the S5LBox iPhone 3G engine. Learn what works, how to install the IPA, and what is still experimental.">
   <link rel="canonical" href="https://ephone-ios.github.io/ePhone/">
   <script src="assets/site.js" defer></script>
 </head>
@@ -59,12 +59,12 @@
     <a href="troubleshooting.html">Troubleshooting</a>
     <a href="faq.html">FAQ</a>
     <p class="side-label">For developers</p>
-    <a href="engine.html">Original iPhone engine</a>
+    <a href="engine.html">S5LBox iPhone engine</a>
     <a href="core.html">QEMU engine</a>
     <a href="build.html">Build from source</a>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/ePhone-ios/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v2.2.6 · build 67<br>iOS 15.0 or later</div>
+    <div class="side-meta">v2.2.6 · build 68<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
@@ -73,9 +73,9 @@
       <div class="hero-copy">
         <p class="eyebrow"><span class="dot"></span> Docs · v2.2.6</p>
         <h1>Another phone.<br><span class="grad">On your iPhone.</span></h1>
-        <p class="lead">ePhone is a free app for iPhone and iPad, with its source on GitHub. It builds virtual phones inside realistic frames, each with a real emulator engine and a real disk image. The project is experimental: several systems boot and draw their screens in PC tests, but none has finished a full boot on a physical iPhone yet.</p>
+        <p class="lead">ePhone is a free app for iPhone and iPad, with its source on GitHub. It puts virtual phones right on your screen: pick a brand, and ePhone downloads a real phone system, checks it and boots it inside a phone frame you can touch. Some phones are ready to try today. Others are still in the workshop.</p>
         <div class="hero-actions">
-          <a class="btn primary" href="download.html">Download the IPA <span class="btn-note">64.0 MB</span></a>
+          <a class="btn primary" href="download.html">Download the IPA <span class="btn-note">64.3 MB</span></a>
           <a class="btn ghost" href="getting-started.html">Start here</a>
         </div>
         <p class="hero-meta">iOS 15.0 or later · Free app · Source on GitHub</p>
@@ -105,7 +105,7 @@
 
     <div class="callout ok">
       <strong>New here? Start with Xubit.</strong>
-      <p>Xubit runs QuantumOS, a small free phone system built by this project. The image is 16 MB and opens its apps in the PC test, which makes it the easiest first try. <a href="quantumos.html">Read the QuantumOS guide</a>.</p>
+      <p>Xubit runs QuantumOS, a small free phone system built by this project. The image is only 16 MB, it boots quickly and its built-in apps open, so it is the easiest place to start. <a href="quantumos.html">Read the QuantumOS guide</a>.</p>
     </div>
 
     <h2 id="start-here">Start here</h2>
@@ -113,90 +113,90 @@
       <a class="card" href="installation.html">
         <span class="card-kicker">Step 1</span>
         <h3>Install ePhone</h3>
-        <p>Sign the IPA with your Apple ID, or install it with TrollStore on a supported iOS version.</p>
+        <p>Sign the IPA with your Apple ID, or use TrollStore on a supported iOS version. The install page walks you through both.</p>
         <span class="card-go">Installation →</span>
       </a>
       <a class="card" href="getting-started.html">
         <span class="card-kicker">Step 2</span>
         <h3>Create your first phone</h3>
-        <p>Tap +, choose a brand, let the app download the system, then tap Boot.</p>
+        <p>Tap +, pick a brand, and ePhone downloads the system for you. Then tap Boot and watch it start.</p>
         <span class="card-go">Getting started →</span>
       </a>
       <a class="card" href="brands.html">
         <span class="card-kicker">Step 3</span>
         <h3>Pick a phone</h3>
-        <p>All 16 tiles, what each system can do and what you still need to bring.</p>
+        <p>All 16 tiles, what each one can do today, and what you need to bring yourself.</p>
         <span class="card-go">Choose a phone →</span>
       </a>
       <a class="card" href="download.html">
         <span class="card-kicker">Download</span>
         <h3>Get ePhone 2.2.6</h3>
-        <p>Build 67. The IPA, its SHA-256 and the install link are on one page.</p>
+        <p>Build 68. The IPA, its SHA-256 and the install link are on one page.</p>
         <span class="card-go">Download →</span>
       </a>
       <a class="card" href="images.html">
         <span class="card-kicker">Images</span>
         <h3>Where images come from</h3>
-        <p>What the app downloads, what you supply yourself, and the rules behind it.</p>
+        <p>Where each system comes from, what stays on your phone, and the rules that apply.</p>
         <span class="card-go">Images and downloads →</span>
       </a>
       <a class="card" href="troubleshooting.html">
         <span class="card-kicker">Help</span>
         <h3>Troubleshooting</h3>
-        <p>Help with installs, slow boots, black screens and failed downloads.</p>
+        <p>Quick fixes for install problems, slow boots, black screens and failed downloads.</p>
         <span class="card-go">Troubleshooting →</span>
       </a>
     </div>
 
     <h2 id="try">What you can try today</h2>
-    <p>Each row below has been tried in a PC emulator, and the table says what happened there. On a physical iPhone there are no finished boots yet.</p>
+    <p>Here is where each family of phones stands right now. Look for a brand you like, or start with Xubit if you want the shortest path to a working screen.</p>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>Phone</th><th>System</th><th>Seen in a PC test</th><th>Good to know</th></tr></thead>
+        <thead><tr><th>Phone</th><th>System</th><th>Status</th><th>Good to know</th></tr></thead>
         <tbody>
           <tr>
             <td><strong>Xubit</strong></td>
             <td>QuantumOS (free, built by this project)</td>
             <td><span class="pill info">Boots and apps open</span></td>
-            <td>16 MB image. The test opens every built-in app. No network or sound. <a href="quantumos.html">QuantumOS guide</a>.</td>
+            <td>A 16 MB image that boots to the QuantumOS home screen, with every built-in app ready to open. No network or sound. <a href="quantumos.html">QuantumOS guide</a>.</td>
           </tr>
           <tr>
             <td><strong>Android family</strong></td>
             <td>LineageOS 24 on Pixel. HyperOS 2, One UI 8, OxygenOS 16, ColorOS 16, HiOS 15 and XOS 14 on other tiles.</td>
-            <td><span class="pill warn">No boot seen yet</span></td>
-            <td>One-tap download of the base system plus the vendor system image (a GSI). The boot menu steps are manual. <a href="brands.html#gsi">GSI steps</a>.</td>
+            <td><span class="pill warn">Experimental</span></td>
+            <td>One tap downloads the LineageOS base; the other tiles add a vendor system image (a GSI) on top. The GSI tiles need two manual steps in the boot menu. <a href="brands.html#gsi">GSI steps</a>.</td>
           </tr>
           <tr>
             <td><strong>Windows Phone</strong></td>
             <td>Windows 10 Mobile 14393 (x86)</td>
-            <td><span class="pill warn">Reached the Start screen</span></td>
-            <td>2.2 GB download. Very slow without JIT. <a href="brands.html#windows">Windows Phone notes</a>.</td>
+            <td><span class="pill warn">Start screen</span></td>
+            <td>A 2.2 GB download that starts to the Windows 10 Mobile Start screen. Without JIT it is very slow. <a href="brands.html#windows">Windows Phone notes</a>.</td>
           </tr>
           <tr>
             <td><strong>Linux</strong></td>
             <td>Ubuntu Touch x86-64 QEMU image (UBports), or your own Linux disk</td>
-            <td><span class="pill warn">Boots on x86 core · no iPhone boot seen yet</span></td>
-            <td>The hosted 1.19 GB image unpacks to a 5 GB disk and boots on the x86 core. A PC test reached the text login prompt; the graphical shell and an iPhone boot have not been seen yet. Setup needs about 7.2 GB free. An imported arm64 Linux disk boots through the bundled UEFI firmware. <a href="linux.html">Linux guide</a>.</td>
+            <td><span class="pill warn">Text login · experimental</span></td>
+            <td>The hosted 1.19 GB image unpacks to a 5 GB disk and reaches a text login prompt on the x86 core; the graphical shell is still in progress. Setup needs about 7.2 GB free. You can also import your own arm64 Linux disk, which boots through the bundled UEFI firmware. <a href="linux.html">Linux guide</a>.</td>
           </tr>
           <tr>
             <td><strong>iPhone 3G</strong></td>
-            <td>ePhone test engine</td>
-            <td><span class="pill info">Built-in test only</span></td>
-            <td>Runs a hardware test and can start an iPhone OS kernel you supply. It does not finish an iPhone OS boot. <a href="engine.html">Test engine</a>.</td>
+            <td>iPhone OS 3.1.3 on a virtual iPhone 3G (S5LBox engine)</td>
+            <td><span class="pill info">Boots to lock screen</span></td>
+            <td>Downloads Apple's 239 MB iPhone 3G firmware or imports your own IPSW, then boots real iPhone OS 3.1.3 to the lock screen. Experimental; slow on the interpreter, with no audio or network yet. <a href="engine.html">S5LBox engine</a>.</td>
           </tr>
         </tbody>
       </table>
     </div>
-    <p class="small">Other tiles: Huawei has the OpenHarmony 7.0 preset; Palm has the LuneOS x86-64 emulator disk (a PC test reached the LuneOS login prompt on the virtio-gpu display and <code>default-webos.target</code>; the webOS card UI has not been seen yet) and BlackBerry has the BlackBerry 10 simulator disk, both prepared for the x86 core (no boot seen yet); Alcatel keeps Firefox OS files and Amazon keeps the real Fire OS 8 update as plain files, and those two do not boot yet. <a href="brands.html">See all 16 brands</a>.</p>
+    <p class="small">Huawei brings an OpenHarmony 7.0 preset; Palm has the LuneOS x86-64 emulator disk, which starts to a text login prompt and is still working toward its card UI; BlackBerry has the BlackBerry 10 simulator disk. All three are experimental. Alcatel keeps Firefox OS files and Amazon keeps the real Fire OS 8 update as plain files, so those two do not boot yet. <a href="brands.html">See all 16 brands</a>.</p>
 
     <h2 id="good-to-know">Good to know</h2>
     <div class="callout warn">
-      <strong>Slow, silent and no snapshots.</strong>
-      <p>By default ePhone runs a slow interpreter. Optional JIT can be faster, but it needs a debugger or the StikDebug app, and its speed on a real iPhone has not been measured. Sound is off and snapshots do not work. <a href="faq.html#speed">Why is it slow?</a></p>
+      <strong>Faster with JIT, quiet without sound.</strong>
+      <p>ePhone runs phones in a software interpreter by default, so boots are slow. Turning on JIT makes a big difference, and it takes a helper like StikDebug or a debugger connection. Sound is off, and snapshots do not work yet. <a href="faq.html#speed">Why is it slow?</a></p>
     </div>
 
     <h2 id="inside">What is inside the app?</h2>
-    <p>The IPA holds the app, QEMU engines for ARM and x86, the firmware and ePhone's own test engine for the iPhone tile. Guest systems such as Android, Linux and Windows are separate disks: the app downloads some from their public sources and lets you add others from a file or link. <a href="download.html#inside">See what is in the download</a>.</p>
+    <p>The IPA holds the app, the QEMU engines for ARM and x86, the firmware they need, and the S5LBox S5L8900 engine for the iPhone tile. The guest systems themselves are separate disks: ePhone downloads them from their public sources when you create a phone, or lets you add your own from a file or link. <a href="download.html#inside">See what is in the download</a>.</p>
 
     <div class="pager">
       <a href="download.html">

@@ -53,95 +53,95 @@
     <a href="troubleshooting.html">Troubleshooting</a>
     <a href="faq.html">FAQ</a>
     <p class="side-label">For developers</p>
-    <a href="engine.html">Original iPhone engine</a>
+    <a href="engine.html">S5LBox iPhone engine</a>
     <a href="core.html">QEMU engine</a>
     <a href="build.html">Build from source</a>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/ePhone-ios/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v2.2.6 · build 67<br>iOS 15.0 or later</div>
+    <div class="side-meta">v2.2.6 · build 68<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
   <main class="content" id="content">
 <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Docs</a><span class="sep">/</span><span>Getting started</span></nav>
     <h1>Getting started</h1>
-    <p class="lead">From the download to your first virtual phone: sign the app, create a phone and tap Boot. The whole first run takes a few minutes.</p>
+    <p class="lead">From download to your first virtual phone in a few minutes. Sign the app, create a phone, and tap Boot.</p>
 
     <h2 id="before">What you need</h2>
     <ul>
-      <li>An iPhone or iPad with iOS or iPadOS 15.0 or later.</li>
-      <li>The IPA from the <a href="download.html">download page</a>, and a way to install it: a signing tool or TrollStore. The <a href="installation.html">installation page</a> lists the tools.</li>
-      <li>Wi-Fi and free space for the image you pick. Xubit needs about 1.3 GB in total, with the app; the <a href="data.html#space">space table</a> lists every phone.</li>
+      <li>An iPhone or iPad on iOS or iPadOS 15.0 or later.</li>
+      <li>The IPA from the <a href="download.html">download page</a>, plus a signing tool or TrollStore to install it. The <a href="installation.html">installation page</a> lists the options.</li>
+      <li>Wi-Fi and enough free space for the phone you choose. Xubit needs about 1.3 GB in total, including the app; the <a href="data.html#space">space table</a> covers every phone.</li>
     </ul>
 
     <h2 id="steps">Your first phone</h2>
     <ol class="steps">
       <li>
         <h3>Download ePhone</h3>
-        <p>Get the IPA from the <a href="download.html">download page</a>. Do not unzip it.</p>
+        <p>Grab the IPA from the <a href="download.html">download page</a>. Leave it zipped.</p>
       </li>
       <li>
         <h3>Sign and install it</h3>
-        <p>Sign the IPA with your Apple ID, or install it with TrollStore. Steps, tools and certificate rules are on the <a href="installation.html">Install ePhone</a> page.</p>
+        <p>Sign the IPA with your Apple ID, or use TrollStore on a supported iOS version. The <a href="installation.html">Install ePhone</a> page has the steps, tools and certificate advice.</p>
       </li>
       <li>
         <h3>Open ePhone</h3>
-        <p>The library starts empty. The top bar shows <strong>JIT ON</strong> or <strong>JIT OFF</strong>. JIT is an optional speed boost, so <strong>JIT OFF is normal</strong>. <a href="faq.html#jit">Do I need JIT?</a></p>
+        <p>You start with an empty library and a <strong>This iPhone</strong> section that shows your JIT status. JIT is an optional speed boost, so seeing <strong>JIT OFF</strong> is completely normal and phones still work without it. <a href="faq.html#jit">Do I need JIT?</a></p>
       </li>
       <li>
         <h3>Tap + and choose a phone</h3>
-        <p><strong>Xubit</strong> is selected by default: a 16 MB QuantumOS image, with 512 MB to 2 GB of RAM (1 GB default). Pick the RAM and tap <strong>Create</strong>. The slider cannot go above the memory your iPhone allows.</p>
+        <p>Tap the <strong>+</strong> button in the top corner. <strong>Xubit</strong> is picked for you by default: a 16 MB QuantumOS image with 512 MB to 2 GB of RAM (1 GB unless you change it). Choose your RAM and tap <strong>Create</strong>. The slider stops at the memory your iPhone can spare.</p>
       </li>
       <li>
         <h3>Wait for the download</h3>
-        <p>ePhone downloads, checks and unpacks the image in five steps. Keep the app open. If a download fails, the partial files are removed, so you can try again.</p>
+        <p>ePhone downloads, checks and unpacks the image in five steps. Keep the app open while it works. If a download fails, ePhone removes the partial files so you can simply try again.</p>
       </li>
       <li>
         <h3>Tap Boot</h3>
-        <p>Open the new phone and tap <strong>Boot</strong>. A waiting screen stays up until the guest system draws its first real image. The first boot is slow.</p>
+        <p>Your new phone appears in the Library list. Tap <strong>Boot</strong> on its row. A waiting screen stays up until the guest system draws its first real image, and the first boot takes a while.</p>
       </li>
     </ol>
 
     <h2 id="linux">Try the Linux tile</h2>
-    <p>Pick <strong>Linux</strong>. Its one-tap preset is <strong>Linux / Ubuntu Touch (x86-64 QEMU image)</strong> by UBports, hosted by ePhone. It downloads 1.19 GB in one file, unpacks it to a 5 GB disk and boots it on the x86 core with a 1–2 GB Guest RAM slider. No iPhone boot has been seen yet, and the first boot is slow without JIT. Setup needs about 7.2 GB free in total.</p>
-    <p>The tile also takes a Linux disk you supply. If you have an arm64 <code>.qcow2</code> or <code>.img</code> disk, or an archive that holds one, tap the down-arrow button and import the file (or paste a direct link). ePhone puts the disk at the root of the phone folder, adds the bundled UEFI firmware and boots it, with the normal RAM and data disk sliders. <a href="linux.html#import">Import a Linux disk</a>.</p>
+    <p>Pick <strong>Linux</strong>. The ready-to-download preset is <strong>Ubuntu Touch</strong> by UBports (an x86-64 QEMU image), hosted by ePhone. It comes as one 1.19 GB download, unpacks to a 5 GB disk and boots on the x86 core with a 1–2 GB RAM slider. Setup needs about 7.2 GB free in total, and the first boot is slow without JIT. It currently reaches a text login prompt; the graphical shell is still in progress.</p>
+    <p>You can also bring your own Linux disk. If you have an arm64 <code>.qcow2</code> or <code>.img</code> disk, or an archive that contains one, tap the down-arrow button and import the file (or paste a direct link). ePhone places the disk in the phone folder, adds the bundled UEFI firmware and boots it with the usual RAM and data disk sliders. <a href="linux.html#import">Import a Linux disk</a>.</p>
 
     <h2 id="android">Try an Android-family phone</h2>
-    <p>On the <strong>Pixel</strong> tile, keep <strong>LineageOS 24</strong>, pick 2–4 GB of RAM (2 GB default) and tap <strong>Create</strong>.</p>
+    <p>On the <strong>Pixel</strong> tile, leave <strong>LineageOS 24</strong> selected, choose 2–4 GB of RAM (2 GB is the default) and tap <strong>Create</strong>. These phones are still experimental.</p>
     <ul>
-      <li>The download is 1.12 GB. The app saves one copy, so a second Android-family phone skips the download.</li>
-      <li>LineageOS 24 is a free community build, not an official Google or vendor system. It has no Google apps.</li>
-      <li>Without JIT the first boot can take many minutes.</li>
-      <li>The Xiaomi, Samsung, OnePlus, OPPO, Tecno and Infinix tiles add a vendor system image (a GSI) on top of LineageOS and need manual boot menu steps. <a href="brands.html#gsi">GSI steps</a>.</li>
+      <li>The download is 1.12 GB, and ePhone keeps just one copy, so a second Android-family phone does not download it again.</li>
+      <li>LineageOS 24 is a free community build. It is not an official Google or vendor release and comes without Google apps.</li>
+      <li>Without JIT, expect the first boot to take many minutes.</li>
+      <li>The Xiaomi, Samsung, OnePlus, OPPO, Tecno and Infinix tiles layer a vendor system image (a GSI) on top of LineageOS and need a couple of manual steps in the boot menu. <a href="brands.html#gsi">GSI steps</a>.</li>
     </ul>
 
     <h2 id="windows">Try Windows Phone</h2>
     <p>Pick <strong>Windows Phone</strong> and keep <strong>Windows 10 Mobile 14393 (x86)</strong>.</p>
     <ul>
-      <li>The download is 2.2 GB. The disk unpacks to 2.9 GB and can grow to 10 GB as Windows writes to it.</li>
-      <li>It uses 1536 MB of RAM and 2 cores by default.</li>
-      <li>A PC test reached the Start screen. On an iPhone it is very slow without JIT.</li>
+      <li>The download is 2.2 GB. The disk expands to 2.9 GB and can grow to 10 GB as Windows writes to it.</li>
+      <li>By default it uses 1536 MB of RAM and 2 cores.</li>
+      <li>It starts to the Windows 10 Mobile Start screen. Without JIT it is very slow, so give it time.</li>
     </ul>
     <p><a href="brands.html#windows">Windows Phone notes</a>.</p>
 
-    <h2 id="iphone-os">The iPhone tile is a test</h2>
-    <p>The iPhone tile does not download a system and does not use QEMU. It opens ePhone's own test engine and a hardware test. <strong>Kernelcache</strong> can start an iPhone OS kernel you supply, but not finish an iPhone OS boot. <a href="engine.html#kernel">How the kernel loader works</a>.</p>
+    <h2 id="iphone-os">Try iPhone OS on the iPhone tile</h2>
+    <p>The iPhone tile runs real iPhone OS 3.1.3 on a virtual iPhone 3G with the S5LBox S5L8900 engine. It does not use QEMU. Tap <strong>iPhone</strong> in Create ePhone, name the phone, then tap <strong>Download iPhone OS</strong> to fetch Apple's 239 MB firmware or <strong>Import IPSW</strong> to pick your own iPhone 3G 3.1.3 file. Setup takes a few minutes and needs about 1.5 GB free. When it finishes, tap <strong>Boot</strong> on the new phone in your Library. The first boot is slow and ends at the lock screen, where you can swipe to unlock; the Home, Power, volume and Silent buttons sit below the screen. <a href="engine.html">More about the S5LBox engine</a>.</p>
 
     <h2 id="ram">Change RAM later</h2>
     <ul>
-      <li>Open <strong>Settings → RAM tuning</strong> and tap a phone, or swipe left on a phone row in the Library and tap <strong>RAM</strong> (long-press works too). Choose a value and tap <strong>Save</strong>; the new value is used at the next boot.</li>
-      <li>Ranges: 512–2048 MB for QuantumOS, 1024–2048 MB for Windows 10 Mobile, Ubuntu Touch, LuneOS and BlackBerry 10, 1024–4096 MB for GSI and OpenHarmony, 2048–4096 MB for LineageOS. Each range is capped by the memory iOS lets ePhone use. Imported Linux disks use the same guest RAM limits.</li>
-      <li>The <strong>This iPhone</strong> row and the <strong>Settings</strong> tab show your iPhone's model, CPU cores and memory, with the recommended RAM for every phone. <strong>Settings → RAM tuning → Optimise all phones</strong> applies it in one tap.</li>
-      <li>The plain-files presets (Firefox OS and Fire OS 8) start no emulator, so they have no RAM setting. The x86 presets (Ubuntu Touch, LuneOS, BlackBerry 10 and Windows 10 Mobile) use 1024–2048 MB.</li>
+      <li>Open <strong>Settings → RAM tuning</strong> and tap a phone. From the Library you can also swipe left on a phone row and tap <strong>RAM</strong>, or long-press the row. Pick a value and tap <strong>Save</strong>; it takes effect at the next boot.</li>
+      <li>Ranges: 512–2048 MB for QuantumOS, 1024–2048 MB for Windows 10 Mobile, Ubuntu Touch, LuneOS and BlackBerry 10, 1024–4096 MB for GSI and OpenHarmony, and 2048–4096 MB for LineageOS. iOS caps every range at the memory it can give ePhone. Imported Linux disks follow the same guest RAM limits.</li>
+      <li>Your iPhone's model, CPU cores and memory, plus the recommended RAM for each phone, are listed in the <strong>This iPhone</strong> section on the Library and in <strong>Settings</strong>. <strong>Settings → RAM tuning → Optimise all phones</strong> applies the recommended values in one tap.</li>
+      <li>Firefox OS and Fire OS 8 keep plain files and start no emulator, so they have no RAM setting. The x86 presets (Ubuntu Touch, LuneOS, BlackBerry 10 and Windows 10 Mobile) use 1024–2048 MB.</li>
     </ul>
 
     <h2 id="first-boot">What the first boot looks like</h2>
-    <p>ePhone only shows frames that come from the guest system. A first boot can take several minutes.</p>
+    <p>Every frame on screen comes straight from the guest system, so a first boot can sit on a plain screen for several minutes before anything familiar appears.</p>
     <ul>
-      <li><strong>Xubit:</strong> an Xubit boot screen, then the QuantumOS home screen.</li>
-      <li><strong>Android and Windows Phone:</strong> firmware first, then the guest's own boot screen. Windows 10 Mobile shows a blue Windows logo on black first.</li>
-      <li><strong>Imported Linux disks:</strong> the UEFI firmware takes over first, then the disk's own bootloader. A disk without an EFI bootloader stays on the waiting screen.</li>
-      <li>If the screen stays black or waiting, check the app log and <code>serial.log</code> in the phone folder. <a href="troubleshooting.html#black">What to check</a>.</li>
+      <li><strong>Xubit:</strong> the Xubit boot screen, then the QuantumOS home screen.</li>
+      <li><strong>Android and Windows Phone:</strong> firmware comes first, then the guest's own boot screen. Windows 10 Mobile opens with a blue Windows logo on black.</li>
+      <li><strong>Imported Linux disks:</strong> the UEFI firmware takes over first, followed by the disk's bootloader. If the disk has no EFI bootloader, it stays on the waiting screen.</li>
+      <li>If the screen stays black or keeps waiting, check the app log and <code>serial.log</code> in the phone folder. <a href="troubleshooting.html#black">What to check</a>.</li>
     </ul>
 
     <div class="pager">

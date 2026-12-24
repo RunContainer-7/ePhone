@@ -53,19 +53,19 @@
     <a href="troubleshooting.html">Troubleshooting</a>
     <a href="faq.html">FAQ</a>
     <p class="side-label">For developers</p>
-    <a href="engine.html">Original iPhone engine</a>
+    <a href="engine.html">S5LBox iPhone engine</a>
     <a href="core.html">QEMU engine</a>
     <a href="build.html">Build from source</a>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/ePhone-ios/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v2.2.6 · build 67<br>iOS 15.0 or later</div>
+    <div class="side-meta">v2.2.6 · build 68<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
   <main class="content" id="content">
 <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Docs</a><span class="sep">/</span><span>Build from source</span></nav>
     <h1>Build from source</h1>
-    <p class="lead">You can build the app, the engines and these docs yourself; GitHub Actions runs the same steps. This page is for developers.</p>
+    <p class="lead">You can build the app, the engines and these docs yourself. GitHub Actions runs the same steps if you prefer not to build locally. This page is for developers.</p>
 
     <h2 id="requirements">What you need</h2>
     <div class="table-wrap">
@@ -74,7 +74,7 @@
         <tbody>
           <tr><td>App</td><td>macOS, Xcode 15 or newer, XcodeGen, and an iPhone with iOS 15+</td><td>Minutes</td></tr>
           <tr><td>Engine tests</td><td>A C11 compiler (GCC or Clang). Python and GNU ARM binutils are only needed to rebuild the test ROM.</td><td>Seconds</td></tr>
-          <tr><td>QEMU engines</td><td>macOS, Xcode command-line tools, Homebrew, Python 3, about 20 GB of disk</td><td>Long; CI allows up to 330 minutes</td></tr>
+          <tr><td>QEMU engines</td><td>macOS, Xcode command-line tools, Homebrew, Python 3, about 20 GB of disk</td><td>Long; set aside an hour or more</td></tr>
           <tr><td>Docs</td><td>Any static file server. No build step.</td><td>Instant</td></tr>
         </tbody>
       </table>
@@ -90,10 +90,10 @@ open ePhone.xcodeproj</code></pre>
     <p>Or build from the command line:</p>
     <pre><code>xcodebuild -project ePhone.xcodeproj -scheme ePhone \
   -sdk iphoneos -configuration Release build</code></pre>
-    <p>The app targets iOS 15.0 and uses bundle ID <code>com.ephone.app</code>. It is written in SwiftUI with Metal, URLSession, FileManager and a small Objective-C bridge. The original ARMv6 engine is compiled into the app. The app does not link QEMU at build time; it loads the engine at runtime.</p>
+    <p>The app targets iOS 15.0 and uses bundle ID <code>com.ephone.app</code>. It is written in SwiftUI with Metal, URLSession, FileManager and a small Objective-C bridge. The original ARMv6 test engine and the S5LBox engine for the iPhone tile are compiled into the app. The app does not link QEMU at build time; it loads the QEMU engine at runtime.</p>
 
     <h2 id="engine">Build and test the original engine</h2>
-    <p>The original engine is plain C11 under <code>Engine/</code>. It needs no package manager, cross-compiler or simulator. The whole test suite uses sanitizers:</p>
+    <p>The original engine is plain C11 under <code>Engine/</code>. It needs no package manager, cross-compiler or simulator. All tests run under the address and undefined-behaviour sanitizers:</p>
     <pre><code>bash scripts/test-engine.sh</code></pre>
     <p>To build and run the tests by hand:</p>
     <pre><code>gcc -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined \
@@ -102,7 +102,7 @@ open ePhone.xcodeproj</code></pre>
   Engine/src/ep_engine.c Engine/tests/test_engine.c \
   -o /tmp/test_engine
 /tmp/test_engine</code></pre>
-    <p>If your system lacks the sanitizer libraries, remove <code>-fsanitize=address,undefined</code>, or run <code>SANITIZE=0 CC=gcc bash scripts/test-engine.sh</code>. The test ROM bytes are committed. To rebuild them from <code>Engine/rom/ephone_test.S</code>, install GNU ARM binutils and run <code>bash Engine/scripts/build-rom.sh</code>.</p>
+    <p>If your system lacks the sanitizer libraries, remove <code>-fsanitize=address,undefined</code> or run <code>SANITIZE=0 CC=gcc bash scripts/test-engine.sh</code>. The test ROM bytes are committed; to rebuild them from <code>Engine/rom/ephone_test.S</code>, install GNU ARM binutils and run <code>bash Engine/scripts/build-rom.sh</code>.</p>
 
     <h2 id="core">Build the QEMU engines</h2>
     <p>The script is the supported way to reproduce the shipped libraries. It pins Husk and QEMU, applies the shared-library patch, adds the adapter and the JIT allocator, builds the iOS dependencies, and builds QEMU twice: once with the TCG interpreter and once without it for JIT.</p>
@@ -118,10 +118,10 @@ pcbios/
 ├── vgabios-stdvga.bin
 ├── pxe-e1000.rom
 └── efi-e1000.rom</code></pre>
-    <p>The script fails if a library is missing, if the JIT hooks are not exported, if the interpreter build is not marked as an interpreter, if the JIT library is identical to the interpreter library, or if SeaBIOS or the VGA ROM is missing. The IPA workflow adds the 32-bit ARM UEFI firmware and creates the spare signed copies. <a href="core.html">How the engines work</a>.</p>
+    <p>The script stops with an error if a library is missing, a JIT hook is not exported, the interpreter build is not marked as an interpreter, the JIT library is identical to the interpreter library, or SeaBIOS or the VGA ROM is missing. The IPA workflow adds the 32-bit ARM UEFI firmware and creates the spare signed copies. <a href="core.html">How the engines work</a>.</p>
 
     <h2 id="ipa">Package an IPA by hand</h2>
-    <p>Use an unsigned archive, add the engines and firmware, sign the libraries and the app, then zip the <code>Payload</code> folder. The CI workflow is the reliable version; the outline below skips the spare engine copies that let the app boot more than once per launch.</p>
+    <p>Use an unsigned archive, add the engines and firmware, sign the libraries and the app, then zip the <code>Payload</code> folder. The steps below leave out the spare engine copies that let the app boot more than once per launch; the release workflow adds them for you.</p>
     <pre><code>APP=build/ePhone.xcarchive/Products/Applications/ePhone.app
 mkdir -p "$APP/Frameworks" "$APP/pcbios"
 cp build-core/out/libqemu-system-*.dylib "$APP/Frameworks/"
@@ -145,14 +145,14 @@ cp -R "$APP" build/Payload/
       <table>
         <thead><tr><th>Workflow</th><th>When it runs</th><th>What it produces</th></tr></thead>
         <tbody>
-          <tr><td><code>build-core.yml</code></td><td>Changes under <code>Core/</code> or the workflow, or manual start</td><td>The <code>qemu-ios-core</code> artifact: both engine types for ARM and x86, BIOS ROMs and firmware. Kept 30 days.</td></tr>
-          <tr><td><code>build-ipa.yml</code></td><td>Changes under <code>ePhone/</code>, <code>Engine/</code>, <code>project.yml</code> or the workflow, or manual start</td><td>The <code>ePhone-adhoc-ipa</code> artifact. First runs the C engine tests with memory and undefined-behaviour checks on Linux, then builds the app, downloads the latest successful core build, adds the spare engine copies, signs everything and checks the zipped app before upload.</td></tr>
-          <tr><td><code>build-quantumos.yml</code></td><td>Changes under <code>QuantumOS/</code> or its scripts, or manual start</td><td>The QuantumOS image, boots it in QEMU, opens every app with screenshots, checks that no Linux wording remains and publishes the <code>quantumos-v2</code> release.</td></tr>
+          <tr><td><code>build-core.yml</code></td><td>Changes under <code>Core/</code> or the workflow, or manual start</td><td>The <code>qemu-ios-core</code> artifact: both engine types for ARM and x86, BIOS ROMs and firmware. Kept for 30 days.</td></tr>
+          <tr><td><code>build-ipa.yml</code></td><td>Changes under <code>ePhone/</code>, <code>Engine/</code>, <code>project.yml</code> or the workflow, or manual start</td><td>The <code>ePhone-adhoc-ipa</code> artifact. It runs the C engine tests under sanitizers on Linux, builds the app, pulls the latest core build, adds the spare engine copies, signs everything and checks the zipped app before upload.</td></tr>
+          <tr><td><code>build-quantumos.yml</code></td><td>Changes under <code>QuantumOS/</code> or its scripts, or manual start</td><td>The QuantumOS image. It boots the image in QEMU, opens every app with screenshots, checks that no Linux wording remains and publishes the <code>quantumos-v2</code> release.</td></tr>
           <tr><td><code>pages.yml</code></td><td>Changes under <code>docs/</code> or manual start</td><td>Publishes this site and the IPA to GitHub Pages.</td></tr>
         </tbody>
       </table>
     </div>
-    <p>The IPA workflow fails if the tests fail, if there is no successful core build, or if the zipped app is missing an engine, the BIOS files, the firmware, the app binary, <code>Info.plist</code> or the signature. It is built to fail rather than upload an untested or app-only IPA.</p>
+    <p>The IPA workflow stops rather than upload a broken build. It fails if the tests fail, if no core build is available, or if the zipped app is missing an engine, the BIOS files, the firmware, the app binary, <code>Info.plist</code> or the signature.</p>
 
     <h2 id="docs">Build and preview the docs</h2>
     <p>The docs are plain HTML, CSS and JavaScript with no generator and no Node dependency. Serve the folder and open the address:</p>

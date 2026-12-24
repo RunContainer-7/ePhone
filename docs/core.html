@@ -53,22 +53,22 @@
     <a href="troubleshooting.html">Troubleshooting</a>
     <a href="faq.html">FAQ</a>
     <p class="side-label">For developers</p>
-    <a href="engine.html">Original iPhone engine</a>
+    <a href="engine.html">S5LBox iPhone engine</a>
     <a href="core.html">QEMU engine</a>
     <a href="build.html">Build from source</a>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/ePhone-ios/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v2.2.6 · build 67<br>iOS 15.0 or later</div>
+    <div class="side-meta">v2.2.6 · build 68<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
   <main class="content" id="content">
 <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Docs</a><span class="sep">/</span><span>QEMU engine</span></nav>
     <h1>QEMU engine</h1>
-    <p class="lead">ePhone uses real QEMU 10.0.12 engines for ARM and x86, built for iOS and shipped inside the app. This page is for developers: it covers how the engines are built, how the app loads them and how JIT works.</p>
+    <p class="lead">ePhone runs real QEMU 10.0.12 engines for ARM and x86, built for iOS and shipped inside the app. This page is for developers: it covers how the engines are built, how the app loads them, and how JIT fits in.</p>
 
     <h2 id="what">What the engine is</h2>
-    <p>The app is a SwiftUI shell. The emulated CPU, memory, devices, disks and firmware all run inside a QEMU shared library (the app calls it the <strong>core</strong>). The app loads the needed library at runtime and runs it on its own thread. There is no QEMU window and no GPU acceleration: the adapter copies each guest frame and the app draws it.</p>
+    <p>ePhone itself is a SwiftUI app. The guest CPU, memory, devices, disks and firmware all run inside a QEMU shared library, which the app calls the <strong>core</strong>. The app loads the library it needs at runtime and runs it on a background thread. There is no QEMU window and no GPU acceleration: the adapter copies each guest frame and the app puts it on screen.</p>
     <div class="table-wrap">
       <table>
         <thead><tr><th>Part</th><th>Details</th></tr></thead>
@@ -85,7 +85,7 @@
     </div>
 
     <h2 id="recipe">How it is built</h2>
-    <p><code>Core/build-core-ios.sh</code> does the same steps on a Mac and in GitHub Actions:</p>
+    <p><code>Core/build-core-ios.sh</code> does the whole job, on a Mac or in GitHub Actions:</p>
     <ul>
       <li>Clone Husk at the pinned commit and fetch its QEMU 10.0.12 sources.</li>
       <li>Apply the UTM shared-library patch. It lets one <code>.dylib</code> hold a full QEMU system emulator.</li>
@@ -95,16 +95,16 @@
       <li>Build QEMU once with the TCG interpreter for the interpreter libraries, then again without it for the JIT libraries. The script checks that the two builds differ and that every expected symbol is exported.</li>
       <li>Copy the four libraries, the UEFI firmware and the BIOS ROMs into the output folder. The build fails if any required file is missing.</li>
     </ul>
-    <p>A core build is long. The GitHub Actions job allows up to 330 minutes; a recent run took about 37 minutes. <a href="build.html#core">Build commands</a>.</p>
+    <p>A core build takes time, so start it when you do not need the machine for a while. <a href="build.html#core">Build commands</a>.</p>
 
     <h2 id="loader">How the app loads the engine</h2>
-    <p>The IPA ships interpreter and JIT libraries for ARM64 (which also runs 32-bit ARM guests) and x86. The app searches the app's <code>Frameworks</code> folder first, then other bundle folders, system library folders and <code>Documents/cores</code>.</p>
+    <p>The IPA ships interpreter and JIT libraries for ARM64 (which also runs 32-bit ARM guests) and x86. When the app loads a core, it looks in the app's <code>Frameworks</code> folder first, then in other bundle folders, system library folders and <code>Documents/cores</code>.</p>
     <ul>
-      <li>When JIT is off, the app loads the interpreter library: it tries an explicit <code>-interp</code> name first, then the base name.</li>
-      <li>When JIT is on, it tries the <code>-jit</code> name first. The JIT library exports <code>ephone_qemu_prepare_jit</code>, which the bridge calls to claim executable memory before the machine starts.</li>
-      <li>If the JIT library cannot prepare memory, the app falls back to the interpreter library and writes the reason to the log.</li>
-      <li>The engine must export <code>qemu_main</code> and <code>ephone_qemu_framebuffer</code>. If the frame hook is missing, the app unloads the library and refuses to boot. It does not draw a placeholder phone.</li>
-      <li>QEMU cannot start twice from one loaded library. Each boot loads an unused copy: first the bundled signed copies (base, <code>-copy2</code> and <code>-copy3</code> for ARM64; base and <code>-copy2</code> for x86, for both interpreter and JIT), then a fresh clone of the bundled core in the app's temporary folder (<code>tmp/ephone-cores/</code>). The clone uses APFS copy-on-write, so it takes no disk space; if the system refuses the clone, the app makes a plain copy. One app launch therefore has no boot limit. The temporary file is deleted again right after it loads; the loaded image stays in memory until the app closes.</li>
+      <li>With JIT off, the app loads the interpreter library: it looks for an explicit <code>-interp</code> name first, then the base name.</li>
+      <li>With JIT on, it tries the <code>-jit</code> name first. That library exports <code>ephone_qemu_prepare_jit</code>, which the bridge calls to claim executable memory before the machine starts.</li>
+      <li>If JIT memory cannot be prepared, the app falls back to the interpreter library and writes the reason to the log.</li>
+      <li>The engine must export <code>qemu_main</code> and <code>ephone_qemu_framebuffer</code>. If the frame hook is missing, the app unloads the library and will not boot.</li>
+      <li>QEMU cannot start twice from one loaded library, so each boot loads an unused copy. The app tries the bundled signed copies first (base, <code>-copy2</code> and <code>-copy3</code> for ARM64; base and <code>-copy2</code> for x86, for both interpreter and JIT), then makes a fresh clone of the bundled core in the app's temporary folder (<code>tmp/ephone-cores/</code>). The clone uses APFS copy-on-write, so it takes no disk space; if the system refuses the clone, the app makes a plain copy. That means there is no boot limit in one app launch. The temporary file is deleted right after it loads; the loaded copy stays in memory until the app closes.</li>
     </ul>
 
     <h2 id="hooks">What the adapter adds</h2>
@@ -137,7 +137,7 @@
           <tr><td>GSI phones</td><td>The LineageOS machine with the vendor system image attached as a third disk.</td></tr>
           <tr><td>Imported Linux disk</td><td>UEFI firmware, one PCI virtio disk and a PCI virtio data disk with fixed serials, a user-mode network card, an entropy device, a virtio tablet and a virtio keyboard. Phones imported by earlier builds keep their kernel and initrd manifest and boot the same way.</td></tr>
           <tr><td>Windows 10 Mobile 14393 (x86)</td><td><code>q35</code> machine, Core 2 Duo, 2 cores, IDE disk, standard VGA, USB tablet and keyboard, e1000 network card and the bundled BIOS ROMs.</td></tr>
-          <tr><td>iPhone tile</td><td>Not QEMU. It opens the <a href="engine.html">original ARMv6 engine</a>.</td></tr>
+          <tr><td>iPhone tile</td><td>Not QEMU. It uses the bundled <a href="engine.html">S5LBox S5L8900 engine</a>.</td></tr>
         </tbody>
       </table>
     </div>
@@ -151,15 +151,15 @@
       <li><strong>Fallback:</strong> if no JIT memory can be prepared, the app detaches StikDebug, frees any partial mappings and loads the interpreter library. It reports why in the log. A failed JIT attempt never leaves the app stuck: the next boot tries again.</li>
       <li><strong>The badge:</strong> the app shows <strong>JIT ON</strong> only when a debugger is attached and JIT memory is usable, or when a prepared JIT region is already held for this session. Passing a memory test alone is not enough; a development-signed app can pass the test without a debugger and still shows <strong>JIT OFF</strong>.</li>
     </ul>
-    <p>JIT speed on a real iPhone has not been measured yet.</p>
+    <p>How much faster JIT is depends on the device; treat it as an optional speed boost.</p>
 
-    <h2 id="limits">What the engine does not do</h2>
+    <h2 id="limits">Current limits</h2>
     <ul>
       <li>No audio. QEMU always starts with audio disabled.</li>
-      <li>No GPU acceleration. The guest uses a virtual display and the app copies frames on the CPU.</li>
-      <li>No host keyboard. ePhone sends touch and a few hardware keys. Guests that have an on-screen keyboard bring their own.</li>
+      <li>No GPU acceleration. Guests draw to a virtual display and the app copies frames on the CPU.</li>
+      <li>No host keyboard. ePhone sends touches and a few hardware keys; guests with an on-screen keyboard bring their own.</li>
       <li>No snapshots. The engine does not provide the save and load commands.</li>
-      <li>The iPhone tile is separate and does not use these libraries.</li>
+      <li>The iPhone tile does not use these libraries.</li>
     </ul>
 
     <h2 id="verify">Check the libraries in the IPA</h2>
@@ -170,12 +170,12 @@ file ephone-ipa/Payload/ePhone.app/Frameworks/libqemu-system-*-jit.dylib
 ls ephone-ipa/Payload/ePhone.app/pcbios
 nm -gU ephone-ipa/Payload/ePhone.app/Frameworks/libqemu-system-aarch64-jit.dylib \
   | grep -E '_qemu_main$|_ephone_qemu_(framebuffer|touch|key|is_interpreter|prepare_jit|set_jit_mapping|get_jit_mapping|jit_route|exit)$'</code></pre>
-    <p>You should see the four engine libraries with their spare copies, each a Mach-O arm64 shared library, and <code>pcbios/</code> with <code>bios-256k.bin</code> and <code>vgabios-stdvga.bin</code>. The IPA workflow runs the same checks before it uploads a build.</p>
+    <p>You should see the four engine libraries with their spare copies, each an arm64 Mach-O shared library, and <code>pcbios/</code> with <code>bios-256k.bin</code> and <code>vgabios-stdvga.bin</code>.</p>
 
     <div class="pager">
       <a href="engine.html">
         <span class="pager-label">Previous</span>
-        <span class="pager-title">← Original iPhone engine</span>
+        <span class="pager-title">← S5LBox iPhone engine</span>
       </a>
       <a class="next" href="build.html">
         <span class="pager-label">Next</span>

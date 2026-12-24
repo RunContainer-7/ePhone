@@ -53,30 +53,30 @@
     <a href="troubleshooting.html">Troubleshooting</a>
     <a href="faq.html">FAQ</a>
     <p class="side-label">For developers</p>
-    <a href="engine.html">Original iPhone engine</a>
+    <a href="engine.html">S5LBox iPhone engine</a>
     <a href="core.html">QEMU engine</a>
     <a href="build.html">Build from source</a>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/ePhone-ios/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v2.2.6 · build 67<br>iOS 15.0 or later</div>
+    <div class="side-meta">v2.2.6 · build 68<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
   <main class="content" id="content">
 <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Docs</a><span class="sep">/</span><span>Troubleshooting</span></nav>
     <h1>Troubleshooting</h1>
-    <p class="lead">Find the message or problem below. ePhone shows plain error messages, so start with the exact text you see on screen.</p>
+    <p class="lead">Start with the exact message on screen. ePhone uses plain error text, so most fixes follow from what it says.</p>
 
     <h2 id="install">The app will not install</h2>
-    <p>Install problems are usually about the signature. “Unable to Install” means sign again with a development certificate without changing the bundle ID. “App integrity could not be verified” means trust the developer under Settings → General → VPN &amp; Device Management. If the app closes straight away, the certificate expired or lacks a permission. The <a href="installation.html#errors">installation errors table</a> lists each message and its fix.</p>
+    <p>Install problems are usually about the signature. “Unable to Install” means the signature was replaced incorrectly: sign again with a development certificate and keep the bundle ID. “App integrity could not be verified” means the developer must be trusted under Settings → General → VPN &amp; Device Management. If the app closes straight away, the certificate has expired or is missing a permission. The <a href="installation.html#errors">installation errors table</a> lists each message and its fix.</p>
 
     <h2 id="core">ePhone cannot find or load its engine</h2>
-    <p>The app opens, but it cannot load the emulator engine (the app calls it the core). The current IPA contains the engines, so the usual causes are a signing tool that skipped them, or an old build. <a href="#livecontainer">LiveContainer</a> needs one extra step.</p>
+    <p>If ePhone opens but cannot load the emulator engine (the app calls it the core), the problem is usually the signing tool or an old build. The current IPA includes the engines. <a href="#livecontainer">LiveContainer</a> needs one extra step.</p>
     <ul>
-      <li>Open <strong>Emulator Core</strong> and check what it lists. If it says the core is in the app bundle but not loaded, tap <strong>Test the core</strong> and read the error.</li>
-      <li>Reinstall the IPA from this site. When you sign it, do not remove the <code>Frameworks</code> folder.</li>
+      <li>Open <strong>Settings → Core setup</strong> (titled <strong>Emulator Core</strong>) and check what it lists. If the core is in the app bundle but not loaded, tap <strong>Test the core</strong> and read the error.</li>
+      <li>Reinstall the IPA from this site. When you sign it, keep the <code>Frameworks</code> folder.</li>
       <li>Check that <code>Frameworks/libqemu-system-aarch64.dylib</code> and <code>Frameworks/libqemu-system-x86_64.dylib</code> are in the signed app, and that the <code>pcbios</code> folder is there for Windows.</li>
-      <li>With LiveContainer, tap <strong>Force Sign</strong> in the app settings before launch. <a href="#livecontainer">See the steps</a>.</li>
+      <li>In LiveContainer, tap <strong>Force Sign</strong> in the app settings before launch. <a href="#livecontainer">See the steps</a>.</li>
     </ul>
 
     <h2 id="livecontainer">ePhone in LiveContainer</h2>
@@ -96,17 +96,17 @@
       </li>
       <li>
         <h3>Test the engine</h3>
-        <p>Open ePhone, go to <strong>Emulator Core</strong> and tap <strong>Test the core</strong>. It should say the core loaded. If not, send the exact error line from a boot attempt.</p>
+        <p>Open ePhone and go to <strong>Settings → Core setup</strong>. Tap <strong>Test the core</strong>; it should say the core loaded. If it does not, send the exact error line from a boot attempt.</p>
       </li>
     </ol>
-    <p>A normal install with any signing tool, or with TrollStore, avoids this extra step.</p>
+    <p>A normal install with any signing tool, or with TrollStore, skips this extra step.</p>
 
-    <h2 id="iphone-core">The iPhone tile or Windows Phone tile does nothing</h2>
-    <p><strong>iPhone tile:</strong> it does not create a QEMU phone. It opens ePhone's own test engine, which needs no image and no Apple firmware. If the engine screen does not open, close Create ePhone, open it again and tap the card below the brand grid. <a href="engine.html">About the engine</a>.</p>
-    <p><strong>Windows Phone tile:</strong> the preset downloads 2.2 GB and unpacks a 2.9 GB VHD. It needs the x86 engine and the BIOS files from the IPA, plus about 6.2 GB free in total, with the app. If the SHA-256 check fails, the download was bad; try again on Wi-Fi. <a href="brands.html#windows">Windows Phone notes</a>.</p>
+    <h2 id="iphone-core">The iPhone or Windows Phone tile does nothing</h2>
+    <p><strong>iPhone tile:</strong> it does not use QEMU. Tapping iPhone opens the iPhone 3G setup screen, where you download Apple's firmware or import your own 3.1.3 IPSW. Setup needs about 1.5 GB free and a few minutes; the first boot takes a few more. If the iPhone will not boot, delete the phone, make sure about 1.5 GB is free, and run setup again. <a href="engine.html">About the engine</a>.</p>
+    <p><strong>Windows Phone tile:</strong> the preset downloads 2.2 GB and unpacks a 2.9 GB VHD. It needs the x86 engine and the BIOS files from the IPA, plus about 6.2 GB free in total with the app. If the SHA-256 check fails, the download was damaged; try again on Wi-Fi. <a href="brands.html#windows">Windows Phone notes</a>.</p>
 
     <h2 id="framebuffer">“Core loaded, but it has no framebuffer hook”</h2>
-    <p>The engine loaded, but it is not ePhone's build and cannot send screen frames to the app. ePhone refuses to boot rather than show a fake screen. Install the IPA from the <a href="download.html">download page</a>, or rebuild the engines with the project's adapter. <a href="core.html#loader">How the loader checks the engine</a>.</p>
+    <p>The engine loaded, but it is not ePhone's build and cannot send screen frames to the app. ePhone stops instead of showing a fake screen. Install the IPA from the <a href="download.html">download page</a>, or rebuild the engines with the project's adapter. <a href="core.html#loader">How the loader checks the engine</a>.</p>
 
     <h2 id="boot">Boot stops or fails</h2>
     <div class="table-wrap">
@@ -133,20 +133,20 @@
       <li><strong>The app log:</strong> it should say the engine loaded and QEMU started.</li>
       <li><strong><code>serial.log</code>:</strong> open it in the phone folder in Files. It shows the guest's own boot messages.</li>
       <li><strong>The boot files:</strong> an imported Linux disk needs <code>system.qcow2</code> or <code>system.img</code>, <code>edk2-aarch64-code.fd</code> and <code>userdata.qcow2</code>. A Linux phone imported on an earlier build keeps <code>kernel</code> and <code>initrd.img</code> instead of the firmware; leave them in place. An Android phone needs its disks and, for a GSI phone, the attached system image. If a file is missing, create the phone again.</li>
-      <li><strong>The system itself:</strong> the GSI presets, the x86 presets (Ubuntu Touch, LuneOS, BlackBerry 10) and the Fire OS files preset have no proven boot in ePhone yet. A black screen there may simply mean the system does not start.</li>
+      <li><strong>The system itself:</strong> the GSI presets, the x86 presets (Ubuntu Touch, LuneOS, BlackBerry 10) and the Fire OS files preset are still experimental. A black screen there can mean the system does not reach a picture yet.</li>
     </ul>
-    <p>A black screen is not a crash: ePhone only shows frames that arrive from QEMU. Windows 10 Mobile shows a blue Windows logo on black first, then the Start screen.</p>
+    <p>A black screen is not a crash: ePhone shows frames as they arrive from the engine. Windows 10 Mobile shows a blue Windows logo on black first, then the Start screen.</p>
 
     <h2 id="slow">It is very slow</h2>
-    <p>Without JIT, ePhone interprets each guest instruction in software: correct, but slow. A first boot can take minutes. <a href="faq.html#jit">How to turn on JIT</a>.</p>
+    <p>Without JIT, ePhone runs every guest instruction in software: correct, but slow. A first boot can take minutes. <a href="faq.html#jit">How to turn on JIT</a>.</p>
     <ul>
-      <li>Windows 10 Mobile 14393 is much slower than the PC test. Give it a long time, or try again later with JIT.</li>
+      <li>Windows 10 Mobile 14393 is very slow under the interpreter. Give it plenty of time, or try again later with JIT.</li>
       <li>Things that help a little: close other apps, keep the iPhone on power, choose a lower RAM value in <strong>Settings → RAM tuning</strong> (or the <strong>RAM</strong> action on the phone row), and do not tap the screen during the first boot.</li>
     </ul>
 
     <h2 id="linux-wait">The Linux phone does not start</h2>
-    <p>It depends on which Linux phone you made. The Ubuntu Touch preset boots on the x86 core; if the screen stays blank, read <code>serial.log</code> and give it several minutes, because the interpreter is slow without JIT. <a href="linux.html#boot">How the Ubuntu Touch preset boots</a>.</p>
-    <p>An imported Linux disk does boot, through the bundled UEFI firmware. If it stays on the waiting screen, give it several minutes first. Then check that the disk has an EFI bootloader and read <code>serial.log</code>. An imported disk without an EFI bootloader cannot start. <a href="linux.html#import">Import notes</a>.</p>
+    <p>It depends on which Linux phone you made. The Ubuntu Touch preset boots on the x86 engine; if the screen stays blank, read <code>serial.log</code> and give it several minutes, because the interpreter is slow without JIT. <a href="linux.html#boot">How the Ubuntu Touch preset boots</a>.</p>
+    <p>An imported Linux disk boots through the bundled UEFI firmware. If it stays on the waiting screen, give it several minutes, then check that the disk has an EFI bootloader and read <code>serial.log</code>. A disk without an EFI bootloader cannot start. <a href="linux.html#import">Import notes</a>.</p>
 
     <h2 id="download">A download fails or uses storage</h2>
     <ul>
@@ -175,7 +175,7 @@
         <tbody>
           <tr><td>App log</td><td>Which engine was found, the QEMU settings, the start result and errors.</td></tr>
           <tr><td><code>serial.log</code></td><td>The guest's firmware and kernel messages. In the phone folder, visible in Files.</td></tr>
-          <tr><td>Emulator Core</td><td>Which engine file was found, whether it loaded and which piece is missing.</td></tr>
+          <tr><td>Settings → Core setup</td><td>Which engine file was found, whether it loaded and which piece is missing.</td></tr>
           <tr><td>GitHub Actions</td><td>Build logs for the app and the engines.</td></tr>
         </tbody>
       </table>

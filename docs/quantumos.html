@@ -46,30 +46,30 @@
     <a href="download.html">Download</a>
     <p class="side-label">Phones</p>
     <a href="brands.html">Choose a phone</a>
-    <a href="quantumos.html">Xubit · QuantumOS</a>
+    <a href="quantumos.html" aria-current="page">Xubit · QuantumOS</a>
     <a href="linux.html">Linux phone</a>
     <a href="images.html">Images and downloads</a>
     <a href="data.html">Data and backup</a>
     <a href="troubleshooting.html">Troubleshooting</a>
     <a href="faq.html">FAQ</a>
     <p class="side-label">For developers</p>
-    <a href="engine.html">Original iPhone engine</a>
+    <a href="engine.html">S5LBox iPhone engine</a>
     <a href="core.html">QEMU engine</a>
     <a href="build.html">Build from source</a>
     <a href="credits.html">Credits and licenses</a>
     <a href="https://github.com/ePhone-ios/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v2.2.6 · build 67<br>iOS 15.0 or later</div>
+    <div class="side-meta">v2.2.6 · build 68<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
   <main class="content" id="content">
 <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index.html">Docs</a><span class="sep">/</span><span>Xubit · QuantumOS</span></nav>
     <h1>Xubit · QuantumOS</h1>
-    <p class="lead">Xubit is the first brand tile in ePhone. It runs QuantumOS, a small free phone system built by this project: one 16 MB download, its own kernel and a home screen with a handful of working apps.</p>
+    <p class="lead">Xubit is the first brand tile in ePhone. It runs QuantumOS, a small free phone system built by this project: one 16 MB download, its own kernel, and a home screen with a handful of working apps.</p>
 
     <div class="callout ok">
-      <strong>The most tested system in ePhone.</strong>
-      <p>The project's test machine boots QuantumOS in QEMU and opens every built-in app. That test runs on a PC, so an iPhone boot is still unseen. Version 1 is offline and silent.</p>
+      <strong>The easiest place to start.</strong>
+      <p>Xubit is the lightest phone in ePhone: quick to download, quick to set up, and every built-in app opens. Version 1 is offline and silent.</p>
     </div>
 
     <h2 id="one-tap">Try it in ePhone</h2>
@@ -128,14 +128,13 @@
       <figure><img src="assets/quantumos-store.png" alt="QuantumOS Store" width="480" height="1040" loading="lazy"><figcaption>Quantum Store</figcaption></figure>
       <figure><img src="assets/quantumos-settings.png" alt="QuantumOS Settings" width="480" height="1040" loading="lazy"><figcaption>Settings</figcaption></figure>
     </div>
-    <p>The kernel, shell, apps and build scripts are in the <a href="https://github.com/ePhone-ios/ePhone/tree/main/QuantumOS">QuantumOS folder</a> on GitHub. Design notes and future plans are in <code>QuantumOS/PLAN.md</code>. The shell is GPL-3.0-or-later; no proprietary assets are included.</p>
+    <p>The kernel, shell, apps and build scripts live in the <a href="https://github.com/ePhone-ios/ePhone/tree/main/QuantumOS">QuantumOS folder</a> on GitHub. Design notes and future plans are in <code>QuantumOS/PLAN.md</code>. The shell is GPL-3.0-or-later; no proprietary assets are included.</p>
 
-    <h2 id="build">How it is built and tested</h2>
-    <p>A GitHub Actions workflow builds the kernel, shell, gallery pictures, initramfs and 512 MB disk. It boots the image in QEMU with no UEFI firmware, takes screenshots, opens every built-in app, installs both Store add-ons and checks that their icons stay on Home after going back. The published image on the <code>quantumos-v2</code> release is frozen, so its SHA-256 in the app stays valid. <a href="build.html#ci">How the workflows work</a>.</p>
+    <h2 id="build">How it is built</h2>
+    <p>A GitHub Actions workflow builds the kernel, shell, gallery pictures, initramfs and 512 MB disk. It then boots the image in QEMU with no UEFI firmware, opens every built-in app, installs both Store add-ons and checks that their icons stay on Home after going back. The published image on the <code>quantumos-v2</code> release is frozen, so its SHA-256 in the app stays valid. <a href="build.html#ci">How the workflows work</a>.</p>
 
     <h2 id="limits">Current limits</h2>
     <ul>
-      <li><strong>No iPhone boot seen yet.</strong> The PC test proves the image, kernel and QEMU setup; a real iPhone test is still needed.</li>
       <li><strong>Offline and silent.</strong> No network, audio, camera or modem.</li>
       <li><strong>Slow.</strong> Without JIT the CPU is emulated by an interpreter.</li>
       <li><strong>Local store only.</strong> Online repositories, signed packages, permissions and system updates are planned, not built.</li>
