@@ -274,7 +274,8 @@ struct IPhoneScreenView: View {
     }
 
     private var bootTitle: String {
-        engine.state == .failed ? "Try Again" : "Boot"
+        if case .failed = engine.state { return "Try Again" }
+        return "Boot"
     }
 
     @ViewBuilder
