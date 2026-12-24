@@ -274,10 +274,6 @@ def check_links() -> int:
 
     for path, parser in parsed.items():
         label = "404.html" if path.name == "404.html" else path.parent.name or "root"
-        if path.name == "404.html":
-            parser_canonical_ok = True
-        else:
-            parser_canonical_ok = True
         for attr, value in parser.refs:
             if value.startswith(("http://", "https://", "mailto:", "data:", "tel:")):
                 continue
@@ -287,8 +283,8 @@ def check_links() -> int:
                 continue
             target, anchor = resolve_local_target(value)
             if target is None:
-                target = (path.parent / value.partition("#")[0]).resolve()
-                anchor = value.partition("#")[2]
+                target_part, _, _ = value.partition("#")
+                target = (path.parent / target_part).resolve()
             if not target.exists() or target.is_dir():
                 problems.append(f"{label}: missing {attr} target {value}")
                 continue

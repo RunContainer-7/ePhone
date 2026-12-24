@@ -83,7 +83,7 @@ QuantumOS/   the QuantumOS system and its apps
 docs/        the documentation site and the IPA download
 ```
 
-The docs live at <https://ephone-ios.github.io/ePhone/>. To edit them locally, run `python3 scripts/docs-tool.py index` and `python3 scripts/docs-tool.py check`.
+The docs live at <https://ephone-ios.github.io/ePhone/>. Each page is its own folder, so the address ends in a slash instead of `.html`. The root address <https://ephone-ios.github.io/> is a small forwarding page in [ePhone-ios/ephone-ios.github.io](https://github.com/ePhone-ios/ephone-ios.github.io). To edit the docs locally, run `python3 scripts/docs-tool.py index` and `python3 scripts/docs-tool.py check`.
 
 ## Credits
 
