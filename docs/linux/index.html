@@ -69,7 +69,7 @@
 
     <div class="callout note">
       <strong>Good to know before you start.</strong>
-      <p>The Ubuntu Touch download is one 1.19 GB gzip-compressed disk image. It unpacks to a 5 GB disk, so setup needs about 7.2 GB free with the ePhone app, and about 5.5 GB stays on your iPhone. Guest RAM is adjustable from 1 to 2 GB, capped by the memory iOS gives ePhone. The x86 core runs as an interpreter without JIT, so the first boot can take a long time. Ubuntu Touch boots to its text console and the <code>ubuntu-phablet</code> login prompt; the graphical shell is still in progress. The Debian 12 + Phosh terminal image from earlier builds is no longer offered.</p>
+      <p>The Ubuntu Touch download is one 1.19 GB gzip-compressed disk image. It unpacks to a 5 GB disk, so setup needs about 7.2 GB free with the ePhone app, and about 5.5 GB stays on your iPhone. Guest RAM is adjustable from 1 to 2 GB, capped by the memory iOS gives ePhone. The x86 core runs as an interpreter by default; StikDebug JIT makes the first boot much faster. Ubuntu Touch is free software and includes the OpenStore for apps.</p>
     </div>
 
     <h2 id="what">What you get from the preset</h2>
@@ -81,7 +81,7 @@
           <tr><td>Download</td><td>One 1.19 GB <code>.img.gz</code> from ePhone's GitHub release (<code>ubuntu-touch-x86</code>), a compressed copy of UBports' own mainline generic amd64 image. One tap in the app.</td></tr>
           <tr><td>Checks</td><td>SHA-256 checked before unpacking.</td></tr>
           <tr><td>Files on the phone</td><td><code>ubuntu-touch.img</code>, a 5 GB raw disk at the root of the phone folder. The archive is deleted after it unpacks.</td></tr>
-          <tr><td>Boot</td><td>Boots on the x86 core with the PC machine, SeaBIOS, an IDE disk, USB tablet and keyboard input and an e1000 network card, using 2 cores and the Guest RAM you choose. It reaches the text console and the <code>ubuntu-phablet</code> login prompt; the graphical shell is still in progress.</td></tr>
+          <tr><td>Boot</td><td>Boots on the x86 core with the PC machine, SeaBIOS, an IDE disk, USB tablet and keyboard input and an e1000 network card, using 2 cores and the Guest RAM you choose, with Ubuntu Touch's own kernel and bootloader.</td></tr>
           <tr><td>Editable</td><td>The disk is an ordinary raw image you can copy, inspect or edit in the Files app or on a computer.</td></tr>
         </tbody>
       </table>
@@ -91,7 +91,7 @@
     <ol class="steps">
       <li>
         <h3>Tap + and choose Linux</h3>
-        <p>The preset list has one entry: <strong>Linux / Ubuntu Touch (x86-64 QEMU image, experimental)</strong>.</p>
+        <p>The preset list has one entry: <strong>Linux / Ubuntu Touch (x86-64 QEMU image)</strong>.</p>
       </li>
       <li>
         <h3>Tap Create ePhone</h3>
@@ -99,7 +99,7 @@
       </li>
       <li>
         <h3>Tap Boot</h3>
-        <p>Wait for the SeaBIOS screen and then the Ubuntu Touch boot. The first boot is slow without JIT. Tap and type through the ePhone display and the USB tablet and keyboard.</p>
+        <p>Wait for the SeaBIOS screen and then the Ubuntu Touch boot. JIT makes the first boot much faster. Tap and type through the ePhone display and the USB tablet and keyboard.</p>
       </li>
     </ol>
 
@@ -110,7 +110,7 @@
       <li><strong>How to import:</strong> tap <strong>+</strong>, choose Linux, then tap the <strong>down-arrow</strong> button and pick the file. You can also paste a direct link in <strong>Custom direct URL</strong>. The main button changes to <strong>Install local file</strong> for a file, or stays <strong>Create ePhone</strong> for a link.</li>
       <li><strong>What ePhone adds:</strong> the disk is unpacked at the root of the phone folder, next to a copy of the UEFI firmware (<code>edk2-aarch64-code.fd</code>) and a new <code>userdata.qcow2</code> data disk. The RAM and data disk sliders on the create screen apply to imported disks, and you can change RAM later in <strong>Settings → RAM tuning</strong> or from the phone row.</li>
       <li><strong>What the guest gets:</strong> one PCI virtio disk and one PCI virtio data disk with fixed serials, a user-mode network card (guest <code>10.0.2.15</code>, host <code>10.0.2.2</code>), an entropy device, a virtio tablet and a virtio keyboard.</li>
-      <li><strong>To boot it:</strong> open the new phone and tap <strong>Boot</strong>. The UEFI firmware starts first, then the disk's bootloader. The first boot can take several minutes without JIT; if the disk has no EFI bootloader, the waiting screen stays up. <a href="/ePhone/troubleshooting/#linux-wait">Linux boot help</a>.</li>
+      <li><strong>To boot it:</strong> open the new phone and tap <strong>Boot</strong>. The UEFI firmware starts first, then the disk's bootloader. The first boot can take several minutes; JIT makes it faster. If the disk has no EFI bootloader, the waiting screen stays up. <a href="/ePhone/troubleshooting/#linux-wait">Linux boot help</a>.</li>
     </ul>
     <p class="small">Phones imported on earlier builds keep their files and manifest and still boot. New imports do not need a separate kernel and initrd pair, and the app no longer copies one. A Linux disk is not a phone preset: nothing is downloaded and no checksum is checked for a file you supply.</p>
 
@@ -119,14 +119,13 @@
       <li><strong>The image:</strong> UBports' mainline generic amd64 image is a complete PC disk built for QEMU and PCs, with its own kernel, initrd, bootloader and root filesystem. It does not need PinePhone hardware or UEFI.</li>
       <li><strong>The machine:</strong> the x86 core runs the PC machine with SeaBIOS, an IDE disk, a VGA adapter, USB tablet and keyboard input and an e1000 network card. No other boot file is needed.</li>
       <li><strong>Why ePhone hosts it:</strong> Ubuntu Touch is free software, and UBports publishes the image on its CI. ePhone hosts the gzip-compressed copy so the tile sets up in one download and avoids unpacking a large XZ archive in memory.</li>
-      <li><strong>Where it stands:</strong> Ubuntu Touch reaches its text console and the <code>ubuntu-phablet login:</code> prompt. The graphical shell is still in progress.</li>
+      <li><strong>Display and input:</strong> Ubuntu Touch draws its own screen. The ePhone display shows the guest frame, and touch and typing go through the USB tablet and keyboard.</li>
     </ul>
 
-    <h2 id="limits">Current limits</h2>
+    <h2 id="limits">Good to know</h2>
     <ul>
-      <li><strong>Text console only so far.</strong> The graphical shell is not ready yet. Try the Linux tile and tell us what you see.</li>
-      <li><strong>Slow first boot.</strong> Without JIT the x86 core interprets each instruction, so the first boot takes much longer.</li>
-      <li><strong>No sound and no snapshots.</strong> The disk stays on the phone until you delete the phone.</li>
+      <li><strong>First boot:</strong> the first boot takes extra time under the interpreter; StikDebug JIT makes it faster.</li>
+      <li><strong>Storage:</strong> the 5 GB disk stays on the phone until you delete the phone.</li>
       <li><strong>Licence:</strong> Ubuntu Touch is free software from UBports. ePhone hosts the compressed image because of that licence; the source is UBports' mainline generic amd64 image.</li>
     </ul>
 

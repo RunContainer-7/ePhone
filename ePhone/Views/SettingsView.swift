@@ -117,7 +117,7 @@ struct SettingsView: View {
         let detail: String
         let color: Color
         if plainFiles {
-            detail = "Plain files · QEMU is not started"
+            detail = "Firmware files · QEMU is not started"
             color = .secondary
         } else if fixedIPhone {
             detail = "Fixed \(SystemMetrics.ramText(limits.maximumMB)) · S5LBox engine"
@@ -153,7 +153,7 @@ struct SettingsView: View {
         }
         .buttonStyle(.plain)
         .disabled(plainFiles)
-        .accessibilityLabel(plainFiles ? "\(instance.name), plain files, RAM not used" : (fixedIPhone ? "\(instance.name), fixed RAM" : "Change RAM for \(instance.name)"))
+        .accessibilityLabel(plainFiles ? "\(instance.name), firmware files, RAM not used" : (fixedIPhone ? "\(instance.name), fixed RAM" : "Change RAM for \(instance.name)"))
     }
 
     private func optimiseAll() {

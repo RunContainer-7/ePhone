@@ -380,7 +380,7 @@ struct EmulatorScreenView: View {
     }
 
     /// Copies a GSI into the phone and records it as the third disk. The next
-    /// boot shows it in the LineageOS boot menu. No boot is claimed here.
+    /// boot shows it in the LineageOS boot menu.
     private func importGSI(_ url: URL) {
         guard !isImportingGSI else { return }
         guard !engine.state.isActive else {

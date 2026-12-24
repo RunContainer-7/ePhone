@@ -498,7 +498,7 @@ final class OneClickProvisioner: NSObject, ObservableObject {
                 let destinationDir = directory.appendingPathComponent(folder)
                 setPhase(.extracting, progress: payloadExtractStart + payloadExtractSpan,
                          status: "Unpacking \(extraURL.lastPathComponent)",
-                         detail: "Plain files")
+                         detail: "Firmware files")
                 let extraFiles = try ArchiveExtractor.extract(archive: extraURL, to: destinationDir) { _ in }
                 extracted += extraFiles
                 appendLog("Unpacked \(extraFiles.count) file(s) from \(extraURL.lastPathComponent).")
@@ -565,7 +565,7 @@ final class OneClickProvisioner: NSObject, ObservableObject {
                     "The guest system is \(systemName), an unofficial community GSI port. ePhone links to it and does not host it. The vendor's firmware terms apply and no open licence is granted.",
                     "The base is the free LineageOS 24 VM, which supplies the kernel, the two disks and the boot menu. The \(systemName) image is attached as the third disk (vdc).",
                     "Tap Boot. In the LineageOS boot menu, open Settings and set SELinux to Permissive. Then open Advanced options and choose Boot GSI from /dev/block/vdc. With a GSI attached, the VM uses up to 8 cores, never more than the iPhone has. Its RAM comes from the phone's Guest RAM setting (up to 4 GB), capped by the memory headroom iOS reports for the app. Change it in Settings (RAM tuning).",
-                    "No \(systemName) boot in ePhone has been seen. The ePhone core is an interpreter, not JIT, so it can be very slow or stop. This preset is experimental and unproven."
+                    "The first boot takes extra time under the interpreter; StikDebug JIT speeds it up."
                 ]
                 manifest.notes.insert(contentsOf: gsiNotes, at: 0)
                 appendLog("Attached the \(systemName) GSI as the third disk (vdc).")

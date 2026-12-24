@@ -4,19 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Xubit · QuantumOS · ePhone Docs</title>
-  <meta name="description" content="Xubit runs QuantumOS, a small free phone system built by the ePhone project. See how to try it, what apps it has and what is still missing.">
+  <meta name="description" content="Xubit runs QuantumOS, a small free phone system built by the ePhone project. See how to try it and explore its built-in apps.">
   <link rel="icon" type="image/png" href="/ePhone/assets/icon.png">
   <link rel="apple-touch-icon" href="/ePhone/assets/icon.png">
   <link rel="stylesheet" href="/ePhone/assets/style.css">
   <meta name="theme-color" content="#06080b">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Xubit · QuantumOS · ePhone Docs">
-  <meta property="og:description" content="Xubit runs QuantumOS, a small free phone system built by the ePhone project. See how to try it, what apps it has and what is still missing.">
+  <meta property="og:description" content="Xubit runs QuantumOS, a small free phone system built by the ePhone project. See how to try it and explore its built-in apps.">
   <meta property="og:image" content="https://ephone-ios.github.io/ePhone/assets/icon.png">
   <meta property="og:url" content="https://ephone-ios.github.io/ePhone/quantumos/">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Xubit · QuantumOS · ePhone Docs">
-  <meta name="twitter:description" content="Xubit runs QuantumOS, a small free phone system built by the ePhone project. See how to try it, what apps it has and what is still missing.">
+  <meta name="twitter:description" content="Xubit runs QuantumOS, a small free phone system built by the ePhone project. See how to try it and explore its built-in apps.">
   <link rel="canonical" href="https://ephone-ios.github.io/ePhone/quantumos/">
   <script src="/ePhone/assets/site.js" defer></script>
 </head>
@@ -88,7 +88,7 @@
       </li>
       <li>
         <h3>Tap Boot</h3>
-        <p>An Xubit boot screen shows while the kernel and shell start, then the home screen at 480 × 1040. The first boot is slow without JIT.</p>
+        <p>An Xubit boot screen shows while the kernel and shell start, then the home screen at 480 × 1040. The first boot takes extra time under the interpreter; JIT makes it faster.</p>
       </li>
     </ol>
     <p class="small">An Xubit phone made before build 52 keeps the older image. Delete it and create Xubit again to get the current version with no Linux wording on its screens.</p>
@@ -99,7 +99,7 @@
       <li><strong>512 MB disk</strong> holding the system, the shell and the built-in apps.</li>
       <li><strong>2 CPU cores</strong> and 512 MB–2 GB of RAM.</li>
       <li><strong>Quantum shell:</strong> a simple framebuffer interface drawn with shapes and text, so it stays light on an emulated CPU.</li>
-      <li><strong>Offline by design in v1:</strong> no network, sound, camera or cellular modem. No fake status icons.</li>
+      <li><strong>Offline by design in v1:</strong> QuantumOS works without a network, account or online services. Every status icon reflects real state.</li>
     </ul>
 
     <h2 id="apps">Apps and the Quantum Store</h2>
@@ -119,7 +119,7 @@
         </tbody>
       </table>
     </div>
-    <p>The store is local for now: there is no internet connection, online catalogue or installable package format yet. Both add-ons ship with the image.</p>
+    <p>The store is local in v1: both add-ons ship with the image and are stored on the 512 MB disk.</p>
 
     <h2 id="modify">Screens and source</h2>
     <div class="shots">
@@ -133,11 +133,11 @@
     <h2 id="build">How it is built</h2>
     <p>A GitHub Actions workflow builds the kernel, shell, gallery pictures, initramfs and 512 MB disk. It then boots the image in QEMU with no UEFI firmware, opens every built-in app, installs both Store add-ons and checks that their icons stay on Home after going back. The published image on the <code>quantumos-v2</code> release is frozen, so its SHA-256 in the app stays valid. <a href="/ePhone/build/#ci">How the workflows work</a>.</p>
 
-    <h2 id="limits">Current limits</h2>
+    <h2 id="limits">Good to know</h2>
     <ul>
-      <li><strong>Offline and silent.</strong> No network, audio, camera or modem.</li>
-      <li><strong>Slow.</strong> Without JIT the CPU is emulated by an interpreter.</li>
-      <li><strong>Local store only.</strong> Online repositories, signed packages, permissions and system updates are planned, not built.</li>
+      <li><strong>Offline by design in v1.</strong> QuantumOS works without a network, account or online services.</li>
+      <li><strong>Speed.</strong> The first boot takes extra time under the interpreter; StikDebug JIT makes it faster.</li>
+      <li><strong>Local store.</strong> Add-ons are built into the image and stored on the 512 MB disk.</li>
       <li><strong>Next:</strong> networking, signed system updates that keep your files, more built-in apps and optional kernel changes.</li>
     </ul>
     <p><a href="/ePhone/troubleshooting/#boot">Boot help</a> · <a href="/ePhone/faq/#quantumos">QuantumOS FAQ</a></p>

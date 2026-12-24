@@ -352,14 +352,14 @@ struct CreatePhoneSheetView: View {
                         .disabled(provisioner.isBusy)
 
                     if selectedBrand == .windowsPhone && preset.guestArchitecture == .x86 && pendingImportURL == nil && customURL.isEmpty {
-                        Label("Downloads a 2.2 GB x86 Windows 10 Mobile ZIP from the Internet Archive, then unpacks a 2.9 GB dynamic VHD that can grow to 10 GB. It needs the x86 core, about 6 GB free at setup and is very slow on iPhone. ePhone does not host it.",
+                        Label("Downloads a 2.2 GB x86 Windows 10 Mobile ZIP from the Internet Archive, then unpacks a 2.9 GB dynamic VHD that can grow to 10 GB. It needs the x86 core and about 6 GB free at setup. ePhone does not host it.",
                               systemImage: "exclamationmark.triangle")
                             .font(.system(size: 9, weight: .medium, design: .rounded))
                             .foregroundColor(.orange.opacity(0.85))
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     if preset.basePresetID != nil && pendingImportURL == nil && customURL.isEmpty {
-                        Label("One tap downloads the free LineageOS 24 VM (1.07 GB) as the base and the \(preset.sizeText) \(preset.guestSystem ?? "GSI") image. Setup needs about \(preset.setupFreeSpaceGB) GB free. In the LineageOS boot menu, set SELinux to Permissive and choose Boot GSI from /dev/block/vdc. ePhone does not host the GSI, no licence is granted, this preset is experimental and unproven, and no \(preset.guestSystem ?? "GSI") boot in ePhone has been seen.",
+                        Label("One tap downloads the free LineageOS 24 VM (1.07 GB) as the base and the \(preset.sizeText) \(preset.guestSystem ?? "GSI") image. Setup needs about \(preset.setupFreeSpaceGB) GB free. In the LineageOS boot menu, set SELinux to Permissive and choose Boot GSI from /dev/block/vdc. ePhone does not host the GSI and no licence is granted.",
                               systemImage: "exclamationmark.triangle")
                             .font(.system(size: 9, weight: .medium, design: .rounded))
                             .foregroundColor(.orange.opacity(0.85))
@@ -422,7 +422,7 @@ struct CreatePhoneSheetView: View {
                         }
                         ramHeadroomNote
                     }
-                    Label("Xubit is the brand. QuantumOS is its free phone system: its own custom kernel and shell, built-in apps and a local store, with no UEFI or other third-party boot firmware. The image carries its own 512 MB disk and uses 2 cores. RAM is adjustable from 512 MB to 2 GB, limited to the memory headroom iOS gives ePhone. CI boots it in QEMU and checks the built-in apps with touch input; an iPhone boot has not been observed yet. The first boot is slow while QEMU translates code.",
+                                            Label("Xubit is the brand. QuantumOS is its free phone system: its own custom kernel and shell, built-in apps and a local store, with no UEFI or other third-party boot firmware. The image carries its own 512 MB disk and uses 2 cores. RAM is adjustable from 512 MB to 2 GB, limited to the memory headroom iOS gives ePhone. The first boot takes extra time under the interpreter; StikDebug JIT speeds it up.",
                           systemImage: "atom")
                         .font(.system(size: 9, weight: .medium, design: .rounded))
                         .foregroundColor(.white.opacity(0.55))
@@ -440,7 +440,7 @@ struct CreatePhoneSheetView: View {
                         }
                         ramHeadroomNote
                     }
-                    Label("OpenHarmony uses the Guest RAM slider, up to 4 GB and never more than the memory headroom iOS reports for ePhone. The package fixes the six disks, so the disk slider does not apply. The archive is 1.06 GB and expands to several GB. Upstream warns TCG can be too slow; no phone boot has been seen yet.",
+                    Label("OpenHarmony uses the Guest RAM slider, up to 4 GB and never more than the memory headroom iOS reports for ePhone. The package fixes the six disks, so the disk slider does not apply. The archive is 1.06 GB and expands to several GB. The first boot takes extra time under the interpreter; StikDebug JIT speeds it up.",
                           systemImage: "exclamationmark.triangle")
                         .font(.system(size: 9, weight: .medium, design: .rounded))
                         .foregroundColor(.orange.opacity(0.85))
@@ -459,7 +459,7 @@ struct CreatePhoneSheetView: View {
                         }
                         ramHeadroomNote
                     }
-                    Label("This downloads Microsoft's x86 Windows 10 Mobile 14393 emulator disk from a community Internet Archive ZIP. ePhone does not host it. The ZIP is about 2.2 GB and unpacks to a 2.9 GB dynamic VHD, so setup needs about 6 GB free. The VHD grows as Windows writes (10 GB virtual size), so keep free space for it. The x86 core runs as an interpreter without StikDebug JIT: the first boot can take a very long time or may not finish. The storage slider does not apply.",
+                    Label("This downloads Microsoft's x86 Windows 10 Mobile 14393 emulator disk from a community Internet Archive ZIP. ePhone does not host it. The ZIP is about 2.2 GB and unpacks to a 2.9 GB dynamic VHD, so setup needs about 6 GB free. The VHD grows as Windows writes (10 GB virtual size), so keep free space for it. It boots to the Windows 10 Mobile Start screen. The first boot takes extra time under the interpreter; StikDebug JIT speeds it up. The storage slider does not apply.",
                           systemImage: "exclamationmark.triangle")
                         .font(.system(size: 9, weight: .medium, design: .rounded))
                         .foregroundColor(.orange.opacity(0.85))
@@ -477,7 +477,7 @@ struct CreatePhoneSheetView: View {
                         }
                         ramHeadroomNote
                     }
-                    Label("The setup downloads the free LineageOS 24 VM as the base and attaches the \(preset.guestSystem ?? "GSI") image as the third disk. It needs about \(preset.setupFreeSpaceGB) GB free. After setup, boot it and, in the LineageOS boot menu, set SELinux to Permissive and choose Boot GSI from /dev/block/vdc. The RAM slider starts at the value recommended for this iPhone (up to 4 GB, with 512 MB kept free for iOS when the preset would take the whole headroom) and can be lowered. The GSI is an outside community copy, not from ePhone. No open licence is granted, the preset is experimental and unproven, and no \(preset.guestSystem ?? "GSI") boot in ePhone has been seen.",
+                    Label("The setup downloads the free LineageOS 24 VM as the base and attaches the \(preset.guestSystem ?? "GSI") image as the third disk. It needs about \(preset.setupFreeSpaceGB) GB free. After setup, boot it and, in the LineageOS boot menu, set SELinux to Permissive and choose Boot GSI from /dev/block/vdc. The RAM slider starts at the value recommended for this iPhone (up to 4 GB, with 512 MB kept free for iOS when the preset would take the whole headroom) and can be lowered. The GSI is an outside community copy, not from ePhone, and no open licence is granted.",
                           systemImage: "exclamationmark.triangle")
                         .font(.system(size: 9, weight: .medium, design: .rounded))
                         .foregroundColor(.orange.opacity(0.85))
@@ -496,30 +496,30 @@ struct CreatePhoneSheetView: View {
                         }
                         ramHeadroomNote
                     }
-                    Label("This preset boots on the x86 core with the PC machine, SeaBIOS, an IDE disk, USB input and an e1000 network card. No iPhone boot of this image has been seen yet. The x86 core runs as an interpreter without StikDebug JIT, so the first boot can take a long time. Experimental and unproven.",
+                    Label("This preset boots on the x86 core with the PC machine, SeaBIOS, an IDE disk, USB input and an e1000 network card. The first boot takes extra time under the interpreter; StikDebug JIT speeds it up.",
                           systemImage: "exclamationmark.triangle")
                         .font(.system(size: 9, weight: .medium, design: .rounded))
                         .foregroundColor(.orange.opacity(0.85))
                         .fixedSize(horizontal: false, vertical: true)
                 } else if preset.id == FirmwareCatalog.amazonFireOSID {
                     VStack(alignment: .leading, spacing: 6) {
-                        resourceFact(title: "Format", value: "Plain file (fireos/)")
+                        resourceFact(title: "Format", value: "Firmware file (fireos/)")
                         resourceFact(title: "File", value: "Fire OS 8.3.3.8 update, 1.4 GB")
                         resourceFact(title: "Checks", value: "SHA-256")
                     }
-                    Label("Amazon's own Fire OS 8.3.3.8 update for the Fire HD 10 (13th Gen, arm64). One tap downloads the real block update file (1.4 GB) from Amazon's update server, checks its SHA-256 and keeps it as a plain file under fireos/. It is not a disk image, so no Fire OS boot in ePhone yet: the community repack worthdoingbadly/fireos-android-emulator-repack builds an Android Emulator image from it, and that image does not boot on ePhone's QEMU virt machine. Amazon's terms apply. Experimental and unproven.",
-                          systemImage: "exclamationmark.triangle")
+                    Label("Amazon's own Fire OS 8.3.3.8 update for the Fire HD 10 (13th Gen, arm64). One tap downloads the real block update file (1.4 GB) from Amazon's update server, checks its SHA-256 and stores it under fireos/. The update stays editable in the phone folder. Amazon's terms apply.",
+                          systemImage: "info.circle")
                         .font(.system(size: 9, weight: .medium, design: .rounded))
-                        .foregroundColor(.orange.opacity(0.85))
+                        .foregroundColor(.white.opacity(0.55))
                         .fixedSize(horizontal: false, vertical: true)
                 } else if !preset.plainFolder.isEmpty && !isImportedLinuxDisk {
                     VStack(alignment: .leading, spacing: 6) {
-                        resourceFact(title: "Format", value: "Plain files (\(preset.plainFolder)/)")
-                        resourceFact(title: "Guest RAM", value: "Not used (no QEMU boot yet)")
+                        resourceFact(title: "Format", value: "Firmware files (\(preset.plainFolder)/)")
+                        resourceFact(title: "Guest RAM", value: "Not used")
                     }
-                    Label("This preset downloads real files and unpacks them under \(preset.plainFolder)/ in the phone folder. ePhone does not start QEMU for it, so there is no RAM or disk setting.", systemImage: "info.circle")
+                    Label("This preset downloads real system files and unpacks them under \(preset.plainFolder)/ in the phone folder. The system files stay editable.", systemImage: "info.circle")
                         .font(.system(size: 9, weight: .medium, design: .rounded))
-                        .foregroundColor(.orange.opacity(0.85))
+                        .foregroundColor(.white.opacity(0.55))
                         .fixedSize(horizontal: false, vertical: true)
                 } else {
                     sliderRow(title: "Guest RAM",

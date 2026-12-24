@@ -212,7 +212,7 @@ final class QEMUEngineManager: ObservableObject {
     }
 
     /// Checks the files and boot source QEMU needs before a core is loaded.
-    /// A bad or plain-files manifest gets a clear card message instead of a
+    /// A bad or firmware-files manifest gets a clear card message instead of a
     /// QEMU start error.
     private func validateBootConfiguration(manifest current: DeviceManifest, directory: URL) throws {
         let profile = current.guestProfile
@@ -973,7 +973,7 @@ private enum EngineError: LocalizedError {
         case .noBootSource:
             return "This phone has no boot files that QEMU can start. It needs a kernel or UEFI firmware. A raw GSI disk alone cannot boot."
         case .plainFilesOnly:
-            return "This phone holds plain files only. It has no bootable QEMU image, so it cannot start. You can still open its files in the Files app."
+            return "This phone holds firmware files for inspection and editing. It has no QEMU boot disk, so there is nothing to start. You can open its files in the Files app."
         case .coreMissing(let detail):
             return detail.isEmpty ? "The QEMU core did not load." : detail
         case .biosMissing:

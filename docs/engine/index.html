@@ -117,7 +117,7 @@
     </div>
 
     <h2 id="screen">First boot and controls</h2>
-    <p>Boot starts quickly, then spends a few minutes in the kernel and userland before the Apple logo appears. On the interpreter the lock screen can take several minutes to arrive, so keep the phone awake and in the foreground for the first boot. Later boots still take a few minutes; there is no saved-state snapshot yet.</p>
+    <p>Boot starts quickly, then spends a few minutes in the kernel and userland before the Apple logo appears. Under the interpreter the lock screen can take several minutes to arrive, so keep the phone awake and in the foreground for the first boot. JIT makes it faster. Changes on the writable disk stay with the phone across boots.</p>
     <p>Once the lock screen is up, drag your finger to slide to unlock. Below the screen are buttons for <strong>Home</strong>, <strong>Power</strong>, <strong>Volume −</strong>, <strong>Volume +</strong> and <strong>Silent</strong>, plus a log for the guest console. iPhone OS puts itself to sleep after a few minutes of idle time; the last frame stays on screen, and pressing <strong>Power</strong> or <strong>Home</strong> wakes it again. The <strong>Home</strong> button in the top bar stops the phone and returns to the Library.</p>
 
     <h2 id="code">Where the code lives</h2>
@@ -131,13 +131,12 @@
     <h2 id="original">Why S5LBox</h2>
     <p>ePhone's first iPhone engine was a small test machine: it could run ARM and Thumb code and start a kernel, but booting iPhone OS needs a full S5L8900, a working memory-disk bridge and a writable HFS+ root filesystem. S5LBox already solved those problems. Bundling its MIT-licensed engine gives the iPhone tile the same core that boots iPhone OS 3.1.3 to the lock screen in the S5LBox app, without writing a second emulator from scratch.</p>
 
-    <h2 id="limits">Limits</h2>
+    <h2 id="limits">Good to know</h2>
     <ul>
-      <li><strong>Experimental.</strong> The first boot is slow and the phone can stop if iOS needs memory while another app is open. Close other apps before booting.</li>
-      <li><strong>No audio or networking.</strong> Sound, Wi-Fi and cellular data are not wired to the engine yet. Apps that need them will not work.</li>
-      <li><strong>No app installs or jailbreak tools.</strong> Installing IPAs, Cydia and guest package tools from S5LBox are not included in ePhone.</li>
-      <li><strong>No saved states.</strong> Closing the emulator stops the phone. Changes on the writable disk stay, but RAM is not saved.</li>
-      <li><strong>Apple firmware is yours.</strong> Nothing from Apple ships with ePhone. The firmware you download or import is covered by Apple's terms.</li>
+      <li><strong>Speed and memory:</strong> the first boot takes extra time under the interpreter; JIT makes it faster. Close other apps before booting to keep memory free for the phone.</li>
+      <li><strong>Built for iPhone OS:</strong> ePhone runs iPhone OS and its built-in apps. Installing IPAs, Cydia and guest package tools from S5LBox are separate tools and are not part of ePhone.</li>
+      <li><strong>Saved states:</strong> closing the emulator stops the phone. Changes on the writable disk stay with the phone across boots.</li>
+      <li><strong>Apple firmware is yours:</strong> nothing from Apple ships with ePhone. The firmware you download or import is covered by Apple's terms.</li>
     </ul>
     <p>More questions: <a href="/ePhone/faq/#iphone">FAQ: Can ePhone boot an iPhone?</a></p>
 

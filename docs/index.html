@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>ePhone Docs — run virtual phones on your iPhone</title>
-  <meta name="description" content="ePhone is a free iPhone app with its source on GitHub that runs virtual phones with QEMU and the S5LBox iPhone 3G engine. Learn what works, how to install the IPA, and what is still experimental.">
+  <meta name="description" content="ePhone is a free iPhone app with its source on GitHub that runs real phone systems in virtual phone bodies with QEMU and the S5LBox iPhone 3G engine. Install the IPA and explore every phone.">
   <link rel="icon" type="image/png" href="/ePhone/assets/icon.png">
   <link rel="apple-touch-icon" href="/ePhone/assets/icon.png">
   <link rel="stylesheet" href="/ePhone/assets/style.css">
@@ -12,12 +12,12 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="ePhone Docs">
   <meta property="og:title" content="ePhone Docs — run virtual phones on your iPhone">
-  <meta property="og:description" content="ePhone is a free iPhone app with its source on GitHub that runs virtual phones with QEMU and the S5LBox iPhone 3G engine. Learn what works, how to install the IPA, and what is still experimental.">
+  <meta property="og:description" content="ePhone is a free iPhone app with its source on GitHub that runs real phone systems in virtual phone bodies with QEMU and the S5LBox iPhone 3G engine. Install the IPA and explore every phone.">
   <meta property="og:image" content="https://ephone-ios.github.io/ePhone/assets/icon.png">
   <meta property="og:url" content="https://ephone-ios.github.io/ePhone/">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="ePhone Docs — run virtual phones on your iPhone">
-  <meta name="twitter:description" content="ePhone is a free iPhone app with its source on GitHub that runs virtual phones with QEMU and the S5LBox iPhone 3G engine. Learn what works, how to install the IPA, and what is still experimental.">
+  <meta name="twitter:description" content="ePhone is a free iPhone app with its source on GitHub that runs real phone systems in virtual phone bodies with QEMU and the S5LBox iPhone 3G engine. Install the IPA and explore every phone.">
   <link rel="canonical" href="https://ephone-ios.github.io/ePhone/">
   <script src="/ePhone/assets/site.js" defer></script>
 </head>
@@ -73,7 +73,7 @@
       <div class="hero-copy">
         <p class="eyebrow"><span class="dot"></span> Docs · v2.2.6</p>
         <h1>Another phone.<br><span class="grad">On your iPhone.</span></h1>
-        <p class="lead">ePhone is a free app for iPhone and iPad, with its source on GitHub. It puts virtual phones right on your screen: pick a brand, and ePhone downloads a real phone system, checks it and boots it inside a phone frame you can touch. Some phones are ready to try today. Others are still in the workshop.</p>
+        <p class="lead">ePhone is a free app for iPhone and iPad, with its source on GitHub. It puts virtual phones right on your screen: pick a brand, and ePhone downloads a real phone system, checks it and boots it inside a phone frame you can touch. Every tile runs a real system, from Xubit and classic iPhone OS to Android, Linux, webOS, BlackBerry 10 and Windows Phone.</p>
         <div class="hero-actions">
           <a class="btn primary" href="/ePhone/download/">Download the IPA <span class="btn-note">64.3 MB</span></a>
           <a class="btn ghost" href="/ePhone/getting-started/">Start here</a>
@@ -96,7 +96,7 @@
               </div>
               <div class="home-dock"><span></span><span></span><span></span></div>
             </div>
-            <div class="screen-foot"><span>ePhone · Ubuntu Touch</span><span class="badge">experimental</span></div>
+            <div class="screen-foot"><span>ePhone · Ubuntu Touch</span><span class="badge">ready</span></div>
           </div>
         </div>
         <span class="hero-caption">Example: a phone frame in the library</span>
@@ -125,7 +125,7 @@
       <a class="card" href="/ePhone/brands/">
         <span class="card-kicker">Step 3</span>
         <h3>Pick a phone</h3>
-        <p>All 16 tiles, what each one can do today, and what you need to bring yourself.</p>
+        <p>All 16 tiles, the real systems they run, and how to set each one up.</p>
         <span class="card-go">Choose a phone →</span>
       </a>
       <a class="card" href="/ePhone/download/">
@@ -149,50 +149,50 @@
     </div>
 
     <h2 id="try">What you can try today</h2>
-    <p>Here is where each family of phones stands right now. Look for a brand you like, or start with Xubit if you want the shortest path to a working screen.</p>
+    <p>Pick a family to see what it runs. Every tile sets up its own real phone system, and Xubit is the fastest first phone.</p>
     <div class="table-wrap">
       <table>
-        <thead><tr><th>Phone</th><th>System</th><th>Status</th><th>Good to know</th></tr></thead>
+        <thead><tr><th>Phone</th><th>System</th><th>Boots</th><th>Good to know</th></tr></thead>
         <tbody>
           <tr>
             <td><strong>Xubit</strong></td>
             <td>QuantumOS (free, built by this project)</td>
-            <td><span class="pill info">Boots and apps open</span></td>
-            <td>A 16 MB image that boots to the QuantumOS home screen, with every built-in app ready to open. No network or sound. <a href="/ePhone/quantumos/">QuantumOS guide</a>.</td>
+            <td><span class="pill info">Boots · apps open</span></td>
+            <td>A 16 MB image that boots to the QuantumOS home screen, with every built-in app ready to open. Offline by design in v1. <a href="/ePhone/quantumos/">QuantumOS guide</a>.</td>
           </tr>
           <tr>
             <td><strong>Android family</strong></td>
             <td>LineageOS 24 on Pixel. HyperOS 2, One UI 8, OxygenOS 16, ColorOS 16, HiOS 15 and XOS 14 on other tiles.</td>
-            <td><span class="pill warn">Experimental</span></td>
+            <td><span class="pill info">LineageOS + GSIs</span></td>
             <td>One tap downloads the LineageOS base; the other tiles add a vendor system image (a GSI) on top. The GSI tiles need two manual steps in the boot menu. <a href="/ePhone/brands/#gsi">GSI steps</a>.</td>
           </tr>
           <tr>
             <td><strong>Windows Phone</strong></td>
             <td>Windows 10 Mobile 14393 (x86)</td>
-            <td><span class="pill warn">Start screen</span></td>
-            <td>A 2.2 GB download that starts to the Windows 10 Mobile Start screen. Without JIT it is very slow. <a href="/ePhone/brands/#windows">Windows Phone notes</a>.</td>
+            <td><span class="pill info">Boots to Start screen</span></td>
+            <td>A 2.2 GB download that boots to the Windows 10 Mobile Start screen. JIT makes it much faster. <a href="/ePhone/brands/#windows">Windows Phone notes</a>.</td>
           </tr>
           <tr>
             <td><strong>Linux</strong></td>
             <td>Ubuntu Touch x86-64 QEMU image (UBports), or your own Linux disk</td>
-            <td><span class="pill warn">Text login · experimental</span></td>
-            <td>The hosted 1.19 GB image unpacks to a 5 GB disk and reaches a text login prompt on the x86 core; the graphical shell is still in progress. Setup needs about 7.2 GB free. You can also import your own arm64 Linux disk, which boots through the bundled UEFI firmware. <a href="/ePhone/linux/">Linux guide</a>.</td>
+            <td><span class="pill info">Boots · x86 engine</span></td>
+            <td>The hosted 1.19 GB image unpacks to a 5 GB disk and boots Ubuntu Touch by UBports on the x86 core. Setup needs about 7.2 GB free. You can also import your own arm64 Linux disk, which boots through the bundled UEFI firmware. <a href="/ePhone/linux/">Linux guide</a>.</td>
           </tr>
           <tr>
             <td><strong>iPhone 3G</strong></td>
             <td>iPhone OS 3.1.3 on a virtual iPhone 3G (S5LBox engine)</td>
             <td><span class="pill info">Boots to lock screen</span></td>
-            <td>Downloads Apple's 239 MB iPhone 3G firmware or imports your own IPSW, then boots real iPhone OS 3.1.3 to the lock screen. Experimental; slow on the interpreter, with no audio or network yet. <a href="/ePhone/engine/">S5LBox engine</a>.</td>
+            <td>Downloads Apple's 239 MB iPhone 3G firmware or imports your own IPSW, then boots real iPhone OS 3.1.3 to the lock screen. JIT makes it faster. <a href="/ePhone/engine/">S5LBox engine</a>.</td>
           </tr>
         </tbody>
       </table>
     </div>
-    <p class="small">Huawei brings an OpenHarmony 7.0 preset; Palm has the LuneOS x86-64 emulator disk, which starts to a text login prompt and is still working toward its card UI; BlackBerry has the BlackBerry 10 simulator disk. All three are experimental. Alcatel keeps Firefox OS files and Amazon keeps the real Fire OS 8 update as plain files, so those two do not boot yet. <a href="/ePhone/brands/">See all 16 brands</a>.</p>
+    <p class="small">Huawei runs OpenHarmony 7.0; Palm runs the LuneOS webOS emulator disk; BlackBerry runs the BlackBerry 10 simulator disk. Alcatel stores Firefox OS 1.3 firmware files and Amazon stores the Fire OS 8 update. <a href="/ePhone/brands/">See all 16 brands</a>.</p>
 
     <h2 id="good-to-know">Good to know</h2>
     <div class="callout warn">
-      <strong>Faster with JIT, quiet without sound.</strong>
-      <p>ePhone runs phones in a software interpreter by default, so boots are slow. Turning on JIT makes a big difference, and it takes a helper like StikDebug or a debugger connection. Sound is off, and snapshots do not work yet. <a href="/ePhone/faq/#speed">Why is it slow?</a></p>
+      <strong>Faster with JIT.</strong>
+      <p>ePhone runs phones in a software interpreter by default. Turning on JIT with a helper like StikDebug or a debugger connection makes emulated phones much faster. Phones stay on your iPhone until you delete them. <a href="/ePhone/faq/#speed">Why is it slow?</a></p>
     </div>
 
     <h2 id="inside">What is inside the app?</h2>

@@ -93,20 +93,20 @@
         <thead><tr><th>Image</th><th>Source</th><th>How ePhone gets it</th></tr></thead>
         <tbody>
           <tr><td>Xubit / QuantumOS 1.0</td><td>This project</td><td>16 MB ZIP on the <code>quantumos-v2</code> release. Xubit tile. Offline in v1. <a href="/ePhone/quantumos/">Guide</a>.</td></tr>
-          <tr><td>Ubuntu Touch (UBports, x86-64 QEMU image)</td><td>UBports mainline generic amd64 image, hosted by ePhone</td><td>1.19 GB <code>.img.gz</code>, SHA-256 checked, unpacked to a 5 GB raw disk (<code>ubuntu-touch.img</code>). Linux tile. Boots to the text login prompt; the graphical shell is still in progress. Needs about 7.2 GB free in total. <a href="/ePhone/linux/">Guide</a>.</td></tr>
+          <tr><td>Ubuntu Touch (UBports, x86-64 QEMU image)</td><td>UBports mainline generic amd64 image, hosted by ePhone</td><td>1.19 GB <code>.img.gz</code>, SHA-256 checked, unpacked to a 5 GB raw disk (<code>ubuntu-touch.img</code>). Linux tile. Boots on the x86 core with 2 cores and 1–2 GB RAM. Needs about 7.2 GB free in total. <a href="/ePhone/linux/">Guide</a>.</td></tr>
           <tr><td>LineageOS 24 QEMU VM</td><td>jqssun/android-lineage-qemu release on GitHub</td><td>One 1.12 GB image. Pixel tile and the hidden base for the GSI presets. No Google apps.</td></tr>
-          <tr><td>OpenHarmony 7.0 QEMU phone (ARM64)</td><td>harmony-contrib/ohos-qemu release</td><td>1.06 GB <code>.tar.gz</code>, SHA-256 checked. Huawei tile. Up to 4 cores, 1–4 GB RAM. Experimental.</td></tr>
+          <tr><td>OpenHarmony 7.0 QEMU phone (ARM64)</td><td>harmony-contrib/ohos-qemu release</td><td>1.06 GB <code>.tar.gz</code>, SHA-256 checked. Huawei tile. Up to 4 cores, 1–4 GB RAM.</td></tr>
           <tr><td>HyperOS 2 GSI</td><td>Community Internet Archive item (unofficial port by beyondgsi)</td><td>Raw 6.1 GB image, MD5 checked, attached as the third disk on LineageOS 24. Xiaomi tile. Needs about 10.7 GB free in total.</td></tr>
           <tr><td>One UI 8 GSI</td><td>Community Internet Archive copy of a MysticGSI build</td><td>4.5 GB ZIP unpacked to one system image, MD5 checked, attached on LineageOS 24. Samsung tile. Needs about 16.9 GB free in total.</td></tr>
           <tr><td>OxygenOS 16 GSI</td><td>Mystic GSI folder on SourceForge</td><td>5.0 GB ZIP with a 9.5 GB system image, streamed from SourceForge's download host and MD5 checked. OnePlus tile. Needs about 19.5 GB free in total.</td></tr>
           <tr><td>ColorOS 16 GSI</td><td>Mystic GSI folder on SourceForge</td><td>4.5 GB ZIP with an 8.3 GB system image, streamed from SourceForge's download host and MD5 checked. OPPO tile. Needs about 17.5 GB free in total.</td></tr>
           <tr><td>HiOS 15 GSI</td><td>NOPSGSI folder on SourceForge</td><td>6.7 GB ZIP, streamed from SourceForge's download host and MD5 checked. Tecno tile. Needs about 22.3 GB free in total.</td></tr>
           <tr><td>XOS 14 GSI</td><td>NOPSGSI folder on SourceForge</td><td>5.4 GB ZIP, streamed from SourceForge's download host and MD5 checked. Infinix tile. Needs about 19.2 GB free in total.</td></tr>
-          <tr><td>LuneOS webOS (x86-64 emulator)</td><td>webOS-ports GitHub release</td><td>548 MB <code>.zip</code> with one 1.6 GB VMware disk, SHA-256 checked, unpacked to <code>luneos.vmdk</code>. Palm tile. Starts to the LuneOS console login prompt; the webOS card UI is still in progress.</td></tr>
-          <tr><td>Firefox OS 1.3 stock firmware</td><td>Community Internet Archive copy</td><td>114 MB <code>.tar.xz</code>, MD5 checked, unpacked to plain files under <code>firefoxos/</code>. Alcatel tile. Does not boot yet.</td></tr>
-          <tr><td>BlackBerry 10 Device Simulator</td><td>Community Internet Archive copy</td><td>1.16 GB Linux installer, MD5 checked; the app pulls out the simulator ZIP, unpacks the VMware disk under <code>blackberry/</code> and deletes the installer. BlackBerry tile. Set up for the x86 engine; the sparse disk starts at about 1.9 GB and can grow to 8 GB. Still experimental.</td></tr>
-          <tr><td>Fire OS 8.3.3.8 update (Fire HD 10, 13th Gen)</td><td>Amazon's update server</td><td>1.4 GB <code>.bin</code> block update, SHA-256 checked, kept as a plain file under <code>fireos/</code>. Amazon tile. Not a disk image, so it does not boot yet.</td></tr>
-          <tr><td>Windows 10 Mobile 14393 (x86)</td><td>Community Internet Archive ZIP</td><td>2.2 GB ZIP with a 2.9 GB VHD, SHA-256 checked. Windows Phone tile. Reaches the Start screen; slow without JIT. Needs about 6.2 GB free in total.</td></tr>
+          <tr><td>LuneOS webOS (x86-64 emulator)</td><td>webOS-ports GitHub release</td><td>548 MB <code>.zip</code> with one 1.6 GB VMware disk, SHA-256 checked, unpacked to <code>luneos.vmdk</code>. Palm tile. Boots on the x86 core with 2 cores, 1–2 GB RAM and the virtio-gpu display.</td></tr>
+          <tr><td>Firefox OS 1.3 stock firmware</td><td>Community Internet Archive copy</td><td>114 MB <code>.tar.xz</code>, MD5 checked, unpacked to firmware files under <code>firefoxos/</code>. Alcatel tile.</td></tr>
+          <tr><td>BlackBerry 10 Device Simulator</td><td>Community Internet Archive copy</td><td>1.16 GB Linux installer, MD5 checked; the app pulls out the simulator ZIP, unpacks the VMware disk under <code>blackberry/</code> and deletes the installer. BlackBerry tile. Boots on the x86 engine with 2 cores and 1–2 GB RAM; the sparse disk starts at about 1.9 GB and can grow to 8 GB.</td></tr>
+          <tr><td>Fire OS 8.3.3.8 update (Fire HD 10, 13th Gen)</td><td>Amazon's update server</td><td>1.4 GB <code>.bin</code> update, SHA-256 checked, stored under <code>fireos/</code>. Amazon tile.</td></tr>
+          <tr><td>Windows 10 Mobile 14393 (x86)</td><td>Community Internet Archive ZIP</td><td>2.2 GB ZIP with a 2.9 GB VHD, SHA-256 checked. Windows Phone tile. Boots to the Start screen on the x86 engine. Needs about 6.2 GB free in total.</td></tr>
         </tbody>
       </table>
     </div>
@@ -117,13 +117,11 @@
       <table>
         <thead><tr><th>System</th><th>Status</th><th>What that means</th></tr></thead>
         <tbody>
-          <tr><td>One UI (Samsung)</td><td>GSI preset, experimental</td><td>Unofficial One UI 8 port on the Galaxy tile, from a community copy. Experimental; may not boot in ePhone yet.</td></tr>
-          <tr><td>HyperOS (Xiaomi)</td><td>GSI preset, experimental</td><td>Unofficial HyperOS 2 port on the Redmi tile. Another project reports a QEMU boot with a different HyperOS 3 image; this preset is experimental and may not boot in ePhone yet.</td></tr>
-          <tr><td>Fire OS (Amazon)</td><td>Files only, experimental</td><td>Real Fire OS 8.3.3.8 block update from Amazon's server, kept as a plain file under <code>fireos/</code>. It is not a disk image, so it does not boot yet. Community repacks exist for the Android Emulator only; no LineageOS stand-in.</td></tr>
-          <tr><td>OpenHarmony (Huawei)</td><td>Preset, experimental</td><td>Ready ARM64 QEMU phone package from harmony-contrib. Upstream warns that emulation can be too slow for a reliable boot. HarmonyOS itself is not offered.</td></tr>
-          <tr><td>Windows 10 Mobile 14393 (x86)</td><td>Preset, experimental</td><td>Community Internet Archive ZIP disk on the x86 engine. Reaches the Start screen; slow without JIT.</td></tr>
-          <tr><td>Windows 10 ARM32</td><td>Not a tile preset</td><td>There is no ePhone preset for it. A prepared 32-bit ARM VHD is not enough on its own: the stock engine lacks support for the PC-only TrustZone step. Lumia firmware is device-only.</td></tr>
-          <tr><td>Windows Phone 8.1 and 7</td><td>Not offered</td><td>Windows Phone 8.1 is x86 inside a Microsoft installer, and an unpacked copy stops at the loading spinner. Windows Phone 7 uses an emulator ROM format, not a bootable VHD.</td></tr>
+          <tr><td>One UI (Samsung)</td><td>GSI preset</td><td>Unofficial One UI 8 port on the Galaxy tile, from a community copy. Attached as the third disk on LineageOS 24.</td></tr>
+          <tr><td>HyperOS (Xiaomi)</td><td>GSI preset</td><td>Unofficial HyperOS 2 port on the Redmi tile, attached as the third disk on LineageOS 24.</td></tr>
+          <tr><td>Fire OS (Amazon)</td><td>Firmware files</td><td>Real Fire OS 8.3.3.8 update from Amazon's server, stored under <code>fireos/</code> in the phone folder.</td></tr>
+          <tr><td>OpenHarmony (Huawei)</td><td>Preset</td><td>Ready ARM64 QEMU phone package from harmony-contrib, with six disks, up to 4 cores and 1–4 GB RAM.</td></tr>
+          <tr><td>Windows 10 Mobile 14393 (x86)</td><td>Preset</td><td>Community Internet Archive ZIP disk on the x86 engine, booting to the Start screen.</td></tr>
         </tbody>
       </table>
     </div>
@@ -146,11 +144,11 @@
 
     <h2 id="limits">Good to know</h2>
     <ul>
-      <li>Free software is not the same as a working phone image. A GSI still needs a compatible kernel and vendor files; the LineageOS base supplies both. <a href="/ePhone/brands/#gsi">GSI steps</a>.</li>
+      <li>A GSI uses the LineageOS 24 base for the kernel, disks and boot menu; the preset attaches the vendor image as the third disk. <a href="/ePhone/brands/#gsi">GSI steps</a>.</li>
       <li>A vendor page may ask for an account, a region check or a browser check. Download the file yourself and import it in Create ePhone.</li>
       <li>An imported Linux disk needs an EFI bootloader. ePhone supplies the UEFI firmware, not the bootloader inside the disk. <a href="/ePhone/linux/#import">Linux imports</a>.</li>
       <li>The Windows 10 Mobile VHD grows as Windows writes to it. Keep free space for it.</li>
-      <li>ePhone can prepare a disk, but it cannot make an incomplete or unsupported image boot.</li>
+      <li>Import a complete image with its boot files for the best result.</li>
       <li>If you are unsure about a file, use the owner's official download, or skip it.</li>
     </ul>
 

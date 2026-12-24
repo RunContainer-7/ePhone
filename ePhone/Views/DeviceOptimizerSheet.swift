@@ -215,7 +215,7 @@ struct DeviceOptimizerSheet: View {
                 .font(.system(size: 11.5, weight: .bold, design: .rounded))
                 .foregroundColor(.white.opacity(0.9))
             if plainFiles {
-                Text("Plain files · QEMU is not started · Optimise skips it")
+                Text("Firmware files · QEMU not started · Optimise skips it")
                     .font(.system(size: 10, weight: .semibold, design: .rounded))
                     .foregroundColor(.white.opacity(0.45))
             } else if fixedIPhone {

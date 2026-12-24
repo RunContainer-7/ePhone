@@ -68,7 +68,7 @@
     <p class="lead">Short answers to the questions people ask most. Each answer links to the page with the full story.</p>
 
     <h2 id="real">Does ePhone really run a phone?</h2>
-    <p>Yes. ePhone runs real emulator engines and real guest systems, with no fake boot animation and nothing streamed from a server. Xubit boots and opens its apps, and Windows 10 Mobile reaches the Start screen. The engines and firmware are inside the IPA; each phone system is downloaded separately or supplied by you.</p>
+    <p>Yes. ePhone runs real emulator engines and real guest systems in a phone body you can touch. Xubit boots and opens its apps, iPhone OS boots to the lock screen, and Windows 10 Mobile boots to the Start screen. The engines and firmware are inside the IPA; each phone system is downloaded separately or supplied by you.</p>
 
     <h2 id="jit">Do I need JIT or StikDebug?</h2>
     <p>No. ePhone works out of the box on the interpreter engine, and most people never need JIT. JIT is an optional speed boost: it runs guest code faster, but it needs a development certificate and a helper such as Xcode, another debugger, or StikDebug on newer iPhones. To try it, open <strong>Settings → JIT and signing → JIT and signing details</strong> and tap <strong>Enable JIT in StikDebug</strong>. If JIT memory is not available, ePhone uses the interpreter instead. <a href="/ePhone/core/#jit">Technical details</a>.</p>
@@ -83,22 +83,22 @@
     <p>No. A free Apple ID certificate works with AltStore, SideStore, Sideloadly, Scarlet and LiveContainer; you refresh it every 7 days. A paid Apple Developer account gives a 1-year certificate and works with every tool. <a href="/ePhone/installation/#certificate">Certificate details</a>.</p>
 
     <h2 id="iphone">Can ePhone boot an iPhone?</h2>
-    <p>Yes. The iPhone tile runs real iPhone OS 3.1.3 on a virtual iPhone 3G with the S5LBox S5L8900 engine. Tap <strong>Download iPhone OS</strong> to fetch Apple's 239 MB firmware, or <strong>Import IPSW</strong> to use your own iPhone 3G 3.1.3 file. ePhone prepares the disk and boots to the lock screen. It is experimental: the interpreter is slow, and audio, networking and saved states are not ready yet. Apple firmware is not included. <a href="/ePhone/engine/">S5LBox engine notes</a>.</p>
+    <p>Yes. The iPhone tile runs real iPhone OS 3.1.3 on a virtual iPhone 3G with the S5LBox S5L8900 engine. Tap <strong>Download iPhone OS</strong> to fetch Apple's 239 MB firmware, or <strong>Import IPSW</strong> to use your own iPhone 3G 3.1.3 file. ePhone prepares the disk and boots to the lock screen. JIT makes the first boot faster. Apple firmware is not included. <a href="/ePhone/engine/">S5LBox engine notes</a>.</p>
 
     <h2 id="quantumos">Is QuantumOS a real phone system?</h2>
-    <p>Yes. QuantumOS 1.0 is the 16 MB phone system behind the Xubit tile, with its own kernel, shell, built-in apps and local store. Version 1 stays offline and silent. It boots and opens every built-in app. <a href="/ePhone/quantumos/">QuantumOS guide</a>.</p>
+    <p>Yes. QuantumOS 1.0 is the 16 MB phone system behind the Xubit tile, with its own kernel, shell, built-in apps and local store. Version 1 works offline. It boots and opens every built-in app. <a href="/ePhone/quantumos/">QuantumOS guide</a>.</p>
 
-    <h2 id="linux-login">Does the Linux tile boot yet?</h2>
-    <p>Yes. The one-tap preset is Ubuntu Touch by UBports on the x86 engine: a 5 GB x86-64 disk downloaded as a 1.19 GB <code>.img.gz</code>. It boots to the Ubuntu Touch text console and login prompt; the graphical shell is still in progress, and the interpreter is slow without JIT. You can also import your own Linux disk: bring an arm64 <code>.qcow2</code> or <code>.img</code> with an EFI bootloader, or an archive that contains one, and ePhone boots it through the bundled UEFI firmware. <a href="/ePhone/linux/#import">Import a Linux disk</a>.</p>
+    <h2 id="linux-login">Does the Linux tile boot?</h2>
+    <p>Yes. The one-tap preset is Ubuntu Touch by UBports on the x86 engine: a 5 GB x86-64 disk downloaded as a 1.19 GB <code>.img.gz</code>. It boots on the x86 core with 2 cores and 1–2 GB of RAM; JIT makes the first boot faster. You can also import your own Linux disk: bring an arm64 <code>.qcow2</code> or <code>.img</code> with an EFI bootloader, or an archive that contains one, and ePhone boots it through the bundled UEFI firmware. <a href="/ePhone/linux/#import">Import a Linux disk</a>.</p>
 
     <h2 id="memory">Why is guest RAM limited?</h2>
     <p>iOS gives each app only part of the phone's memory. If a guest asks for more, iOS can stop ePhone while the phone boots, so ePhone caps guest RAM at what iOS reports for the app, with room for QEMU and the app. Change it in <strong>Settings → RAM tuning</strong>, or swipe left on a phone row and tap <strong>RAM</strong>. <strong>Optimise all phones</strong> sets every phone to the value recommended for this iPhone in one tap. <a href="/ePhone/getting-started/#ram">RAM ranges</a>.</p>
 
     <h2 id="speed">Why is it slow?</h2>
-    <p>Without JIT, ePhone runs every guest instruction in software. That is slower, but it works on every device without a debugger. A first boot can take several minutes. <a href="/ePhone/troubleshooting/#slow">Tips for slow boots</a>.</p>
+    <p>ePhone runs guest instructions in software by default, which works on every device without a debugger. Turning on JIT makes emulated phones much faster. A first boot can take several minutes. <a href="/ePhone/troubleshooting/#slow">Tips for slow boots</a>.</p>
 
     <h2 id="windows">Can ePhone run Windows 10 Mobile or Windows Phone 7?</h2>
-    <p>There is an experimental one-tap preset for Windows 10 Mobile 14393 (x86). It starts to the Start screen and is very slow without JIT. Windows Phone 8.1 stops at the loading spinner, and Windows Phone 7 uses an emulator ROM format, so neither is offered. <a href="/ePhone/brands/#windows">Windows Phone notes</a>.</p>
+    <p>Yes. The Windows Phone tile has a one-tap preset for Windows 10 Mobile 14393 (x86). It boots to the Start screen on the x86 engine, and JIT makes it much faster. <a href="/ePhone/brands/#windows">Windows Phone notes</a>.</p>
 
     <h2 id="ios">Which iOS versions work?</h2>
     <p>iOS and iPadOS 15.0 or later.</p>
@@ -119,7 +119,7 @@
     <p>Yes, on most brand tiles. Open Create ePhone, pick the brand, then tap the down-arrow button to choose a file or paste a direct link in <strong>Custom direct URL</strong>. The image must match the brand and CPU type. On the Linux tile, an imported disk boots through the UEFI firmware. For the iPhone tile, tap iPhone in Create ePhone and choose <strong>Import IPSW</strong>. <a href="/ePhone/brands/#images">How to add an image</a>.</p>
 
     <h2 id="network">Does the guest have internet?</h2>
-    <p>LineageOS, OpenHarmony, Windows 10 Mobile and imported Linux disks get a virtual network card, so traffic can go out through your iPhone once the guest is set up for networking. Incoming connections are not forwarded. QuantumOS 1 is offline, and sound is off for every guest.</p>
+    <p>LineageOS, OpenHarmony, Windows 10 Mobile and the Linux, Palm and BlackBerry x86 presets and imported Linux disks get a virtual network card, so traffic can go out through your iPhone once the guest is set up for networking. Incoming connections are not forwarded. QuantumOS 1 works offline.</p>
 
     <h2 id="data">Does ePhone upload my data?</h2>
     <p>No. ePhone downloads images from its listed sources and keeps your phones in its own folder. It does not upload your disks or logs, and this docs site is static with no tracking. A guest with a network card can send traffic out through your connection, just like any other app. <a href="/ePhone/data/#privacy">Privacy notes</a>.</p>

@@ -103,15 +103,15 @@
     </ol>
 
     <h2 id="linux">Try the Linux tile</h2>
-    <p>Pick <strong>Linux</strong>. The ready-to-download preset is <strong>Ubuntu Touch</strong> by UBports (an x86-64 QEMU image), hosted by ePhone. It comes as one 1.19 GB download, unpacks to a 5 GB disk and boots on the x86 core with a 1–2 GB RAM slider. Setup needs about 7.2 GB free in total, and the first boot is slow without JIT. It currently reaches a text login prompt; the graphical shell is still in progress.</p>
+    <p>Pick <strong>Linux</strong>. The ready-to-download preset is <strong>Ubuntu Touch</strong> by UBports (an x86-64 QEMU image), hosted by ePhone. It comes as one 1.19 GB download, unpacks to a 5 GB disk and boots on the x86 core with a 1–2 GB RAM slider. Setup needs about 7.2 GB free in total; JIT makes the first boot much faster.</p>
     <p>You can also bring your own Linux disk. If you have an arm64 <code>.qcow2</code> or <code>.img</code> disk, or an archive that contains one, tap the down-arrow button and import the file (or paste a direct link). ePhone places the disk in the phone folder, adds the bundled UEFI firmware and boots it with the usual RAM and data disk sliders. <a href="/ePhone/linux/#import">Import a Linux disk</a>.</p>
 
     <h2 id="android">Try an Android-family phone</h2>
-    <p>On the <strong>Pixel</strong> tile, leave <strong>LineageOS 24</strong> selected, choose 2–4 GB of RAM (2 GB is the default) and tap <strong>Create</strong>. These phones are still experimental.</p>
+    <p>On the <strong>Pixel</strong> tile, leave <strong>LineageOS 24</strong> selected, choose 2–4 GB of RAM (2 GB is the default) and tap <strong>Create</strong>.</p>
     <ul>
       <li>The download is 1.12 GB, and ePhone keeps just one copy, so a second Android-family phone does not download it again.</li>
       <li>LineageOS 24 is a free community build. It is not an official Google or vendor release and comes without Google apps.</li>
-      <li>Without JIT, expect the first boot to take many minutes.</li>
+      <li>The first boot can take several minutes under the interpreter; JIT makes it faster.</li>
       <li>The Xiaomi, Samsung, OnePlus, OPPO, Tecno and Infinix tiles layer a vendor system image (a GSI) on top of LineageOS and need a couple of manual steps in the boot menu. <a href="/ePhone/brands/#gsi">GSI steps</a>.</li>
     </ul>
 
@@ -120,23 +120,23 @@
     <ul>
       <li>The download is 2.2 GB. The disk expands to 2.9 GB and can grow to 10 GB as Windows writes to it.</li>
       <li>By default it uses 1536 MB of RAM and 2 cores.</li>
-      <li>It starts to the Windows 10 Mobile Start screen. Without JIT it is very slow, so give it time.</li>
+      <li>It boots to the Windows 10 Mobile Start screen. JIT makes it much faster.</li>
     </ul>
     <p><a href="/ePhone/brands/#windows">Windows Phone notes</a>.</p>
 
     <h2 id="iphone-os">Try iPhone OS on the iPhone tile</h2>
-    <p>The iPhone tile runs real iPhone OS 3.1.3 on a virtual iPhone 3G with the S5LBox S5L8900 engine. It does not use QEMU. Tap <strong>iPhone</strong> in Create ePhone, name the phone, then tap <strong>Download iPhone OS</strong> to fetch Apple's 239 MB firmware or <strong>Import IPSW</strong> to pick your own iPhone 3G 3.1.3 file. Setup takes a few minutes and needs about 1.5 GB free. When it finishes, tap <strong>Boot</strong> on the new phone in your Library. The first boot is slow and ends at the lock screen, where you can swipe to unlock; the Home, Power, volume and Silent buttons sit below the screen. <a href="/ePhone/engine/">More about the S5LBox engine</a>.</p>
+    <p>The iPhone tile runs real iPhone OS 3.1.3 on a virtual iPhone 3G with the S5LBox S5L8900 engine. It does not use QEMU. Tap <strong>iPhone</strong> in Create ePhone, name the phone, then tap <strong>Download iPhone OS</strong> to fetch Apple's 239 MB firmware or <strong>Import IPSW</strong> to pick your own iPhone 3G 3.1.3 file. Setup takes a few minutes and needs about 1.5 GB free. When it finishes, tap <strong>Boot</strong> on the new phone in your Library. The first boot ends at the lock screen, where you can swipe to unlock; the Home, Power, volume and Silent buttons sit below the screen. JIT makes the first boot faster. <a href="/ePhone/engine/">More about the S5LBox engine</a>.</p>
 
     <h2 id="ram">Change RAM later</h2>
     <ul>
       <li>Open <strong>Settings → RAM tuning</strong> and tap a phone. From the Library you can also swipe left on a phone row and tap <strong>RAM</strong>, or long-press the row. Pick a value and tap <strong>Save</strong>; it takes effect at the next boot.</li>
       <li>Ranges: 512–2048 MB for QuantumOS, 1024–2048 MB for Windows 10 Mobile, Ubuntu Touch, LuneOS and BlackBerry 10, 1024–4096 MB for GSI and OpenHarmony, and 2048–4096 MB for LineageOS. iOS caps every range at the memory it can give ePhone. Imported Linux disks follow the same guest RAM limits.</li>
       <li>Your iPhone's model, CPU cores and memory, plus the recommended RAM for each phone, are listed in the <strong>This iPhone</strong> section on the Library and in <strong>Settings</strong>. <strong>Settings → RAM tuning → Optimise all phones</strong> applies the recommended values in one tap.</li>
-      <li>Firefox OS and Fire OS 8 keep plain files and start no emulator, so they have no RAM setting. The x86 presets (Ubuntu Touch, LuneOS, BlackBerry 10 and Windows 10 Mobile) use 1024–2048 MB.</li>
+      <li>Alcatel (Firefox OS) and Amazon (Fire OS 8) store firmware files, so they have no RAM setting. The x86 presets (Ubuntu Touch, LuneOS, BlackBerry 10 and Windows 10 Mobile) use 1024–2048 MB.</li>
     </ul>
 
     <h2 id="first-boot">What the first boot looks like</h2>
-    <p>Every frame on screen comes straight from the guest system, so a first boot can sit on a plain screen for several minutes before anything familiar appears.</p>
+    <p>Every frame on screen comes straight from the guest system, so a first boot can sit on a blank screen for several minutes before anything familiar appears.</p>
     <ul>
       <li><strong>Xubit:</strong> the Xubit boot screen, then the QuantumOS home screen.</li>
       <li><strong>Android and Windows Phone:</strong> firmware comes first, then the guest's own boot screen. Windows 10 Mobile opens with a blue Windows logo on black.</li>

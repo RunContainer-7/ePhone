@@ -90,7 +90,7 @@ struct PhoneResourcesSheet: View {
                             }
                             if isPlainFiles || limits.minimumMB >= limits.maximumMB {
                                 Text(isPlainFiles
-                                     ? "Plain files: QEMU is not started, so guest RAM does not apply."
+                                     ? "Firmware files: QEMU is not started, so guest RAM does not apply."
                                      : (isIPhone
                                         ? "Fixed at 128 MB: iPhone OS 3 runs on the S5LBox S5L8900 machine, which has 128 MB of RAM."
                                         : "Fixed at \(SystemMetrics.ramText(limits.maximumMB)): the current iOS memory headroom leaves no other value."))
@@ -150,7 +150,7 @@ struct PhoneResourcesSheet: View {
 
                         VStack(alignment: .leading, spacing: 8) {
                             if isPlainFiles {
-                                factRow("QEMU", "Not started for this preset (plain files)")
+                                factRow("QEMU", "Not started for this preset (firmware files)")
                                 factRow("Guest RAM", "Not used")
                             } else if isIPhone {
                                 factRow("Engine", "S5LBox S5L8900 · fixed 128 MB RAM")
@@ -171,7 +171,7 @@ struct PhoneResourcesSheet: View {
                         )
 
                         if isPlainFiles {
-                            Label("This preset is plain files and does not start QEMU. A RAM change has no effect on it.", systemImage: "info.circle")
+                            Label("This preset stores firmware files and does not start QEMU. A RAM change has no effect on it.", systemImage: "info.circle")
                                 .font(.system(size: 9.5, weight: .medium, design: .rounded))
                                 .foregroundColor(.orange.opacity(0.85))
                                 .fixedSize(horizontal: false, vertical: true)

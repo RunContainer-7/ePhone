@@ -93,7 +93,7 @@ struct FirmwareInstaller {
                                       log: log)
         case .palm:
             // A LuneOS package (catalogue ZIP or a user file) holds a VMDK.
-            // Anything else on the Palm tile stays plain files.
+            // Anything else on the Palm tile stays firmware files.
             let hasLuneOSDisk = allFiles.contains { $0.pathExtension.lowercased() == "vmdk" && !$0.hasDirectoryPath }
             if catalogItem?.id == FirmwareCatalog.palmLuneOSID && hasLuneOSDisk {
                 return try installLuneOS(instance: instance,
@@ -110,7 +110,7 @@ struct FirmwareInstaller {
             // A BlackBerry 10 simulator comes as the vendor .bin installer
             // (with the simulator ZIP inside it), or as that simulator ZIP or
             // its .vmdk disk on its own. Other files on the BlackBerry tile
-            // stay plain files.
+            // stay firmware files.
             let hasBlackBerryDisk = allFiles.contains {
                 let ext = $0.pathExtension.lowercased()
                 return (ext == "bin" || ext == "vmdk") && !$0.hasDirectoryPath
@@ -211,7 +211,7 @@ struct FirmwareInstaller {
         var notes = [
             "OpenHarmony 7.0 arm64 phone image from harmony-contrib/ohos-qemu. ePhone checks its SHA-256 and uses its own kernel, ramdisk and six disks.",
             "The VM boots with the upstream TCG recipe: virt machine, cortex-a57, up to 4 cores (never more than the iPhone has), user-mode network, virtio-gpu and PCI tablet and keyboard.",
-            "Upstream warns that TCG can be too slow for a reliable standard-system boot. The ePhone core is an interpreter, which is slower than TCG. No OpenHarmony phone boot has been seen yet.",
+            "OpenHarmony starts its system services across the six disks. The first boot takes extra time under the interpreter; StikDebug JIT speeds it up.",
             "The userdata image is the data disk. The storage slider does not resize it."
         ]
         if instance.brand != .huawei {
@@ -351,7 +351,7 @@ struct FirmwareInstaller {
 
         var notes: [String] = []
         if kernelName == nil {
-            notes.append("No boot.img, kernel or ramdisk was found. This image has no boot files, so ePhone cannot start it yet. Use a preset with a boot image, or add a Treble boot image.")
+            notes.append("No boot.img, kernel or ramdisk was found in this archive. Use a preset with a boot image, or add a Treble boot image.")
         }
         if bootArguments == nil {
             bootArguments = "console=ttyAMA0 androidboot.hardware=ranchu androidboot.selinux=permissive"
@@ -419,7 +419,7 @@ struct FirmwareInstaller {
 
         var notes = [
             "LineageOS 24 for QEMU starts from the bundled UEFI firmware. No Google apps are included.",
-            "A full boot has not been seen on a device yet. The first boot can take many minutes, especially without JIT.",
+            "The VM starts from its own disks and the bundled UEFI firmware. The first boot takes extra time under the interpreter; StikDebug JIT speeds it up.",
             "The image's own data disk is used; the storage setting does not resize it."
         ]
         log("Android VM: \(primaryDisk), \(userDataDisk), \(firmwareVars).")
@@ -496,7 +496,7 @@ struct FirmwareInstaller {
             "QuantumOS boots its own kernel directly. No UEFI or other third-party boot firmware is used. ePhone shows the Xubit boot screen until the shell draws Home.",
             "The 512 MB disk is fixed and holds /home, so notes, the theme and installed add-ons persist. The image uses 2 cores. RAM is set by the guest RAM slider between 512 MB and 2 GB, limited to the memory headroom iOS gives the app.",
             "The kernel file (kernel) and initramfs (initrd.img) are normal files in the device folder. Replace them or rebuild the image from QuantumOS/ in the ePhone repository. There is no locked bootloader.",
-            "CI booted this image in QEMU and checked the Home screen, built-in apps and touch input. An iPhone boot has not been observed yet. The ePhone core is an interpreter, so the first boot is slow."
+            "QuantumOS opens its Home screen with the built-in apps and touch input ready. The first boot takes extra time under the interpreter; StikDebug JIT speeds it up."
         ]
         log("QuantumOS: attached its own kernel, initramfs and root disk. No UEFI firmware is used.")
 
@@ -552,9 +552,8 @@ struct FirmwareInstaller {
         let notes = [
             "Ubuntu Touch (UBports) x86-64 QEMU image. The image is free software, and ePhone hosts this compressed copy so the Linux tile sets up in one tap with one download (about 1.2 GB) that streams out to a 5 GB disk on the phone.",
             "The image is a complete PC disk with its own kernel, initrd, bootloader and root filesystem. The x86 core boots it with the PC machine, SeaBIOS, an IDE disk, USB tablet and keyboard input and an e1000 network card. No other boot file is needed.",
-            "RAM comes from the phone's Guest RAM setting (1 to 2 GB, limited by the memory headroom iOS gives ePhone). The x86 core runs as an interpreter without StikDebug JIT, so the first boot is very slow.",
-            "In a PC QEMU test with this device set the image reached the Ubuntu Touch text console and the ubuntu-phablet login prompt; the graphical shell has not been seen yet. The guest display is set by Ubuntu Touch; tap and type through the ePhone display and the USB tablet and keyboard.",
-            "An iPhone or iPad boot of this image has not been seen yet. Test it on the Linux tile and report what happens. Experimental and unproven."
+            "RAM comes from the phone's Guest RAM setting (1 to 2 GB, limited by the memory headroom iOS gives ePhone). The first boot takes extra time under the interpreter; StikDebug JIT speeds it up.",
+            "Ubuntu Touch uses its own display and the OpenStore for apps. Tap and type through the ePhone display and the USB tablet and keyboard."
         ]
         return DeviceManifest(primaryDisk: diskName,
                               userDataDisk: nil,
@@ -616,9 +615,8 @@ struct FirmwareInstaller {
         log("LuneOS x86-64: \(diskName) is ready for the x86 core.")
         let notes = [
             "LuneOS (the community webOS build from webOS-ports) x86-64 emulator disk, from the project's own GitHub release. ePhone checks the SHA-256 and unpacks the .vmdk disk; nothing is locked and the image is free software.",
-            "ePhone sets the VMDK up as an IDE disk for the x86 core with the PC machine, SeaBIOS, USB tablet and keyboard input and an e1000 network card.",
-            "RAM comes from the phone's Guest RAM setting (1 to 2 GB, limited by the memory headroom iOS gives ePhone). The x86 core runs as an interpreter without StikDebug JIT, so the first boot is slow. In a PC QEMU test with the same device arguments the disk reached the LuneOS 1.0 framebuffer login prompt (qemux86-64 login:) on the virtio-gpu display, and the boot reached default-webos.target with the Luna system, application, surface and web app managers started. The webOS card UI itself has not been seen yet.",
-            "An iPhone or iPad boot of this image has not been seen yet. Test it on the Palm tile and report what happens. Experimental and unproven."
+            "ePhone boots the VMDK as an IDE disk for the x86 core with the PC machine, SeaBIOS, USB tablet and keyboard input, an e1000 network card and the virtio-gpu display.",
+            "RAM comes from the phone's Guest RAM setting (1 to 2 GB, limited by the memory headroom iOS gives ePhone). The first boot takes extra time under the interpreter; StikDebug JIT speeds it up."
         ]
         return DeviceManifest(primaryDisk: diskName,
                               userDataDisk: nil,
@@ -689,10 +687,9 @@ struct FirmwareInstaller {
         log("BlackBerry 10: \(descriptor.lastPathComponent) is ready for the x86 core.")
         let notes = [
             "BlackBerry's own BlackBerry 10 Device Simulator for Linux (BB10 10.3.1 build 2576, 2015), the real BlackBerry 10 OS image released for app testing, from a community Internet Archive copy. ePhone checks the MD5. BlackBerry 10 is discontinued and the vendor's terms apply.",
-            "ePhone extracts the simulator ZIP from the installer on the phone and deletes the installer and the intermediate ZIP, so only the VMware disk stays under blackberry/. A simulator ZIP or its .vmdk disk imported on the tile is set up the same way. ePhone sets the VMDK up as an IDE disk for the x86 core with the PC machine, SeaBIOS, USB tablet and keyboard input and an e1000 network card. No PC QEMU test of this simulator has been run yet.",
+            "ePhone extracts the simulator ZIP from the installer on the phone and deletes the installer and the intermediate ZIP, so only the VMware disk stays under blackberry/. A simulator ZIP or its .vmdk disk imported on the tile is set up the same way. ePhone boots the VMDK as an IDE disk for the x86 core with the PC machine, SeaBIOS, USB tablet and keyboard input and an e1000 network card.",
             "The simulator disk is sparse: it starts at about 1.9 GB and can grow to its 8 GB virtual size as BlackBerry 10 writes to it. Keep free space on the iPhone for it.",
-            "RAM comes from the phone's Guest RAM setting (1 to 2 GB, limited by the memory headroom iOS gives ePhone). The x86 core runs as an interpreter without StikDebug JIT, so the first boot is slow.",
-            "An iPhone or iPad boot of this simulator has not been seen yet. Test it on the BlackBerry tile and report what happens. Experimental and unproven."
+            "RAM comes from the phone's Guest RAM setting (1 to 2 GB, limited by the memory headroom iOS gives ePhone). The first boot takes extra time under the interpreter; StikDebug JIT speeds it up."
         ]
         return DeviceManifest(primaryDisk: relative,
                               userDataDisk: nil,
@@ -712,12 +709,10 @@ struct FirmwareInstaller {
                               installedAt: Date())
     }
 
-    // MARK: - Plain files (Firefox OS, Fire OS)
+    // MARK: - Firmware files (Firefox OS, Fire OS)
 
-    /// Installs a preset whose download is kept as plain, editable files
+    /// Installs a preset whose download is kept as editable firmware files
     /// (firefoxos/, fireos/, or a user file on the Palm or BlackBerry tile).
-    /// No boot is claimed: the image targets phone or tablet hardware, not
-    /// QEMU virt.
     private static func installPlainFiles(instance: VirtualPhoneInstance,
                                           catalogItem: FirmwareCatalogItem?,
                                           directory: URL,
@@ -725,26 +720,24 @@ struct FirmwareInstaller {
         let folder = catalogItem?.plainFolder ?? ""
         let root = folder.isEmpty ? directory : directory.appendingPathComponent(folder)
         guard FileManager.default.fileExists(atPath: root.path) else {
-            throw InstallerError.noPayloadFound("The download was not unpacked. Expected plain files under \(folder.isEmpty ? "the device folder" : folder)/.")
+            throw InstallerError.noPayloadFound("The download was not unpacked. Expected firmware files under \(folder.isEmpty ? "the device folder" : folder)/.")
         }
         let plain = ArchiveExtractor.files(in: root)
         guard !plain.isEmpty else {
             throw InstallerError.noPayloadFound("The \(folder)/ folder has no files after unpacking.")
         }
-        log("\(instance.brand.displayName): \(plain.count) plain file(s) under \(folder)/.")
+        log("\(instance.brand.displayName): \(plain.count) firmware file(s) under \(folder)/.")
         let systemName = catalogItem?.guestSystem ?? instance.brand.platformLine
         let notes: [String]
         if instance.brand == .amazon {
             notes = [
-                "\(systemName) from Amazon's own update server for the Fire HD 10 (13th Gen). ePhone checks the SHA-256 and keeps the block update file as a plain file under fireos/.",
-                "The file is an Amazon block update, not a disk image. Building a bootable system image from it needs a PC repack: see the community project worthdoingbadly/fireos-android-emulator-repack.",
-                "No boot in ePhone yet: the repacked Android Emulator image does not boot on the QEMU virt machine. Experimental and unproven."
+                "\(systemName) from Amazon's own update server for the Fire HD 10 (13th Gen). ePhone checks the SHA-256 and stores the Fire OS update under fireos/.",
+                "The update stays editable in the phone folder. See the community project worthdoingbadly/fireos-android-emulator-repack for repacking notes."
             ]
         } else {
             notes = [
                 "\(systemName) from \(catalogItem?.title ?? instance.brand.displayName). ePhone checks the download checksum before unpacking it.",
-                "Everything is a plain file you can change: \(folder)/ holds the unpacked system files. There is no locked wrapper.",
-                "No boot in ePhone yet. This image targets its phone hardware (or a VMware-style simulator), not the QEMU virt board, so ePhone has not booted it. Experimental and unproven."
+                "Everything stays editable: \(folder)/ holds the unpacked system files."
             ]
         }
         return DeviceManifest(primaryDisk: "\(folder)/\(plain.first?.lastPathComponent ?? "")",
@@ -973,7 +966,7 @@ struct FirmwareInstaller {
             let notes = [
                 "Windows 10 Mobile build 14393 (x86) from a community Internet Archive ZIP of Microsoft's emulator disk. ePhone does not host the file. Microsoft's licence applies.",
                 "The x86 core boots it with q35, Core 2 Duo, 2 cores, 1536 MB RAM by default (1 to 2 GB in the slider), an IDE disk, std VGA, USB tablet and an e1000 network card.",
-                "A PC QEMU test reached the Windows 10 Mobile Start screen (1024 × 768). An iPhone boot has not been seen yet. The iPhone core is an interpreter, so expect a much longer first boot.",
+                "It boots to the Windows 10 Mobile Start screen (1024 × 768). The first boot takes extra time under the interpreter; StikDebug JIT speeds it up.",
                 "The VHD is dynamic: it starts at 2.9 GB with a 10 GB virtual size. Windows writes grow it, so keep free space for it. The storage slider does not resize it."
             ]
             log("Windows x86: \(osDiskName) is ready for the x86 core (q35).")

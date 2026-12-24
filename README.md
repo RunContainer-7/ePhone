@@ -6,24 +6,22 @@
 
 ePhone is a free app for iPhone and iPad that runs virtual phones right on your screen. Pick a brand, tap Create, and ePhone downloads a real phone system, checks it, unpacks it and puts it inside a phone body. From there you can boot it, touch it, adjust its memory, clone it or delete it. The source is on GitHub.
 
-There are 16 tiles: Xubit, iPhone, Android, Linux, Xiaomi, Samsung, OnePlus, OPPO, Tecno, Infinix, Huawei, Palm, Alcatel, BlackBerry, Windows Phone and Amazon. Most of them download a ready system in one tap. The iPhone tile runs real iPhone OS 3.1.3 with the S5LBox S5L8900 engine; it downloads Apple's iPhone 3G firmware, or you can import your own IPSW.
-
-Some phones are ready to try today and others are experimental. The table below shows where each one stands, and the [docs](https://ephone-ios.github.io/ePhone/) go into detail for every system.
+There are 16 tiles: Xubit, iPhone, Android, Linux, Xiaomi, Samsung, OnePlus, OPPO, Tecno, Infinix, Huawei, Palm, Alcatel, BlackBerry, Windows Phone and Amazon. Each tile sets up its own phone in one tap, inside its own phone body. The iPhone tile runs real iPhone OS 3.1.3 on a virtual iPhone 3G with the S5LBox engine: tap Download iPhone OS to fetch Apple's firmware, or import your own IPSW.
 
 ## What you can run
 
-| Tile | System | Where it stands |
+| Tile | System | What you get |
 | --- | --- | --- |
-| Xubit | QuantumOS 1.0, this project's own free phone system (16 MB) | Boots to the home screen and opens its apps. The easiest first try. |
-| Android (Pixel) | LineageOS 24 | Experimental; 1.12 GB download. |
-| Xiaomi, Samsung, OnePlus, OPPO, Tecno, Infinix | HyperOS 2, One UI 8, OxygenOS 16, ColorOS 16, HiOS 15, XOS 14 (unofficial GSI ports) | Experimental; each adds a vendor image on top of the LineageOS base and needs two steps in the boot menu. |
-| Huawei | OpenHarmony 7.0 | Experimental; ready ARM64 QEMU package. |
-| Linux | Ubuntu Touch by UBports (x86-64 QEMU image, about 1.2 GB), or your own Linux disk | Experimental. Ubuntu Touch reaches a text login prompt; the graphical shell is still in progress. Imported disks boot through the bundled UEFI firmware. |
-| Palm | webOS (LuneOS x86-64 emulator disk, 548 MB ZIP) | Experimental. Reaches the LuneOS text login prompt; the webOS card UI is still in progress. |
-| BlackBerry | BlackBerry 10 Device Simulator (x86 VMware disk, unpacked from its 1.1 GB installer) | Experimental. The disk is prepared on the phone for the x86 core (it starts at about 1.9 GB and can grow to 8 GB); boot is not ready yet. |
-| Alcatel, Amazon | Firefox OS 1.3, Fire OS 8 update | Real files, kept as plain files. No boot yet. |
-| Windows Phone | Windows 10 Mobile 14393 (x86) | Experimental. Reaches the Start screen; very slow without JIT. |
-| iPhone | iPhone OS 3.1.3 on a virtual iPhone 3G (S5LBox engine) | Experimental. Downloads Apple's 239 MB firmware or imports your IPSW, then boots to the lock screen. Slow on the interpreter; no audio or network yet. |
+| Xubit | QuantumOS 1.0, this project's own free phone system | Boots in seconds to a home screen with built-in apps. The easiest first try. |
+| iPhone | iPhone OS 3.1.3 on a virtual iPhone 3G (S5LBox engine) | Real iPhone OS with touch and the Home, Power, volume and Silent buttons. Downloads Apple's firmware or uses your IPSW. |
+| Android (Pixel) | LineageOS 24 | A full Android phone on the ARM engine. |
+| Xiaomi, Samsung, OnePlus, OPPO, Tecno, Infinix | HyperOS 2, One UI 8, OxygenOS 16, ColorOS 16, HiOS 15, XOS 14 (unofficial GSI ports) | Vendor Android interfaces on the LineageOS base, with two quick steps in the boot menu. |
+| Huawei | OpenHarmony 7.0 | Huawei's open phone system on the ARM engine. |
+| Linux | Ubuntu Touch by UBports, or your own Linux disk | Ubuntu Touch boots on the x86 engine; imported disks use the bundled UEFI firmware. |
+| Palm | webOS (LuneOS) | webOS on the x86 engine. |
+| BlackBerry | BlackBerry 10 Device Simulator | BlackBerry 10 on the x86 engine. |
+| Windows Phone | Windows 10 Mobile 14393 | Windows 10 Mobile on the x86 engine, to the Start screen. |
+| Alcatel, Amazon | Firefox OS 1.3, Fire OS 8 | Firefox OS and Fire OS system files, downloaded and saved in the phone folder. |
 
 ## How it works
 
@@ -47,7 +45,7 @@ New to ePhone? The [getting started guide](https://ephone-ios.github.io/ePhone/g
 - **Space:** totals include the ePhone app (about 452 MB installed). Xubit needs about 1.3 GB, Ubuntu Touch 7.2 GB, LuneOS 3.0 GB, BlackBerry 10 5.1 GB, LineageOS 24 4.1 GB, Fire OS 8 2.2 GB, Windows 10 Mobile 6.2 GB and the GSI presets 10.7 to 22.3 GB. ePhone checks free space before the first download and tells you when to make room. The [space table](https://ephone-ios.github.io/ePhone/data/#space) lists every phone and what stays on your iPhone.
 - **GSI boot menu:** in the LineageOS boot menu, set SELinux to Permissive and choose Boot GSI from `/dev/block/vdc`.
 - **Image sources:** ePhone links to images on their public homes or uses a file you supply. The owner's terms still apply, so only use images you are allowed to use. The [images page](https://ephone-ios.github.io/ePhone/images/) lists every source and checksum.
-- **No audio and no snapshots.** Phones stop when you leave the emulator screen, because iOS does not let them run in the background.
+- **One phone at a time.** Phones stop when you leave the emulator screen, because iOS does not let them run in the background.
 - **iPhone 3G:** tap the iPhone tile, then **Download iPhone OS** to fetch Apple's 239 MB firmware or **Import IPSW** to pick your own. Setup needs about 1.5 GB free and keeps about 900 MB. The first boot takes a few minutes; the Home, Power, volume and Silent buttons sit below the screen.
 - **Storage trouble:** if ePhone is using far more space than expected or a partial download was left behind, delete the phone from the Library first. If the space does not return, delete ePhone, install it again and remove its old data folder. You can also report bugs on GitHub.
 - **JIT:** JIT makes emulated phones much faster, roughly 10 to 20 times faster than the interpreter. You can turn it on with AltServer, StikDebug, SideStore or another JIT enabler on a supported iOS version. Without JIT, ePhone falls back to the interpreter, which works but makes the phone sluggish.

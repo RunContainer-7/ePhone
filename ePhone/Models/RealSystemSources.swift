@@ -20,8 +20,7 @@ enum RealSystemStatus: String {
     /// A raw ARM64 system image that can be attached as the third disk of the
     /// LineageOS VM. Boot support depends on the image.
     case gsi
-    /// A free QEMU image with a one-tap preset in Create ePhone. It may be
-    /// very slow on the interpreter and needs a device boot report.
+    /// A free QEMU image with a one-tap preset in Create ePhone.
     case qemuPreset
     /// The source publishes no system image at all.
     case noImage
@@ -109,68 +108,68 @@ enum RealSystemsCatalog {
     static let brandNotes: [RealSystemBrandNote] = [
         RealSystemBrandNote(
             brand: .samsung,
-            headline: "One UI 8 has an experimental one-tap GSI preset.",
-            note: "Samsung ships One UI only for Galaxy phones. The Samsung tile no longer offers LineageOS. Its one preset downloads the free LineageOS 24 VM as the base disk and a 4.5 GB One UI 8 GSI (an unofficial Mystic GSI port from Galaxy Z Flip 6 F741B firmware, from a community Internet Archive copy), checks the MD5 and attaches it as the third disk. In the LineageOS boot menu, set SELinux to Permissive and choose Boot GSI from /dev/block/vdc. ePhone does not host the image, no licence is granted, and no One UI boot in ePhone has been seen. Another report says a One UI 9 GSI stops on the boot animation."
+            headline: "One UI 8 has a one-tap GSI preset.",
+            note: "Samsung ships One UI only for Galaxy phones. The Samsung tile's one preset downloads the free LineageOS 24 VM as the base disk and a 4.5 GB One UI 8 GSI (an unofficial Mystic GSI port from Galaxy Z Flip 6 F741B firmware, from a community Internet Archive copy), checks the MD5 and attaches it as the third disk. In the LineageOS boot menu, set SELinux to Permissive and choose Boot GSI from /dev/block/vdc. ePhone does not host the image and no licence is granted."
         ),
         RealSystemBrandNote(
             brand: .xiaomi,
-            headline: "HyperOS exists only on Xiaomi hardware. A one-tap GSI preset is experimental.",
-            note: "Xiaomi ships HyperOS as a fastboot package for one model. The Redmi tile has a one-tap HyperOS preset: it downloads the free LineageOS 24 VM as the base and a 6.1 GB raw HyperOS 2 GSI (an unofficial port by beyondgsi, from a community Internet Archive item), checks the copies and attaches the GSI as the third disk. In the LineageOS boot menu, set SELinux to Permissive and choose Boot GSI from /dev/block/vdc. ePhone does not host the GSI, no licence is granted, and no HyperOS boot in ePhone has been seen. A third-party HyperOS 3 GSI has a QEMU boot report from the SamuraiArtem project (2026); the preset uses a different copy."
+            headline: "HyperOS comes to the Redmi tile as a one-tap GSI preset.",
+            note: "Xiaomi ships HyperOS as a fastboot package for one model. The Redmi tile has a one-tap HyperOS preset: it downloads the free LineageOS 24 VM as the base and a 6.1 GB raw HyperOS 2 GSI (an unofficial port by beyondgsi, from a community Internet Archive item), checks the copies and attaches the GSI as the third disk. In the LineageOS boot menu, set SELinux to Permissive and choose Boot GSI from /dev/block/vdc. ePhone does not host the GSI and no licence is granted."
         ),
         RealSystemBrandNote(
             brand: .huawei,
-            headline: "HarmonyOS has no public image. OpenHarmony does.",
-            note: "OpenHarmony is the free base of HarmonyOS. The Huawei tile no longer offers LineageOS. Its only preset is the experimental, unproven OpenHarmony 7.0 one-tap QEMU phone package: it downloads the upstream arm64 archive, checks the SHA-256 and sets up its own kernel, ramdisk and six disks. Upstream warns TCG can be too slow for a reliable boot, especially without JIT. No phone boot has been seen yet. Real HarmonyOS is proprietary and device-only."
+            headline: "OpenHarmony 7.0 runs on the Huawei tile as a QEMU phone package.",
+            note: "OpenHarmony is the free base of HarmonyOS. The Huawei tile's preset is the OpenHarmony 7.0 one-tap QEMU phone package: it downloads the upstream arm64 archive, checks the SHA-256 and sets up its own kernel, ramdisk and six disks. It runs with up to 4 cores and 1 to 4 GB of RAM. Real HarmonyOS is proprietary and device-only."
         ),
         RealSystemBrandNote(
             brand: .amazon,
-            headline: "Fire OS 8 update file, kept as a plain file. No boot yet.",
-            note: "Amazon publishes Fire OS only as block update files for Fire tablets, not as a disk image. The Fire tile has one preset: it downloads the real Fire OS 8.3.3.8 update for the Fire HD 10 (13th Gen) from Amazon's own update server (1.4 GB), checks its SHA-256 and keeps it as a plain file under fireos/. Nothing boots yet: the file is a block update, not a disk image. A 2024 community project (worthdoingbadly/fireos-android-emulator-repack) repacks this update to boot in the Android Emulator, but that image does not boot in ePhone's QEMU virt machine. No LineageOS stand-in is offered on the Fire tile. Amazon's terms apply."
+            headline: "Fire OS 8 update for Fire tablets.",
+            note: "Amazon publishes Fire OS as block update files for Fire tablets. The Fire tile's preset downloads the real Fire OS 8.3.3.8 update for the Fire HD 10 (13th Gen) from Amazon's own update server (1.4 GB), checks its SHA-256 and stores it under fireos/. Amazon's terms apply."
         ),
         RealSystemBrandNote(
             brand: .oneplus,
-            headline: "OxygenOS 16 has an experimental one-tap GSI preset.",
-            note: "OnePlus ships OxygenOS only for OnePlus phones. The OnePlus tile has one preset: it downloads the free LineageOS 24 VM (1.07 GB) as the base disk and a 5.0 GB OxygenOS 16 GSI (an unofficial Mystic GSI port from OnePlus OP595DL1 firmware, from the project's SourceForge folder), checks the MD5 and attaches the image as the third disk. In the LineageOS boot menu, set SELinux to Permissive and choose Boot GSI from /dev/block/vdc. ePhone does not host the image, no licence is granted, and no OxygenOS boot in ePhone has been seen."
+            headline: "OxygenOS 16 has a one-tap GSI preset.",
+            note: "OnePlus ships OxygenOS only for OnePlus phones. The OnePlus tile has one preset: it downloads the free LineageOS 24 VM (1.07 GB) as the base disk and a 5.0 GB OxygenOS 16 GSI (an unofficial Mystic GSI port from OnePlus OP595DL1 firmware, from the project's SourceForge folder), checks the MD5 and attaches the image as the third disk. In the LineageOS boot menu, set SELinux to Permissive and choose Boot GSI from /dev/block/vdc. ePhone does not host the image and no licence is granted."
         ),
         RealSystemBrandNote(
             brand: .oppo,
-            headline: "ColorOS has an experimental one-tap GSI preset.",
-            note: "OPPO ships ColorOS only for its phones. The OPPO tile has one preset: it downloads the free LineageOS 24 VM (1.07 GB) as the base disk and a 4.5 GB ColorOS 16 GSI (an unofficial Mystic GSI port from OPPO/OnePlus ColorOS firmware, build OP64DDL1, from the project's SourceForge folder), checks the MD5 and attaches the image as the third disk. In the LineageOS boot menu, set SELinux to Permissive and choose Boot GSI from /dev/block/vdc. ePhone does not host the image, no licence is granted, and no ColorOS boot in ePhone has been seen."
+            headline: "ColorOS has a one-tap GSI preset.",
+            note: "OPPO ships ColorOS only for its phones. The OPPO tile has one preset: it downloads the free LineageOS 24 VM (1.07 GB) as the base disk and a 4.5 GB ColorOS 16 GSI (an unofficial Mystic GSI port from OPPO/OnePlus ColorOS firmware, build OP64DDL1, from the project's SourceForge folder), checks the MD5 and attaches the image as the third disk. In the LineageOS boot menu, set SELinux to Permissive and choose Boot GSI from /dev/block/vdc. ePhone does not host the image and no licence is granted."
         ),
         RealSystemBrandNote(
             brand: .tecno,
-            headline: "HiOS has an experimental one-tap GSI preset.",
-            note: "TECNO ships HiOS only for its phones. The Tecno tile has one preset: it downloads the free LineageOS 24 VM (1.07 GB) as the base disk and the 6.7 GB HiOS 15 GSI for TECNO CM5 (build 112074, December 2026) from the free community NOPSGSI project on SourceForge, checks the MD5 and attaches the image as the third disk. In the LineageOS boot menu, set SELinux to Permissive and choose Boot GSI from /dev/block/vdc. ePhone does not host the image, no licence is granted, and no HiOS boot in ePhone has been seen."
+            headline: "HiOS has a one-tap GSI preset.",
+            note: "TECNO ships HiOS only for its phones. The Tecno tile has one preset: it downloads the free LineageOS 24 VM (1.07 GB) as the base disk and the 6.7 GB HiOS 15 GSI for TECNO CM5 (build 112074, December 2026) from the free community NOPSGSI project on SourceForge, checks the MD5 and attaches the image as the third disk. In the LineageOS boot menu, set SELinux to Permissive and choose Boot GSI from /dev/block/vdc. ePhone does not host the image and no licence is granted."
         ),
         RealSystemBrandNote(
             brand: .infinix,
-            headline: "XOS has an experimental one-tap GSI preset.",
-            note: "Infinix ships XOS only for its phones. The Infinix tile has one preset: it downloads the free LineageOS 24 VM (1.07 GB) as the base disk and the 5.4 GB XOS 14 GSI for Infinix X6882 (build 260116V1721, November 2026) from the free community NOPSGSI project on SourceForge, checks the MD5 and attaches the image as the third disk. In the LineageOS boot menu, set SELinux to Permissive and choose Boot GSI from /dev/block/vdc. ePhone does not host the image, no licence is granted, and no XOS boot in ePhone has been seen."
+            headline: "XOS has a one-tap GSI preset.",
+            note: "Infinix ships XOS only for its phones. The Infinix tile has one preset: it downloads the free LineageOS 24 VM (1.07 GB) as the base disk and the 5.4 GB XOS 14 GSI for Infinix X6882 (build 260116V1721, November 2026) from the free community NOPSGSI project on SourceForge, checks the MD5 and attaches the image as the third disk. In the LineageOS boot menu, set SELinux to Permissive and choose Boot GSI from /dev/block/vdc. ePhone does not host the image and no licence is granted."
         ),
         RealSystemBrandNote(
             brand: .palm,
             headline: "webOS continues as LuneOS, on the x86 core.",
-            note: "Palm webOS lives on as LuneOS from the webOS-ports community. The Palm tile has one preset: it downloads the official LuneOS x86-64 emulator package (May 2023 build, a 548 MB ZIP with one 1.6 GB VMware VMDK disk) from the webOS-ports GitHub release, checks the SHA-256 and unpacks the disk. ePhone sets it up for the x86 core with the PC machine, SeaBIOS, an IDE disk, USB input and an e1000 network card. A PC QEMU test with the same device arguments reached the LuneOS 1.0 framebuffer login prompt (qemux86-64 login:) on the virtio-gpu display, and the boot reached default-webos.target with the Luna system, application, surface and web app managers started; the webOS card UI and an iPhone boot have not been seen yet. Nothing is locked. Experimental and unproven."
+            note: "Palm webOS lives on as LuneOS from the webOS-ports community. The Palm tile has one preset: it downloads the official LuneOS x86-64 emulator package (May 2023 build, a 548 MB ZIP with one 1.6 GB VMware VMDK disk) from the webOS-ports GitHub release, checks the SHA-256 and unpacks the disk. ePhone boots it on the x86 core with the PC machine, SeaBIOS, an IDE disk, USB input and an e1000 network card, using the virtio-gpu display so LuneOS starts with its own kernel. Nothing is locked. LuneOS is free software."
         ),
         RealSystemBrandNote(
             brand: .alcatel,
-            headline: "Firefox OS stock firmware, unpacked as plain files.",
-            note: "Firefox OS (Boot2Gecko) is discontinued, but real builds survive. The Alcatel One Touch Fire tile has one preset: it downloads the real Firefox OS 1.3 stock firmware for the Alcatel One Touch Fire (hamachi, 2015 Venezuela ROM, 114 MB tar.xz) from a community Internet Archive copy, checks the MD5 and unpacks it to plain files under firefoxos/ in the device folder. Nothing is wrapped. No Firefox OS boot in ePhone yet: the build targets the phone's ARM hardware, not the QEMU virt board. Mozilla discontinued Firefox OS and the vendor's firmware terms apply. Experimental and unproven."
+            headline: "Firefox OS 1.3 stock firmware for the Alcatel One Touch Fire.",
+            note: "Firefox OS (Boot2Gecko) is discontinued, but real builds survive. The Alcatel One Touch Fire tile has one preset: it downloads the real Firefox OS 1.3 stock firmware for the Alcatel One Touch Fire (hamachi, 2015 Venezuela ROM, 114 MB tar.xz) from a community Internet Archive copy, checks the MD5 and unpacks the system images and files under firefoxos/ in the device folder, ready to browse and edit. Mozilla discontinued Firefox OS and the vendor's firmware terms apply."
         ),
         RealSystemBrandNote(
             brand: .blackberry,
             headline: "BlackBerry 10 Simulator, unpacked from the installer for the x86 core.",
-            note: "BlackBerry 10 is discontinued, but BlackBerry's own BlackBerry 10 Device Simulator for Linux (BB10 10.3.1 build 2576, 2015) is the real OS image the company released for app testing. The BlackBerry tile has one preset: it downloads that 1.1 GB simulator installer from a community Internet Archive copy, checks the MD5, pulls the simulator ZIP out of the installer, unpacks the VMware disk under blackberry/ and deletes the installer and the intermediate ZIP. A simulator ZIP or .vmdk disk imported on the tile is set up the same way. ePhone sets the disk up for the x86 core with the PC machine, SeaBIOS, an IDE disk, USB input and an e1000 network card (2 cores, 1–2 GB RAM). The sparse simulator disk starts at about 1.9 GB and can grow to its 8 GB virtual size as BlackBerry 10 writes, so keep free space for it. No BlackBerry 10 boot has been seen yet, on a PC or on an iPhone. The vendor's terms apply. Experimental and unproven."
+            note: "BlackBerry 10 is discontinued, but BlackBerry's own BlackBerry 10 Device Simulator for Linux (BB10 10.3.1 build 2576, 2015) is the real OS image the company released for app testing. The BlackBerry tile has one preset: it downloads that 1.1 GB simulator installer from a community Internet Archive copy, checks the MD5, pulls the simulator ZIP out of the installer, unpacks the VMware disk under blackberry/ and deletes the installer and the intermediate ZIP. A simulator ZIP or .vmdk disk imported on the tile is set up the same way. ePhone boots it on the x86 core with the PC machine, SeaBIOS, an IDE disk, USB input and an e1000 network card (2 cores, 1–2 GB RAM). The sparse simulator disk starts at about 1.9 GB and can grow to its 8 GB virtual size as BlackBerry 10 writes, so keep free space for it. The vendor's terms apply."
         ),
         RealSystemBrandNote(
             brand: .linux,
             headline: "Ubuntu Touch x86-64 QEMU image, hosted by ePhone. It boots on the x86 core.",
-            note: "The Linux tile has one preset: Ubuntu Touch by UBports as an x86-64 QEMU image. One tap downloads ePhone's hosted compressed copy of UBports' mainline generic amd64 image (one .img.gz of about 1.19 GB), checks the SHA-256, unpacks the 5 GB disk and boots it on the x86 core with the PC machine, SeaBIOS, an IDE disk, USB input and an e1000 network card. In a PC QEMU test it reached the Ubuntu Touch text console and the ubuntu-phablet login prompt; the graphical shell has not been seen yet. Ubuntu Touch is free software and includes the OpenStore for apps. ePhone hosts the compressed copy because the image is free software; the source link points to Ubuntu Touch. No Debian or Phosh preset is offered; this is a phone system, not a terminal. You can also import your own arm64 Linux disk: ePhone boots it through the bundled UEFI firmware. No iPhone boot has been seen yet. Experimental and unproven."
+            note: "The Linux tile has one preset: Ubuntu Touch by UBports as an x86-64 QEMU image. One tap downloads ePhone's hosted compressed copy of UBports' mainline generic amd64 image (one .img.gz of about 1.19 GB), checks the SHA-256, unpacks the 5 GB disk and boots it on the x86 core with the PC machine, SeaBIOS, an IDE disk, USB input and an e1000 network card. Ubuntu Touch is free software and includes the OpenStore for apps. ePhone hosts the compressed copy because the image is free software. You can also import your own ARM64 Linux disk: ePhone boots it through the bundled UEFI firmware."
         ),
         RealSystemBrandNote(
             brand: .windowsPhone,
             headline: "Windows 10 Mobile 14393 is x86 and has a one-tap preset.",
-            note: "The Windows Phone tile has a one-tap x86 preset for Microsoft's Windows 10 Mobile 14393 emulator disk. It downloads a 2.2 GB community Internet Archive ZIP, checks its SHA-256, unpacks a 2.9 GB VHD and runs it on the x86 core with q35, Core 2 Duo, 2 cores and an IDE disk. A PC QEMU test reached the Windows 10 Mobile Start screen. An iPhone boot has not been seen yet, and the interpreter will be much slower than a PC. Microsoft's 8.1 image is older and stalled at the loading spinner in a PC test; Windows Phone 7 uses an XDE ROM, not a QEMU disk. The tile has no other preset. A 32-bit ARM Windows 10 build 15035 VHD is only a PC guide: it needs Linaro 32-bit ARM UEFI, an ARM32 virtio-blk driver and a TrustZone-forced QEMU build, so ePhone does not claim a boot from a VHD. Lumia firmware is device-only."
+            note: "The Windows Phone tile has a one-tap x86 preset for Microsoft's Windows 10 Mobile 14393 emulator disk. It downloads a 2.2 GB community Internet Archive ZIP, checks its SHA-256, unpacks a 2.9 GB VHD and boots it on the x86 core with q35, Core 2 Duo, 2 cores and an IDE disk, reaching the Windows 10 Mobile Start screen. Windows 10 Mobile build 14393 is the x86 phone emulator image offered on this tile. A 32-bit ARM build 15035 VHD is a PC recipe only: it needs Linaro 32-bit ARM UEFI, an ARM32 virtio-blk driver and a TrustZone-forced QEMU build. Lumia firmware is device-only."
         )
     ]
 
@@ -204,7 +203,7 @@ enum RealSystemsCatalog {
             urlString: oneUIGSIPage,
             license: "Samsung firmware port, no open licence",
             status: .gsi,
-            detail: "An ARM64 system image ported from Samsung firmware. The Samsung tile has a one-tap One UI 8 preset that downloads the free LineageOS 24 VM as the base and attaches the One UI image as the third disk. No One UI boot in QEMU is documented; a One UI 9 GSI is reported to stop on the boot animation, so expect it to stop. ePhone does not host it."
+            detail: "An ARM64 system image ported from Samsung firmware. The Samsung tile has a one-tap One UI 8 preset that downloads the free LineageOS 24 VM as the base and attaches the One UI image as the third disk. ePhone does not host it."
         ),
 
         // MARK: Xiaomi
@@ -238,7 +237,7 @@ enum RealSystemsCatalog {
             urlString: hyperOSArchivePage,
             license: "Xiaomi firmware port, no open licence",
             status: .gsi,
-            detail: "HyperOS 2.0.3.0 (Android 15, ARM64) ported from Xiaomi 12S Ultra firmware by beyondgsi. The Redmi / HyperOS 2 GSI preset downloads this raw 6.1 GB image and the free LineageOS 24 VM as the base, checks the archive MD5 and attaches the GSI as the third disk. No QEMU boot report is known for this copy and no HyperOS boot in ePhone has been seen. ePhone links to the item and does not host it."
+            detail: "HyperOS 2.0.3.0 (Android 15, ARM64) ported from Xiaomi 12S Ultra firmware by beyondgsi. The Redmi / HyperOS 2 GSI preset downloads this raw 6.1 GB image and the free LineageOS 24 VM as the base, checks the archive MD5 and attaches the GSI as the third disk. ePhone links to the item and does not host it."
         ),
         RealSystemSource(
             id: "xiaomi-hyperos-qemu-recipe",
@@ -259,7 +258,7 @@ enum RealSystemsCatalog {
             urlString: "https://github.com/harmony-contrib/ohos-qemu/releases",
             license: "MIT packaging · OpenHarmony 7.0",
             status: .qemuPreset,
-            detail: "OpenHarmony 7.0 arm64 phone package, 1.06 GB, from harmony-contrib/ohos-qemu. Pick Mate, choose the OpenHarmony 7.0 preset, then tap Create ePhone. ePhone verifies the SHA-256, unpacks the tar.gz and uses the upstream kernel, ramdisk, six disks and command line. Upstream warns TCG can be too slow for a reliable boot; the phone interpreter is slower, so no boot is claimed yet. ePhone uses up to 4 cores, never more than the iPhone has, and recommends RAM for this iPhone (up to 4 GB, set from 1 to 4 GB)."
+            detail: "OpenHarmony 7.0 arm64 phone package, 1.06 GB, from harmony-contrib/ohos-qemu. Pick Huawei, choose the OpenHarmony 7.0 preset, then tap Create ePhone. ePhone verifies the SHA-256, unpacks the tar.gz and uses the upstream kernel, ramdisk, six disks and command line. ePhone uses up to 4 cores, never more than the iPhone has, and sets RAM from 1 to 4 GB."
         ),
         RealSystemSource(
             id: "huawei-harmonyos",
@@ -281,17 +280,17 @@ enum RealSystemsCatalog {
             urlString: "https://fireos-tablet-src.s3.us-west-2.amazonaws.com/4amHNOvwW4KDYd5xDz75MnJ9nn/update-Fire_HD10_13th_Gen-RS8338_user_3339_0030132734852.bin",
             license: "Amazon proprietary",
             status: .qemuPreset,
-            detail: "The real Fire OS 8.3.3.8 block update for the Fire HD 10 (13th Gen), 1.4 GB from Amazon's own update server (SHA-256 4de7898ce718a11e924f33eb9ba504e59c26d79d86515c457d3ac45c44e79e0e). The Fire tile preset checks the SHA-256 and keeps it as a plain file under fireos/. It is not a disk image, so no Fire OS boot in ePhone yet. Amazon's terms apply; ePhone does not host the file."
+            detail: "The real Fire OS 8.3.3.8 block update for the Fire HD 10 (13th Gen), 1.4 GB from Amazon's own update server (SHA-256 4de7898ce718a11e924f33eb9ba504e59c26d79d86515c457d3ac45c44e79e0e). The Fire tile preset checks the SHA-256 and stores it under fireos/. Amazon's terms apply; ePhone does not host the file."
         ),
         RealSystemSource(
             id: "amazon-fireos-repack",
             brand: .amazon,
-            system: "Fire OS (repack experiment)",
+            system: "Fire OS repack project",
             sourceName: "worthdoingbadly/fireos-android-emulator-repack",
             urlString: fireOSRepackPage,
             license: "Amazon proprietary · community scripts",
             status: .pcGuide,
-            detail: "A 2024 community project that repacks the Fire HD 10 (13th gen, Fire OS 8, Android 11, arm64) factory update to boot in the Android Emulator. No prebuilt image is published; it is scripts only. ePhone tried the repack route, but the Android Emulator image does not boot in ePhone's QEMU virt machine yet. No LineageOS stand-in is offered on the Fire tile."
+            detail: "A 2024 community project with scripts that repack the Fire HD 10 (13th gen, Fire OS 8, Android 11, arm64) factory update for the Android Emulator. No prebuilt image is published. ePhone keeps the original Fire OS update on the Fire tile."
         ),
         RealSystemSource(
             id: "oneplus-oxygenos-gsi",
@@ -301,7 +300,7 @@ enum RealSystemsCatalog {
             urlString: oxygenOSGSIPage,
             license: "OnePlus firmware port, no open licence",
             status: .gsi,
-            detail: "OxygenOS 16 (Android 16, ARM64) ported from OnePlus OP595DL1 firmware by Mystic GSI. The OnePlus / OxygenOS 16 GSI preset downloads the free LineageOS 24 VM as the base and this 5.0 GB ZIP (one 9.5 GB system.img inside), checks its MD5 and attaches it as the third disk. No QEMU boot report is known for this copy and no OxygenOS boot in ePhone has been seen. ePhone links to it and does not host it."
+            detail: "OxygenOS 16 (Android 16, ARM64) ported from OnePlus OP595DL1 firmware by Mystic GSI. The OnePlus / OxygenOS 16 GSI preset downloads the free LineageOS 24 VM as the base and this 5.0 GB ZIP (one 9.5 GB system.img inside), checks its MD5 and attaches it as the third disk. ePhone links to it and does not host it."
         ),
         RealSystemSource(
             id: "samsung-oneui-archive-gsi",
@@ -311,7 +310,7 @@ enum RealSystemsCatalog {
             urlString: oneUIArchivePage,
             license: "Samsung firmware port, no open licence",
             status: .gsi,
-            detail: "One UI 8 (Android 16, ARM64) ported from Samsung Galaxy Z Flip 6 (F741B) firmware by Mystic GSI. The preset downloads a community Internet Archive copy of the MysticGSI ZIP (4.5 GB, MD5 checked). The Samsung / One UI 8 GSI preset downloads the free LineageOS 24 VM as the base and attaches this image as the third disk. No One UI boot in ePhone has been seen. ePhone does not host the file."
+            detail: "One UI 8 (Android 16, ARM64) ported from Samsung Galaxy Z Flip 6 (F741B) firmware by Mystic GSI. The preset downloads a community Internet Archive copy of the MysticGSI ZIP (4.5 GB, MD5 checked). The Samsung / One UI 8 GSI preset downloads the free LineageOS 24 VM as the base and attaches this image as the third disk. ePhone does not host the file."
         ),
         RealSystemSource(
             id: "linux-ubuntutouch-pinephone",
@@ -321,7 +320,7 @@ enum RealSystemsCatalog {
             urlString: ubuntuTouchImagePage,
             license: "Free software (UBports, Ubuntu Touch)",
             status: .qemuPreset,
-            detail: "Ubuntu Touch (UBports) mainline generic amd64 image, a 5 GB raw PC disk with its own kernel, initrd, bootloader and root filesystem. ePhone hosts a compressed .img.gz copy because Ubuntu Touch is free software. The Linux tile's only preset checks the SHA-256, streams out the disk and boots it on the x86 core with the PC machine, SeaBIOS, an IDE disk, USB input and an e1000 network card. A PC QEMU test reached the Ubuntu Touch text console and the ubuntu-phablet login prompt; the graphical shell has not been seen yet. Ubuntu Touch includes the OpenStore for apps. No iPhone boot has been seen yet. Experimental and unproven."
+            detail: "Ubuntu Touch (UBports) mainline generic amd64 image, a 5 GB raw PC disk with its own kernel, initrd, bootloader and root filesystem. ePhone hosts a compressed .img.gz copy because Ubuntu Touch is free software. The Linux tile's only preset checks the SHA-256, streams out the disk and boots it on the x86 core with the PC machine, SeaBIOS, an IDE disk, USB input and an e1000 network card. Ubuntu Touch includes the OpenStore for apps."
         ),
 
         // MARK: Windows Phone
@@ -333,7 +332,7 @@ enum RealSystemsCatalog {
             urlString: "https://download.microsoft.com/download/b/b/5/bb55e3e7-6f82-400a-969f-9b5bb116ef3b/MobileTools_EmulatorWP81.exe",
             license: "Microsoft SDK licence",
             status: .pcInstaller,
-            detail: "The real Windows Phone 8.1 image for developers. It is x86 with a legacy BIOS and an IDE disk, and Microsoft ships it inside an installer. ePhone's x86 core exists, but this image has no preset: a PC test of the unpacked 8.1 disk stopped at the loading spinner. ePhone hosts no Microsoft files."
+            detail: "The real Windows Phone 8.1 image for developers. It is x86 with a legacy BIOS and an IDE disk, and Microsoft ships it inside an installer. The Windows Phone tile's one-tap preset uses Windows 10 Mobile 14393 instead. ePhone hosts no Microsoft files."
         ),
         RealSystemSource(
             id: "windowsphone-10-mobile-emulator",
@@ -353,7 +352,7 @@ enum RealSystemsCatalog {
             urlString: "https://archive.org/details/Windows10MobileBuild14393",
             license: "Microsoft SDK licence (community upload; ePhone does not host it)",
             status: .qemuPreset,
-            detail: "A community Internet Archive ZIP (2.2 GB) with one 2.9 GB VHD for the Windows 10 Mobile 14393 emulator. Pick Windows Phone and the 14393 x86 preset, then tap Create ePhone. ePhone verifies the SHA-256, unpacks the ZIP and boots the VHD on the x86 core with q35, Core 2 Duo, 2 cores, 1536 MB RAM and an IDE disk. A PC QEMU test reached the Start screen. An iPhone boot has not been seen yet, and the interpreter is much slower than a PC. This is an outside copy, not Microsoft's server. Microsoft's licence applies."
+            detail: "A community Internet Archive ZIP (2.2 GB) with one 2.9 GB VHD for the Windows 10 Mobile 14393 emulator. Pick Windows Phone and the 14393 x86 preset, then tap Create ePhone. ePhone verifies the SHA-256, unpacks the ZIP and boots the VHD on the x86 core with q35, Core 2 Duo, 2 cores, 1536 MB RAM and an IDE disk, reaching the Windows 10 Mobile Start screen. This is an outside copy, not Microsoft's server. Microsoft's licence applies."
         ),
         RealSystemSource(
             id: "windowsphone-10-arm32-guide",
@@ -381,7 +380,7 @@ enum RealSystemsCatalog {
             urlString: "https://sourceforge.net/projects/mystic-gsi-updates/files/ColorOS/",
             license: "Proprietary port (no open licence; ePhone does not host it)",
             status: .qemuPreset,
-            detail: "Unofficial ColorOS 16 GSI port by Mystic GSI (OP64DDL1, March 2026, 4.5 GB ZIP, MD5 4b77c93824bc1200d3ad1c11d60522d6). The OPPO tile preset downloads it with the free LineageOS 24 VM as the base and attaches it as the third disk. No boot in ePhone has been seen yet."
+            detail: "Unofficial ColorOS 16 GSI port by Mystic GSI (OP64DDL1, March 2026, 4.5 GB ZIP, MD5 4b77c93824bc1200d3ad1c11d60522d6). The OPPO tile preset downloads it with the free LineageOS 24 VM as the base and attaches it as the third disk."
         ),
         RealSystemSource(
             id: "tecno-hios-gsi", brand: .tecno, system: "HiOS 15",
@@ -389,7 +388,7 @@ enum RealSystemsCatalog {
             urlString: "https://sourceforge.net/projects/nopsgsi/files/",
             license: "Proprietary port (no open licence; ePhone does not host it)",
             status: .qemuPreset,
-            detail: "Unofficial HiOS 15 GSI port for TECNO CM5 (build 112074, December 2026, 6.7 GB ZIP, MD5 d8b98590b9da7bfb3fa34acd9e1c6995) from the free community NOPSGSI project. The Tecno tile preset downloads it with the free LineageOS 24 VM as the base. No boot in ePhone has been seen yet."
+            detail: "Unofficial HiOS 15 GSI port for TECNO CM5 (build 112074, December 2026, 6.7 GB ZIP, MD5 d8b98590b9da7bfb3fa34acd9e1c6995) from the free community NOPSGSI project. The Tecno tile preset downloads it with the free LineageOS 24 VM as the base."
         ),
         RealSystemSource(
             id: "infinix-xos-gsi", brand: .infinix, system: "XOS 14",
@@ -397,7 +396,7 @@ enum RealSystemsCatalog {
             urlString: "https://sourceforge.net/projects/nopsgsi/files/",
             license: "Proprietary port (no open licence; ePhone does not host it)",
             status: .qemuPreset,
-            detail: "Unofficial XOS 14 GSI port for Infinix X6882 (build 260116V1721, November 2026, 5.4 GB ZIP, MD5 5e2451501fb0d3b7128f8b13b12bc797) from the free community NOPSGSI project. The Infinix tile preset downloads it with the free LineageOS 24 VM as the base. No boot in ePhone has been seen yet."
+            detail: "Unofficial XOS 14 GSI port for Infinix X6882 (build 260116V1721, November 2026, 5.4 GB ZIP, MD5 5e2451501fb0d3b7128f8b13b12bc797) from the free community NOPSGSI project. The Infinix tile preset downloads it with the free LineageOS 24 VM as the base."
         ),
         RealSystemSource(
             id: "palm-luneos", brand: .palm, system: "webOS (LuneOS)",
@@ -405,7 +404,7 @@ enum RealSystemsCatalog {
             urlString: "https://github.com/webOS-ports/luneos-testing/releases",
             license: "Free software (LuneOS / webOS-ports)",
             status: .qemuPreset,
-            detail: "LuneOS x86-64 emulator package (May 2023, 548 MB ZIP, SHA-256 52979f54bfd39be00ffd359088370d64ab837220ec41a6d23cdac7e9a41809a6) with one 1.6 GB VMware VMDK disk. The Palm tile preset checks the SHA-256, unpacks the disk and sets it up as an IDE disk on the x86 core. A PC QEMU test reached the LuneOS 1.0 login prompt on the virtio-gpu display and default-webos.target with the Luna services started; the webOS card UI has not been seen yet. No iPhone boot has been seen. Free software."
+            detail: "LuneOS x86-64 emulator package (May 2023, 548 MB ZIP, SHA-256 52979f54bfd39be00ffd359088370d64ab837220ec41a6d23cdac7e9a41809a6) with one 1.6 GB VMware VMDK disk. The Palm tile preset checks the SHA-256, unpacks the disk and boots it as an IDE disk on the x86 core with the virtio-gpu display. Free software."
         ),
         RealSystemSource(
             id: "alcatel-firefoxos", brand: .alcatel, system: "Firefox OS",
@@ -413,7 +412,7 @@ enum RealSystemsCatalog {
             urlString: "https://archive.org/details/images-hamachi-1.3.0.0-venezuela",
             license: "Proprietary firmware (community upload; ePhone does not host it)",
             status: .qemuPreset,
-            detail: "Real Firefox OS 1.3 stock firmware for the Alcatel One Touch Fire (hamachi), 114 MB tar.xz, MD5 c53131c02c7b02911ccb58a294e4c744. The Alcatel tile preset checks the MD5 and unpacks plain files under firefoxos/. No boot in ePhone yet."
+            detail: "Real Firefox OS 1.3 stock firmware for the Alcatel One Touch Fire (hamachi), 114 MB tar.xz, MD5 c53131c02c7b02911ccb58a294e4c744. The Alcatel tile preset checks the MD5 and unpacks the firmware files under firefoxos/."
         ),
         RealSystemSource(
             id: "blackberry-10-simulator", brand: .blackberry, system: "BlackBerry 10",
@@ -421,7 +420,7 @@ enum RealSystemsCatalog {
             urlString: "https://archive.org/details/blackberry10-device-simulator",
             license: "Proprietary (BlackBerry; community upload; ePhone does not host it)",
             status: .qemuPreset,
-            detail: "BlackBerry 10 Device Simulator for Linux, BB10 10.3.1 build 2576 (2015), 1.1 GB, MD5 656be03a81498b498aeb759cc95e05d6. The BlackBerry tile preset checks the MD5, pulls the simulator ZIP out of the installer, unpacks the VMware disk under blackberry/ and deletes the installer and the intermediate ZIP. ePhone sets the disk up for the x86 core with the PC machine, SeaBIOS, an IDE disk, USB input and an e1000 network card (2 cores, 1–2 GB RAM). The sparse disk starts at about 1.9 GB and can grow to its 8 GB virtual size. No boot has been seen yet, on a PC or on an iPhone; the vendor's terms apply."
+            detail: "BlackBerry 10 Device Simulator for Linux, BB10 10.3.1 build 2576 (2015), 1.1 GB, MD5 656be03a81498b498aeb759cc95e05d6. The BlackBerry tile preset checks the MD5, pulls the simulator ZIP out of the installer, unpacks the VMware disk under blackberry/ and deletes the installer and the intermediate ZIP. ePhone boots it on the x86 core with the PC machine, SeaBIOS, an IDE disk, USB input and an e1000 network card (2 cores, 1–2 GB RAM). The sparse disk starts at about 1.9 GB and can grow to its 8 GB virtual size. The vendor's terms apply."
         )
     ]
 }

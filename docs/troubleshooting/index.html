@@ -119,7 +119,7 @@
           <tr><td>Stuck on Preparing</td><td>Loading a 33 MB library takes a moment. If it stays stuck, force-quit ePhone and try again. A failed load leaves a message in the log.</td></tr>
           <tr><td>“All bundled copies … have already been used”</td><td>Each boot loads an unused engine copy; after the bundled copies, the app clones the core into its temporary folder and deletes the file right after it loads. This message appears only if that clone cannot be loaded at all. Close ePhone fully from the app switcher, open it again and tap Boot.</td></tr>
           <tr><td>“Not enough free space” or unpacking stops partway</td><td>Setup checks free space before the first download: the archive, its unpacked image and, for a GSI phone, the LineageOS base. Archives are deleted as soon as they unpack. If the disk fills, ePhone says “Not enough free space”; free some space and tap Create again. Nothing from the failed attempt stays on the phone.</td></tr>
-          <tr><td>Xubit stays on its boot screen</td><td>This screen is normal while the QuantumOS kernel and shell start. Without JIT the first boot is slow. Wait a couple of minutes, then read <code>serial.log</code>.</td></tr>
+          <tr><td>Xubit stays on its boot screen</td><td>This screen is normal while the QuantumOS kernel and shell start. The first boot takes extra time under the interpreter. Wait a couple of minutes, then read <code>serial.log</code>.</td></tr>
         </tbody>
       </table>
     </div>
@@ -128,24 +128,24 @@
     <p>That text is QEMU's placeholder message, drawn before the guest produces a real picture. Current builds hide it and keep ePhone's waiting screen until the guest draws. If you see it, update to the current build from the <a href="/ePhone/download/">download page</a>.</p>
 
     <h2 id="black">The screen stays black or waiting</h2>
-    <p>Wait first: a first boot can take several minutes without JIT. Then check these:</p>
+    <p>Wait first: a first boot can take several minutes under the interpreter. JIT makes it faster. Then check these:</p>
     <ul>
       <li><strong>The app log:</strong> it should say the engine loaded and QEMU started.</li>
       <li><strong><code>serial.log</code>:</strong> open it in the phone folder in Files. It shows the guest's own boot messages.</li>
       <li><strong>The boot files:</strong> an imported Linux disk needs <code>system.qcow2</code> or <code>system.img</code>, <code>edk2-aarch64-code.fd</code> and <code>userdata.qcow2</code>. A Linux phone imported on an earlier build keeps <code>kernel</code> and <code>initrd.img</code> instead of the firmware; leave them in place. An Android phone needs its disks and, for a GSI phone, the attached system image. If a file is missing, create the phone again.</li>
-      <li><strong>The system itself:</strong> the GSI presets, the x86 presets (Ubuntu Touch, LuneOS, BlackBerry 10) and the Fire OS files preset are still experimental. A black screen there can mean the system does not reach a picture yet.</li>
+      <li><strong>The system itself:</strong> a GSI phone needs its system image attached, and an x86 preset starts from its own PC disk. If the screen stays black, check <code>serial.log</code> and give the system a few minutes on its first boot.</li>
     </ul>
     <p>A black screen is not a crash: ePhone shows frames as they arrive from the engine. Windows 10 Mobile shows a blue Windows logo on black first, then the Start screen.</p>
 
-    <h2 id="slow">It is very slow</h2>
-    <p>Without JIT, ePhone runs every guest instruction in software: correct, but slow. A first boot can take minutes. <a href="/ePhone/faq/#jit">How to turn on JIT</a>.</p>
+    <h2 id="slow">A boot is slow</h2>
+    <p>ePhone runs every guest instruction in software by default, so a first boot can take several minutes. Turning on JIT makes emulated phones much faster. <a href="/ePhone/faq/#jit">How to turn on JIT</a>.</p>
     <ul>
-      <li>Windows 10 Mobile 14393 is very slow under the interpreter. Give it plenty of time, or try again later with JIT.</li>
+      <li>Windows 10 Mobile 14393 and the x86 presets take extra time under the interpreter. Give them a few minutes, or turn on JIT.</li>
       <li>Things that help a little: close other apps, keep the iPhone on power, choose a lower RAM value in <strong>Settings → RAM tuning</strong> (or the <strong>RAM</strong> action on the phone row), and do not tap the screen during the first boot.</li>
     </ul>
 
     <h2 id="linux-wait">The Linux phone does not start</h2>
-    <p>It depends on which Linux phone you made. The Ubuntu Touch preset boots on the x86 engine; if the screen stays blank, read <code>serial.log</code> and give it several minutes, because the interpreter is slow without JIT. <a href="/ePhone/linux/#boot">How the Ubuntu Touch preset boots</a>.</p>
+    <p>It depends on which Linux phone you made. The Ubuntu Touch preset boots on the x86 engine; if the screen stays blank, read <code>serial.log</code> and give it several minutes. JIT makes it faster. <a href="/ePhone/linux/#boot">How the Ubuntu Touch preset boots</a>.</p>
     <p>An imported Linux disk boots through the bundled UEFI firmware. If it stays on the waiting screen, give it several minutes, then check that the disk has an EFI bootloader and read <code>serial.log</code>. A disk without an EFI bootloader cannot start. <a href="/ePhone/linux/#import">Import notes</a>.</p>
 
     <h2 id="download">A download fails or uses storage</h2>
