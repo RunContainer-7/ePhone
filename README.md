@@ -2,7 +2,7 @@
   <img src="docs/assets/icon.png" alt="ePhone app icon" width="180" height="180">
 </p>
 
-# ePhone
+# ePhone - Universal Smartphone Emulator.
 
 **Virtual phones on your iPhone.**
 
