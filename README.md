@@ -88,6 +88,8 @@ walks you through your first phone. Start with Xubit: it is small and quick.
   source and checksum.
 - **No audio and no snapshots.** Phones stop when you leave the emulator screen,
   because iOS does not let them run in the background.
+- **Delete and reinstall.** If you run onto an issue with ePhone taking way too much storage, or partial download did not auto delete, please report the bug in the discord server, or just delete ePhone and reinstall it, make sure to delete data folder.
+- **JIT:** We *HIGHLY* recommend you to use JIT (From either AltServer, StikDebug, SideStore (If iOS version supports) or any other JIT enabler you have. This ensures the phone you are emulating is not sluggish and runs at a smooth speed. Without JIT, the interpreter is used instead as a fallback by default, which is roughly 10-20x slower and makes the smartphone lag.
 
 ## Build from source
 
