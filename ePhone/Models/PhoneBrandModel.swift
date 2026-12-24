@@ -754,7 +754,7 @@ enum FirmwareCatalog {
         qemuArgs: [],
         sha256: ubuntuTouchRootfsSHA256,
         availability: .freeHosted,
-        availabilityNote: "Ubuntu Touch (UBports) x86-64 QEMU image. One tap downloads ePhone's hosted compressed copy of UBports' mainline generic amd64 image (about 1.2 GB, SHA-256 checked), unpacks the 5 GB disk on the phone and boots it on the x86 core with the PC machine, SeaBIOS, an IDE disk, USB input and an e1000 network card. Ubuntu Touch is free software and includes the OpenStore for apps.",
+        availabilityNote: "Ubuntu Touch (UBports) x86-64 QEMU image. One tap downloads ePhone's hosted compressed copy of UBports' mainline generic amd64 image (about 1.2 GB, SHA-256 checked), unpacks the 5 GB disk on the phone and sets it up on the x86 core with the PC machine, SeaBIOS, an IDE disk, USB input and an e1000 network card. Ubuntu Touch is free software and includes the OpenStore for apps.",
         shipsOwnDisks: true,
         expandedSizeMB: ubuntuTouchExpandedMB,
         guestArchitecture: .x86
@@ -978,7 +978,7 @@ enum FirmwareCatalog {
         qemuArgs: [],
         sha256: palmLuneOSSHA256,
         availability: .outsideDownload,
-        availabilityNote: "LuneOS (the community webOS build from webOS-ports) x86-64 emulator disk, from the project's GitHub release. ePhone checks the SHA-256 and unpacks the 1.6 GB VMDK disk from a 0.55 GB ZIP. The image is free software and nothing is locked. ePhone boots it on the x86 core with the PC machine, SeaBIOS, an IDE disk, USB input and an e1000 network card, and gives it the virtio-gpu display because the image's own kernel drives it.",
+        availabilityNote: "LuneOS (the community webOS build from webOS-ports) x86-64 emulator disk, from the project's GitHub release. ePhone checks the SHA-256 and unpacks the 1.6 GB VMDK disk from a 0.55 GB ZIP. The image is free software and nothing is locked. ePhone sets it up on the x86 core with the PC machine, SeaBIOS, an IDE disk, USB input and an e1000 network card, and gives it the virtio-gpu display because the image's own kernel drives it.",
         shipsOwnDisks: true,
         expandedSizeMB: palmLuneOSExpandedMB,
         guestArchitecture: .x86
@@ -1031,7 +1031,7 @@ enum FirmwareCatalog {
         sizeMB: blackberry10SizeMB,
         qemuArgs: [],
         availability: .outsideDownload,
-        availabilityNote: "BlackBerry's own BlackBerry 10 Device Simulator for Linux (BB10 10.3.1 build 2576, 2015), the real BlackBerry 10 OS image that BlackBerry released for app testing, from a community Internet Archive copy. ePhone checks the MD5, pulls the simulator ZIP out of the installer, unpacks the VMware VMDK disk under blackberry/ and deletes the 1.13 GB intermediate ZIP and the 1.16 GB installer. A simulator ZIP or .vmdk disk imported on the tile is set up the same way. ePhone boots it on the x86 core with the PC machine, SeaBIOS, an IDE disk, USB input and an e1000 network card. The sparse disk starts at about 1.9 GB and can grow to its 8 GB virtual size as BlackBerry 10 writes, so keep free space for it. BlackBerry 10 is discontinued and the vendor's terms apply.",
+        availabilityNote: "BlackBerry's own BlackBerry 10 Device Simulator for Linux (BB10 10.3.1 build 2576, 2015), the real BlackBerry 10 OS image that BlackBerry released for app testing, from a community Internet Archive copy. ePhone checks the MD5, pulls the simulator ZIP out of the installer, unpacks the VMware VMDK disk under blackberry/ and deletes the 1.13 GB intermediate ZIP and the 1.16 GB installer. A simulator ZIP or .vmdk disk imported on the tile is set up the same way. ePhone sets it up on the x86 core with the PC machine, SeaBIOS, an IDE disk, USB input and an e1000 network card. The sparse disk starts at about 1.9 GB and can grow to its 8 GB virtual size as BlackBerry 10 writes, so keep free space for it. BlackBerry 10 is discontinued and the vendor's terms apply.",
         shipsOwnDisks: true,
         expandedSizeMB: blackberry10ExpandedMB,
         guestArchitecture: .x86,

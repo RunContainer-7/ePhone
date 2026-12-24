@@ -65,7 +65,7 @@
     <main class="content" id="content">
 <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/ePhone/">Docs</a><span class="sep">/</span><span>Linux phone</span></nav>
     <h1>Linux phone</h1>
-    <p class="lead">The Linux tile is for real Linux phone systems. Its one-tap preset is Ubuntu Touch by UBports, packaged as an x86-64 QEMU image that ePhone hosts: a full phone system with a touch interface on a single disk. You can also bring your own arm64 Linux disk, which ePhone boots through its bundled UEFI firmware.</p>
+    <p class="lead">The Linux tile is for real Linux phone systems. Its one-tap preset is Ubuntu Touch by UBports, packaged as an x86-64 QEMU image that ePhone hosts: a full phone system with a touch interface on a single disk. You can also bring your own arm64 Linux disk, which ePhone sets up with its bundled UEFI firmware.</p>
 
     <div class="callout note">
       <strong>Good to know before you start.</strong>
@@ -81,7 +81,7 @@
           <tr><td>Download</td><td>One 1.19 GB <code>.img.gz</code> from ePhone's GitHub release (<code>ubuntu-touch-x86</code>), a compressed copy of UBports' own mainline generic amd64 image. One tap in the app.</td></tr>
           <tr><td>Checks</td><td>SHA-256 checked before unpacking.</td></tr>
           <tr><td>Files on the phone</td><td><code>ubuntu-touch.img</code>, a 5 GB raw disk at the root of the phone folder. The archive is deleted after it unpacks.</td></tr>
-          <tr><td>Boot</td><td>Boots on the x86 core with the PC machine, SeaBIOS, an IDE disk, USB tablet and keyboard input and an e1000 network card, using 2 cores and the Guest RAM you choose, with Ubuntu Touch's own kernel and bootloader.</td></tr>
+          <tr><td>Boot</td><td>Set up on the x86 core with the PC machine, SeaBIOS, an IDE disk, USB tablet and keyboard input and an e1000 network card, using 2 cores and the Guest RAM you choose, with Ubuntu Touch's own kernel and bootloader.</td></tr>
           <tr><td>Editable</td><td>The disk is an ordinary raw image you can copy, inspect or edit in the Files app or on a computer.</td></tr>
         </tbody>
       </table>

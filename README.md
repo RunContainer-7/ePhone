@@ -6,7 +6,7 @@
 
 ## Universal Smartphone Emulator.
 
-ePhone is a free app for iPhone and iPad that runs virtual phones right on your screen. Pick a brand, tap Create, and ePhone downloads a real phone system, checks it, unpacks it and puts it inside a phone body. From there you can boot it, touch it, adjust its memory, clone it or delete it. The source is on GitHub.
+ePhone is a free app for iPhone and iPad that runs virtual phones right on your screen. Pick a brand, tap Create, and ePhone downloads that brand's phone files, checks them, unpacks them and puts them inside a phone body. Phones with a system image start right on your screen; firmware-file phones open their files for browsing and editing. The source is on GitHub.
 
 There are 16 tiles: Xubit, iPhone, Android, Linux, Xiaomi, Samsung, OnePlus, OPPO, Tecno, Infinix, Huawei, Palm, Alcatel, BlackBerry, Windows Phone and Amazon. Each tile sets up its own phone in one tap, inside its own phone body. The iPhone tile runs real iPhone OS 3.1.3 on a virtual iPhone 3G with the S5LBox engine: tap Download iPhone OS to fetch Apple's firmware, or import your own IPSW.
 
@@ -19,7 +19,7 @@ There are 16 tiles: Xubit, iPhone, Android, Linux, Xiaomi, Samsung, OnePlus, OPP
 | Android (Pixel) | LineageOS 24 | A full Android phone on the ARM engine. |
 | Xiaomi, Samsung, OnePlus, OPPO, Tecno, Infinix | HyperOS 2, One UI 8, OxygenOS 16, ColorOS 16, HiOS 15, XOS 14 (unofficial GSI ports) | Vendor Android interfaces on the LineageOS base, with two quick steps in the boot menu. |
 | Huawei | OpenHarmony 7.0 | Huawei's open phone system on the ARM engine. |
-| Linux | Ubuntu Touch by UBports, or your own Linux disk | Ubuntu Touch boots on the x86 engine; imported disks use the bundled UEFI firmware. |
+| Linux | Ubuntu Touch by UBports, or your own Linux disk | Ubuntu Touch runs on the x86 engine; imported disks use the bundled UEFI firmware. |
 | Palm | webOS (LuneOS) | webOS on the x86 engine. |
 | BlackBerry | BlackBerry 10 Device Simulator | BlackBerry 10 on the x86 engine. |
 | Windows Phone | Windows 10 Mobile 14393 | Windows 10 Mobile on the x86 engine, to the Start screen. |
@@ -27,10 +27,10 @@ There are 16 tiles: Xubit, iPhone, Android, Linux, Xiaomi, Samsung, OnePlus, OPP
 
 ## How it works
 
-ePhone does not carry any phone system inside the app. When you create a phone, it downloads the system from its public home, checks the file and unpacks it into a folder on your iPhone. The archive is deleted as soon as it is unpacked, so only the ready-to-run phone stays.
+ePhone does not carry any phone system inside the app. When you create a phone, it downloads the system from its public home, checks the file and unpacks it into a folder on your iPhone. The archive is deleted as soon as it is unpacked, so only the unpacked phone stays.
 
 - **Create:** choose a brand and name, then tap Create. A progress bar shows each step.
-- **Boot:** a real emulator starts inside the phone body with live screen output, touch and the phone's buttons. The ARM and x86 engines are bundled in the IPA, so Boot works with or without JIT, as often as you like.
+- **Boot:** on phones with a system image, a real emulator starts inside the phone body with live screen output, touch and the phone's buttons. The ARM and x86 engines are bundled in the IPA, so booting works with or without JIT, as often as you like. The S5LBox engine for iPhone OS is bundled too.
 - **JIT is optional:** a helper app called StikDebug can prepare faster JIT memory on supported iPhones. Without it, phones run in a slower interpreter and still work.
 - **Memory:** ePhone reads your iPhone model and recommends safe RAM values, so iOS is less likely to stop the app when a phone starts.
 
@@ -50,7 +50,7 @@ New to ePhone? The [getting started guide](https://ephone-ios.github.io/ePhone/g
 - **One phone at a time.** Phones stop when you leave the emulator screen, because iOS does not let them run in the background.
 - **iPhone 3G:** tap the iPhone tile, then **Download iPhone OS** to fetch Apple's 239 MB firmware or **Import IPSW** to pick your own. Setup needs about 1.5 GB free and keeps about 900 MB. The first boot takes a few minutes; the Home, Power, volume and Silent buttons sit below the screen.
 - **Storage trouble:** if ePhone is using far more space than expected or a partial download was left behind, delete the phone from the Library first. If the space does not return, delete ePhone, install it again and remove its old data folder. You can also report bugs on GitHub.
-- **JIT:** JIT makes emulated phones much faster, roughly 10 to 20 times faster than the interpreter. You can turn it on with AltServer, StikDebug, SideStore or another JIT enabler on a supported iOS version. Without JIT, ePhone falls back to the interpreter, which works but makes the phone sluggish.
+- **JIT:** JIT makes emulated phones much faster, roughly 10 to 20 times faster than the interpreter. You can turn it on with AltServer, StikDebug, SideStore or another JIT enabler on a supported iOS version. Without JIT, ePhone uses the interpreter, so give the first boot a little time.
 
 ## Build from source
 

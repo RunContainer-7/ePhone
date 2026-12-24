@@ -211,7 +211,7 @@ struct FirmwareInstaller {
         var notes = [
             "OpenHarmony 7.0 arm64 phone image from harmony-contrib/ohos-qemu. ePhone checks its SHA-256 and uses its own kernel, ramdisk and six disks.",
             "The VM boots with the upstream TCG recipe: virt machine, cortex-a57, up to 4 cores (never more than the iPhone has), user-mode network, virtio-gpu and PCI tablet and keyboard.",
-            "OpenHarmony starts its system services across the six disks. The first boot takes extra time under the interpreter; StikDebug JIT speeds it up.",
+            "ePhone sets up OpenHarmony across the six disks. The first boot takes extra time under the interpreter; StikDebug JIT speeds it up.",
             "The userdata image is the data disk. The storage slider does not resize it."
         ]
         if instance.brand != .huawei {
@@ -551,7 +551,7 @@ struct FirmwareInstaller {
         log("Ubuntu Touch x86-64: \(diskName) is ready for the x86 core.")
         let notes = [
             "Ubuntu Touch (UBports) x86-64 QEMU image. The image is free software, and ePhone hosts this compressed copy so the Linux tile sets up in one tap with one download (about 1.2 GB) that streams out to a 5 GB disk on the phone.",
-            "The image is a complete PC disk with its own kernel, initrd, bootloader and root filesystem. The x86 core boots it with the PC machine, SeaBIOS, an IDE disk, USB tablet and keyboard input and an e1000 network card. No other boot file is needed.",
+            "The image is a complete PC disk with its own kernel, initrd, bootloader and root filesystem. ePhone runs it on the x86 core with the PC machine, SeaBIOS, an IDE disk, USB tablet and keyboard input and an e1000 network card. No other boot file is needed.",
             "RAM comes from the phone's Guest RAM setting (1 to 2 GB, limited by the memory headroom iOS gives ePhone). The first boot takes extra time under the interpreter; StikDebug JIT speeds it up.",
             "Ubuntu Touch uses its own display and the OpenStore for apps. Tap and type through the ePhone display and the USB tablet and keyboard."
         ]
@@ -615,7 +615,7 @@ struct FirmwareInstaller {
         log("LuneOS x86-64: \(diskName) is ready for the x86 core.")
         let notes = [
             "LuneOS (the community webOS build from webOS-ports) x86-64 emulator disk, from the project's own GitHub release. ePhone checks the SHA-256 and unpacks the .vmdk disk; nothing is locked and the image is free software.",
-            "ePhone boots the VMDK as an IDE disk for the x86 core with the PC machine, SeaBIOS, USB tablet and keyboard input, an e1000 network card and the virtio-gpu display.",
+            "ePhone sets up the VMDK as an IDE disk for the x86 core with the PC machine, SeaBIOS, USB tablet and keyboard input, an e1000 network card and the virtio-gpu display.",
             "RAM comes from the phone's Guest RAM setting (1 to 2 GB, limited by the memory headroom iOS gives ePhone). The first boot takes extra time under the interpreter; StikDebug JIT speeds it up."
         ]
         return DeviceManifest(primaryDisk: diskName,
@@ -687,7 +687,7 @@ struct FirmwareInstaller {
         log("BlackBerry 10: \(descriptor.lastPathComponent) is ready for the x86 core.")
         let notes = [
             "BlackBerry's own BlackBerry 10 Device Simulator for Linux (BB10 10.3.1 build 2576, 2015), the real BlackBerry 10 OS image released for app testing, from a community Internet Archive copy. ePhone checks the MD5. BlackBerry 10 is discontinued and the vendor's terms apply.",
-            "ePhone extracts the simulator ZIP from the installer on the phone and deletes the installer and the intermediate ZIP, so only the VMware disk stays under blackberry/. A simulator ZIP or its .vmdk disk imported on the tile is set up the same way. ePhone boots the VMDK as an IDE disk for the x86 core with the PC machine, SeaBIOS, USB tablet and keyboard input and an e1000 network card.",
+            "ePhone extracts the simulator ZIP from the installer on the phone and deletes the installer and the intermediate ZIP, so only the VMware disk stays under blackberry/. A simulator ZIP or its .vmdk disk imported on the tile is set up the same way. ePhone sets up the VMDK as an IDE disk for the x86 core with the PC machine, SeaBIOS, USB tablet and keyboard input and an e1000 network card.",
             "The simulator disk is sparse: it starts at about 1.9 GB and can grow to its 8 GB virtual size as BlackBerry 10 writes to it. Keep free space on the iPhone for it.",
             "RAM comes from the phone's Guest RAM setting (1 to 2 GB, limited by the memory headroom iOS gives ePhone). The first boot takes extra time under the interpreter; StikDebug JIT speeds it up."
         ]
@@ -797,7 +797,7 @@ struct FirmwareInstaller {
             }
             if FileManager.default.fileExists(atPath: destination.path) {
                 biosName = "edk2-aarch64-code.fd"
-                notes.append("This Linux disk boots through UEFI. The first boot can take several minutes, especially without JIT.")
+                notes.append("This Linux disk uses UEFI. The first boot can take several minutes, especially without JIT.")
                 notes.append("The app adds a QEMU user-mode network card (guest 10.0.2.15, host 10.0.2.2), a virtio tablet and a virtio keyboard, so the guest can be used with touch and has no network setup step.")
                 notes.append("RAM comes from the phone's Guest RAM setting, capped by the memory headroom iOS gives ePhone. Change it in Settings (RAM tuning) at any time.")
                 log("Attached the UEFI firmware.")
@@ -965,7 +965,7 @@ struct FirmwareInstaller {
         if catalogItem?.guestArchitecture == .x86 {
             let notes = [
                 "Windows 10 Mobile build 14393 (x86) from a community Internet Archive ZIP of Microsoft's emulator disk. ePhone does not host the file. Microsoft's licence applies.",
-                "The x86 core boots it with q35, Core 2 Duo, 2 cores, 1536 MB RAM by default (1 to 2 GB in the slider), an IDE disk, std VGA, USB tablet and an e1000 network card.",
+                "ePhone runs it on the x86 core with q35, Core 2 Duo, 2 cores, 1536 MB RAM by default (1 to 2 GB in the slider), an IDE disk, std VGA, USB tablet and an e1000 network card.",
                 "It boots to the Windows 10 Mobile Start screen (1024 × 768). The first boot takes extra time under the interpreter; StikDebug JIT speeds it up.",
                 "The VHD is dynamic: it starts at 2.9 GB with a 10 GB virtual size. Windows writes grow it, so keep free space for it. The storage slider does not resize it."
             ]

@@ -88,8 +88,8 @@
     <h2 id="quantumos">Is QuantumOS a real phone system?</h2>
     <p>Yes. QuantumOS 1.0 is the 16 MB phone system behind the Xubit tile, with its own kernel, shell, built-in apps and local store. Version 1 works offline. It boots and opens every built-in app. <a href="/ePhone/quantumos/">QuantumOS guide</a>.</p>
 
-    <h2 id="linux-login">Does the Linux tile boot?</h2>
-    <p>Yes. The one-tap preset is Ubuntu Touch by UBports on the x86 engine: a 5 GB x86-64 disk downloaded as a 1.19 GB <code>.img.gz</code>. It boots on the x86 core with 2 cores and 1–2 GB of RAM; JIT makes the first boot faster. You can also import your own Linux disk: bring an arm64 <code>.qcow2</code> or <code>.img</code> with an EFI bootloader, or an archive that contains one, and ePhone boots it through the bundled UEFI firmware. <a href="/ePhone/linux/#import">Import a Linux disk</a>.</p>
+    <h2 id="linux-login">Can the Linux tile run Ubuntu Touch?</h2>
+    <p>Yes. The one-tap preset is Ubuntu Touch by UBports on the x86 engine: a 5 GB x86-64 disk downloaded as a 1.19 GB <code>.img.gz</code>. ePhone sets it up on the x86 core with 2 cores and 1–2 GB of RAM; JIT makes the first boot faster. You can also import your own Linux disk: bring an arm64 <code>.qcow2</code> or <code>.img</code> with an EFI bootloader, or an archive that contains one, and ePhone sets it up with the bundled UEFI firmware. <a href="/ePhone/linux/#import">Import a Linux disk</a>.</p>
 
     <h2 id="memory">Why is guest RAM limited?</h2>
     <p>iOS gives each app only part of the phone's memory. If a guest asks for more, iOS can stop ePhone while the phone boots, so ePhone caps guest RAM at what iOS reports for the app, with room for QEMU and the app. Change it in <strong>Settings → RAM tuning</strong>, or swipe left on a phone row and tap <strong>RAM</strong>. <strong>Optimise all phones</strong> sets every phone to the value recommended for this iPhone in one tap. <a href="/ePhone/getting-started/#ram">RAM ranges</a>.</p>
