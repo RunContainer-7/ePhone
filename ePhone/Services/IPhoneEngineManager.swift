@@ -55,6 +55,7 @@ final class IPhoneEngineManager: ObservableObject {
     @Published private(set) var statusLine = "Ready"
     @Published private(set) var consoleText = ""
     @Published private(set) var instructionCount: UInt64 = 0
+    @Published private(set) var hasFrame = false
 
     private let firmwareDir: URL
     private let workDir: URL
@@ -117,6 +118,7 @@ final class IPhoneEngineManager: ObservableObject {
         statusLine = "Starting iPhone OS…"
         consoleText = ""
         instructionCount = 0
+        hasFrame = false
 
         let thread = Thread { [weak self] in
             self?.workerMain()
@@ -134,22 +136,6 @@ final class IPhoneEngineManager: ObservableObject {
         lock.unlock()
     }
 
-    func restart() {
-        powerOff()
-        waitForStopAndBoot(attemptsLeft: 80)
-    }
-
-    private func waitForStopAndBoot(attemptsLeft: Int) {
-        if state.isActive {
-            guard attemptsLeft > 0 else { return }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
-                self?.waitForStopAndBoot(attemptsLeft: attemptsLeft - 1)
-            }
-        } else {
-            boot()
-        }
-    }
-
     /// Guest pixel coordinates: x in 0..319, y in 0..479.
     func sendTouch(phase: Int, x: Double, y: Double) {
         let px = Int32(min(max(x, 0), Double(S5L_IPHONE_FRAME_WIDTH - 1)).rounded())
@@ -158,12 +144,6 @@ final class IPhoneEngineManager: ObservableObject {
         if pendingTouches.count < 64 {
             pendingTouches.append((Int32(phase), px, py))
         }
-        lock.unlock()
-    }
-
-    func press(button: Int, pressed: Bool) {
-        lock.lock()
-        pendingButtons.append((Int32(button), pressed))
         lock.unlock()
     }
 
@@ -244,6 +224,7 @@ final class IPhoneEngineManager: ObservableObject {
         var lastConsole = ""
         var lastStatus = ""
         var lastInstructions: UInt64 = .max
+        var announcedFrame = false
 
         while !shouldStop {
             let now = DispatchTime.now().uptimeNanoseconds
@@ -253,7 +234,12 @@ final class IPhoneEngineManager: ObservableObject {
 
             if now &- lastFrameAt >= Self.frameInterval {
                 lastFrameAt = now
-                publishFrame(iphone)
+                if publishFrame(iphone) && !announcedFrame {
+                    announcedFrame = true
+                    DispatchQueue.main.async {
+                        self.hasFrame = true
+                    }
+                }
             }
             if now &- lastReportAt >= Self.reportInterval {
                 lastReportAt = now
@@ -324,7 +310,8 @@ final class IPhoneEngineManager: ObservableObject {
         }
     }
 
-    private func publishFrame(_ iphone: OpaquePointer) {
+    @discardableResult
+    private func publishFrame(_ iphone: OpaquePointer) -> Bool {
         var rgba = [UInt8](repeating: 0, count: Int(S5L_IPHONE_FRAME_WIDTH) * Int(S5L_IPHONE_FRAME_HEIGHT) * 4)
         var width: Int32 = 0
         var height: Int32 = 0
@@ -332,7 +319,7 @@ final class IPhoneEngineManager: ObservableObject {
             guard let base = bytes.bindMemory(to: UInt8.self).baseAddress else { return -1 }
             return s5l_iphone_copy_rgba(iphone, base, bytes.count, &width, &height)
         }
-        guard rc == 0, width > 0, height > 0 else { return } // no frame while asleep
+        guard rc == 0, width > 0, height > 0 else { return false } // no frame while asleep
 
         let data = Data(rgba)
         guard let provider = CGDataProvider(data: data as CFData),
@@ -347,11 +334,12 @@ final class IPhoneEngineManager: ObservableObject {
                                   decode: nil,
                                   shouldInterpolate: false,
                                   intent: .defaultIntent) else {
-            return
+            return false
         }
         lock.lock()
         frameImage = image
         lock.unlock()
+        return true
     }
 
     // MARK: Publishing
@@ -459,15 +447,6 @@ final class IPhoneInstaller: ObservableObject {
         cancellation?.cancel()
     }
 
-    func reset() {
-        guard !isBusy else { return }
-        phase = .idle
-        progress = 0
-        stageText = ""
-        errorMessage = nil
-        createdInstance = nil
-    }
-
     /// Starts import of a user-selected IPSW (localIPSW != nil) or the Apple
     /// download. Call from the main thread.
     func start(name: String, localIPSW: URL? = nil) {
@@ -511,6 +490,10 @@ final class IPhoneInstaller: ObservableObject {
         defer {
             if let url = downloadedIPSW {
                 try? FileManager.default.removeItem(at: url)
+            }
+            // The document picker's asCopy file lives in this app's container.
+            if let local = localIPSW, local.path.hasPrefix(NSHomeDirectory()) {
+                try? FileManager.default.removeItem(at: local)
             }
         }
 
@@ -720,6 +703,7 @@ final class IPhoneInstaller: ObservableObject {
         // ipsw.me gives the current Apple download URL and checksum. If it is
         // unreachable, fall back to the known 7E18 Apple URL and checksum.
         let semaphore = DispatchSemaphore(value: 0)
+        let stateLock = NSLock()
         var resolved: URL?
         var task: URLSessionDataTask?
         task = URLSession.shared.dataTask(with: metadataURL) { data, response, _ in
@@ -727,14 +711,19 @@ final class IPhoneInstaller: ObservableObject {
                let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                let urlString = json["url"] as? String,
                let url = URL(string: urlString) {
+                stateLock.lock()
                 resolved = url
+                stateLock.unlock()
             }
             semaphore.signal()
         }
         task?.resume()
         _ = semaphore.wait(timeout: .now() + 12)
         task?.cancel()
-        return (resolved ?? fallbackIPSWURL, expectedSHA256, expectedBytes)
+        stateLock.lock()
+        let found = resolved
+        stateLock.unlock()
+        return (found ?? fallbackIPSWURL, expectedSHA256, expectedBytes)
     }
 
     private static func sha256Hex(of url: URL) throws -> String {

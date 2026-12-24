@@ -219,7 +219,7 @@ struct HomeLibraryView: View {
                 .foregroundColor(.secondary)
             Text("No ePhones yet")
                 .font(.headline)
-                            Text("Create a phone in one tap. Xubit, Linux, Pixel, Galaxy, Redmi, OnePlus, OPPO, Tecno, Infinix, Mate, Palm, BlackBerry and iPhone set up in one tap. Alcatel and Amazon keep plain files; Windows Phone is very slow.")
+                Text("Create a phone in one tap. Xubit, Linux, Pixel, Galaxy, Redmi, OnePlus, OPPO, Tecno, Infinix, Mate, Palm, BlackBerry and iPhone set up in one tap. Alcatel and Amazon keep plain files; Windows Phone is very slow.")
                 .font(.footnote)
                 .foregroundColor(.secondary)
                 .multilineTextAlignment(.center)

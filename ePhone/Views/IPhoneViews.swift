@@ -288,15 +288,15 @@ struct IPhoneScreenView: View {
                 .lineLimit(3)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, 8)
-        } else if engine.state == .starting {
-            Text("Starting iPhone OS. The first boot takes a few minutes; keep this screen open.")
+        } else if engine.state == .starting || (engine.state == .running && !engine.hasFrame) {
+            Text("Booting iPhone OS. The first boot takes a few minutes; keep this screen open.")
                 .font(.caption2)
                 .foregroundColor(.white.opacity(0.5))
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
                 .padding(.horizontal, 8)
         } else if engine.state == .running {
-            Text("Slide to unlock. Press Power or Home to wake the phone after it sleeps.")
+            Text("Slide to unlock once the lock screen appears. Press Power or Home to wake the phone after it sleeps.")
                 .font(.caption2)
                 .foregroundColor(.white.opacity(0.45))
                 .multilineTextAlignment(.center)

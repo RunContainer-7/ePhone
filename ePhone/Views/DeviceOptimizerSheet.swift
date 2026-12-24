@@ -204,6 +204,7 @@ struct DeviceOptimizerSheet: View {
     private func phoneRow(_ instance: VirtualPhoneInstance) -> some View {
         let manifest = DeviceManifest.load(from: instance.directoryURL)
         let plainFiles = manifest?.guestProfile == "plainfiles"
+        let fixedIPhone = instance.brand == .iphone
         let limits = GuestResources.ramLimits(brand: instance.brand,
                                               manifest: manifest,
                                               gsiAttached: GSIImporter.isGSIPhone(instance))
@@ -215,6 +216,10 @@ struct DeviceOptimizerSheet: View {
                 .foregroundColor(.white.opacity(0.9))
             if plainFiles {
                 Text("Plain files · QEMU is not started · Optimise skips it")
+                    .font(.system(size: 10, weight: .semibold, design: .rounded))
+                    .foregroundColor(.white.opacity(0.45))
+            } else if fixedIPhone {
+                Text("Fixed 128 MB · S5LBox engine · Optimise skips it")
                     .font(.system(size: 10, weight: .semibold, design: .rounded))
                     .foregroundColor(.white.opacity(0.45))
             } else {
@@ -253,7 +258,7 @@ struct DeviceOptimizerSheet: View {
                     .background(Capsule().fill(accent))
                 }
                 .buttonStyle(PlainButtonStyle())
-                Text("Sets the recommended RAM on every QEMU phone in your library. Plain-files phones are skipped because they do not start QEMU.")
+                Text("Sets the recommended RAM on every QEMU phone in your library. Plain-files phones and the fixed-RAM iPhone 3G are skipped.")
                     .font(.system(size: 9.5, weight: .medium, design: .rounded))
                     .foregroundColor(.white.opacity(0.45))
                     .fixedSize(horizontal: false, vertical: true)
