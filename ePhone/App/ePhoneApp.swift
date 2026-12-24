@@ -2,7 +2,8 @@
 //  ePhoneApp.swift
 //  ePhone
 //
-//  App entry point.
+//  App entry point: a native bottom tab bar with the phone library and
+//  Settings.
 //
 
 import SwiftUI
@@ -13,10 +14,27 @@ struct EPhoneApp: App {
 
     var body: some Scene {
         WindowGroup {
-            HomeLibraryView(store: store)
+            RootTabView(store: store)
                 .preferredColorScheme(.dark)
                 .onAppear {
                     store.reload()
+                }
+        }
+    }
+}
+
+struct RootTabView: View {
+    @ObservedObject var store: LibraryStore
+
+    var body: some View {
+        TabView {
+            HomeLibraryView(store: store)
+                .tabItem {
+                    Label("Library", systemImage: "iphone")
+                }
+            SettingsView(store: store)
+                .tabItem {
+                    Label("Settings", systemImage: "gear")
                 }
         }
     }

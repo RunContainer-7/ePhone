@@ -107,6 +107,15 @@ enum QEMUCoreError: LocalizedError {
     }
 }
 
+/// The phone and architecture that the core banner and Core Setup should
+/// show: the first shipped phone whose core is missing, otherwise the first
+/// shipped phone. With no phones it reports whether any core is present.
+struct CoreSetupTarget {
+    let brand: PhoneBrand
+    let architecture: PhoneArchitecture
+    let installed: Bool
+}
+
 enum QEMUCoreSupport {
     /// The name the bridge tries first for the current JIT state.
     static func expectedFileName(for brand: PhoneBrand,
@@ -232,6 +241,27 @@ enum QEMUCoreSupport {
             }
         }
         return false
+    }
+
+    /// The core target shown in the Library banner and the Settings tab. Both
+    /// screens use this one helper so their status never disagrees.
+    static func setupTarget(for instances: [VirtualPhoneInstance]) -> CoreSetupTarget {
+        let shipped = instances.filter { $0.brand.hasShippedCore }
+        var firstShipped: CoreSetupTarget?
+        var checked = Set<String>()
+        for instance in shipped {
+            let manifest = DeviceManifest.load(from: instance.directoryURL)
+            let architecture = manifest?.resolvedArchitecture(for: instance.brand) ?? instance.brand.architecture
+            let key = "\(instance.brand.rawValue)-\(architecture.rawValue)"
+            if !checked.insert(key).inserted { continue }
+            let coreReport = report(for: instance.brand, architecture: architecture)
+            let installed = coreReport.isAvailable || coreReport.isFileFound
+            let target = CoreSetupTarget(brand: instance.brand, architecture: architecture, installed: installed)
+            if !installed { return target }
+            if firstShipped == nil { firstShipped = target }
+        }
+        if let firstShipped = firstShipped { return firstShipped }
+        return CoreSetupTarget(brand: .linux, architecture: .aarch64, installed: hasAnyCore())
     }
 
     /// Copies a user-picked dylib into Documents/cores so the bridge can find it.

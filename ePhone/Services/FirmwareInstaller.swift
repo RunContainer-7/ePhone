@@ -806,7 +806,7 @@ struct FirmwareInstaller {
                 biosName = "edk2-aarch64-code.fd"
                 notes.append("This Linux disk boots through UEFI. The first boot can take several minutes, especially without JIT.")
                 notes.append("The app adds a QEMU user-mode network card (guest 10.0.2.15, host 10.0.2.2), a virtio tablet and a virtio keyboard, so the guest can be used with touch and has no network setup step.")
-                notes.append("RAM comes from the phone's Guest RAM setting, capped by the memory headroom iOS gives ePhone. Change it from the phone card at any time.")
+                notes.append("RAM comes from the phone's Guest RAM setting, capped by the memory headroom iOS gives ePhone. Change it in Settings (RAM tuning) at any time.")
                 log("Attached the UEFI firmware.")
             } else {
                 throw InstallerError.noPayloadFound("The UEFI firmware copy failed. Reinstall the app with the QEMU core.")
