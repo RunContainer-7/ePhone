@@ -1188,7 +1188,7 @@ enum InstallFit: Equatable {
 
     /// Free space the brand's default setup needs, including its margin.
     static func requiredBytes(for brand: PhoneBrand) -> Int64 {
-        if brand.opensIPhoneSetup { return IPhoneEngineManager.requiredFreeBytes }
+        if brand.opensIPhoneSetup { return IPhoneInstaller.requiredFreeBytes }
         guard let preset = FirmwareCatalog.defaultItem(for: brand) else { return 0 }
         return preset.setupRequiredBytes
     }
