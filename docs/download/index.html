@@ -74,7 +74,7 @@
         <h3>ePhone 2.2.6</h3>
         <p class="dl-sub">Ad-hoc IPA for iPhone and iPad. Build 73.</p>
         <div class="dl-meta"><span>iOS 15.0+</span><span>·</span><span>63.0 MB</span><span>·</span><span>arm64</span></div>
-        <div class="sha"><span class="sha-label">SHA-256</span><code id="sha-value">149a7391d50782dfa8853934cb0b0589b475eaf9a0b5723786038c40606f58a5</code><button type="button" data-copy="#sha-value">copy</button></div>
+        <div class="sha"><span class="sha-label">SHA-256</span><code id="sha-value">86313e0f86724fccc774390beaacba185e205205b8d1c38751470a3092508997</code><button type="button" data-copy="#sha-value">copy</button></div>
       </div>
       <div class="dl-actions">
         <a class="btn primary" href="/ePhone/download/ePhone-2.2.6-adhoc.ipa" download="ePhone-2.2.6-adhoc.ipa">Download IPA</a>
@@ -88,8 +88,9 @@
     </div>
 
     <h2 id="new">What is new in build 73</h2>
-    <p>Build 73 fixes bugs found in a full review of the app. It makes phone data safer, makes Cancel work during unpacking, and fixes Clone, the phone bezel and the setup screens.</p>
+    <p>Build 73 fixes bugs found in a full review of the app. It makes phone data safer, makes Cancel work during unpacking, fixes Clone, the phone bezel and the setup screens, and adds a link to the ePhone Discord server.</p>
     <ul>
+      <li><strong>Community.</strong> The Library and Settings screens link to the <a href="https://discord.gg/W5KYmvntRf">ePhone Discord server</a> for support, bug reports, feature requests and update news.</li>
       <li><strong>Safer phone data.</strong> An interrupted system image import no longer deletes the old image: the old image is put back at the next launch. The library skips a phone folder whose name does not match its phone. The app removes an imported IPSW or core file only from its temporary folder. Core import swaps the file in one step, so a failed copy keeps the core you already had. Phone folders and imported cores are excluded from iCloud backup.</li>
       <li><strong>Checks and Cancel during unpacking.</strong> ZIP entries are checked against their CRC-32 checksum, so a damaged archive stops with an error. Cancel now stops ZIP, gzip and tar.gz unpacking as they stream, stops a tar.xz import before it writes files, and stops a local system image import and sparse image conversion. An XZ file that would unpack to more than about 1.5 GB is refused with a clear message. A plain <code>.xz</code> or <code>.gz</code> image without another file extension gets a normal <code>.img</code> or <code>.qcow2</code> name.</li>
       <li><strong>Library and screens.</strong> Clone disables its button while a copy runs, keeps names unique, adds the copy once and reports errors. A failed iPhone save can be retried. The phone bezel matches the guest screen shape, so Alcatel, Amazon and x86 screens fit. RAM and memory labels use the same format. The JIT check refreshes when you open it. A library with only iPhone phones no longer shows a missing core banner.</li>
@@ -134,8 +135,8 @@
     <h2 id="verify">Verify the file</h2>
     <p>Check the SHA-256 before you sign the IPA. The value is also in <a href="/ePhone/download/SHA256.txt">SHA256.txt</a>.</p>
     <pre><code>shasum -a 256 ePhone-2.2.6-adhoc.ipa
-# 149a7391d50782dfa8853934cb0b0589b475eaf9a0b5723786038c40606f58a5</code></pre>
-    <p>The file is 63,015,312 bytes. On Windows you can use <code>certutil -hashfile ePhone-2.2.6-adhoc.ipa SHA256</code>.</p>
+# 86313e0f86724fccc774390beaacba185e205205b8d1c38751470a3092508997</code></pre>
+    <p>The file is 63,015,964 bytes. On Windows you can use <code>certutil -hashfile ePhone-2.2.6-adhoc.ipa SHA256</code>.</p>
 
     <h2 id="record">Earlier versions</h2>
     <p>Main changes from older builds. Full history: <a href="https://github.com/ePhone-ios/ePhone/commits/main">GitHub</a>.</p>
