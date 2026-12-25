@@ -26,6 +26,7 @@ struct IPhoneSetupView: View {
     @State private var showPicker = false
     @State private var savedInstanceID: UUID?
     @State private var saveError: String?
+    @State private var freeBytes: Int64 = 0
 
     var body: some View {
         NavigationView {
@@ -38,6 +39,9 @@ struct IPhoneSetupView: View {
                     setupRow("CPU", "1 core")
                     setupRow("Firmware", "About 239 MB from Apple")
                     setupRow("Storage", "About 900 MB after setup")
+                    if let fit = iphoneFit {
+                        setupRow("This iPhone", fit.text ?? "", valueColor: fitColor(fit))
+                    }
                 } header: {
                     Text("iPhone 3G")
                 } footer: {
@@ -134,9 +138,13 @@ struct IPhoneSetupView: View {
         .navigationViewStyle(StackNavigationViewStyle())
         .preferredColorScheme(.dark)
         .onAppear {
+            freeBytes = AppPaths.freeSpaceBytes()
             guard !didPrepare else { return }
             didPrepare = true
             name = store.uniqueName(for: "iPhone 3G 1")
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            freeBytes = AppPaths.freeSpaceBytes()
         }
         .onDisappear {
             if installer.isBusy {
@@ -198,16 +206,29 @@ struct IPhoneSetupView: View {
         installer.start(name: finalName, localIPSW: localIPSW)
     }
 
-    private func setupRow(_ title: String, _ value: String) -> some View {
+    private func setupRow(_ title: String, _ value: String, valueColor: Color = .secondary) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text(title)
                 .foregroundColor(.primary)
             Spacer(minLength: 8)
             Text(value)
-                .foregroundColor(.secondary)
+                .foregroundColor(valueColor)
                 .multilineTextAlignment(.trailing)
         }
         .font(.subheadline)
+    }
+
+    private var iphoneFit: InstallFit? {
+        let fit = InstallFit.check(brand: .iphone, freeBytes: freeBytes)
+        return fit.text == nil ? nil : fit
+    }
+
+    private func fitColor(_ fit: InstallFit) -> Color {
+        switch fit {
+        case .short: return .orange
+        case .fits: return .green
+        case .unknown: return .secondary
+        }
     }
 }
 

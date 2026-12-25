@@ -9,6 +9,7 @@
 //
 
 import SwiftUI
+import UIKit
 
 struct BrandSetupView: View {
     @ObservedObject var store: LibraryStore
@@ -26,6 +27,7 @@ struct BrandSetupView: View {
     @State private var coreInstalled = true
     @State private var isLinuxImport = false
     @State private var saveError: String?
+    @State private var freeBytes: Int64 = 0
 
     private let accent = Color.blue
 
@@ -90,6 +92,7 @@ struct BrandSetupView: View {
                         setupRow("Engine", "QEMU · \(presetArchitecture.displayName)")
                         setupRow("Firmware", "About \(preset.sizeText) from \(sourceText)")
                         setupRow("Storage", "About \(preset.setupFreeSpaceGB) GB free at setup")
+                        fitRow
                     }
                 } header: {
                     Text(isImportedLinux ? "Linux" : modelText)
@@ -170,6 +173,9 @@ struct BrandSetupView: View {
         .navigationViewStyle(StackNavigationViewStyle())
         .preferredColorScheme(.dark)
         .onAppear(perform: prepareInitialState)
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            freeBytes = AppPaths.freeSpaceBytes()
+        }
         .onChange(of: provisioner.phase) { phase in
             guard phase == .completed, let instance = provisioner.createdInstance else { return }
             guard savedInstanceID != instance.id else { return }
@@ -430,16 +436,32 @@ struct BrandSetupView: View {
         }
     }
 
-    private func setupRow(_ title: String, _ value: String) -> some View {
+    private func setupRow(_ title: String, _ value: String, valueColor: Color = .secondary) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             Text(title)
                 .foregroundColor(.primary)
             Spacer(minLength: 8)
             Text(value)
-                .foregroundColor(.secondary)
+                .foregroundColor(valueColor)
                 .multilineTextAlignment(.trailing)
         }
         .font(.subheadline)
+    }
+
+    @ViewBuilder
+    private var fitRow: some View {
+        let fit = InstallFit.check(brand: brand, freeBytes: freeBytes)
+        if let text = fit.text {
+            setupRow("This iPhone", text, valueColor: fitColor(fit))
+        }
+    }
+
+    private func fitColor(_ fit: InstallFit) -> Color {
+        switch fit {
+        case .short: return .orange
+        case .fits: return .green
+        case .unknown: return .secondary
+        }
     }
 
     // MARK: - Actions
@@ -451,6 +473,7 @@ struct BrandSetupView: View {
         limits = GuestResources.ramLimits(brand: brand, presetID: preset.id)
         ramMB = DeviceProfile.current().recommendedRAM(for: limits)
         coreInstalled = QEMUCoreSupport.report(for: brand, architecture: setupArchitecture).isFileFound
+        freeBytes = AppPaths.freeSpaceBytes()
     }
 
     private func startCreation(localFile: URL?) {

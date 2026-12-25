@@ -18,6 +18,7 @@ struct CreatePhoneSheetView: View {
     @State private var setupBrand: PhoneBrand?
     @State private var activeSheet: CreateSheet?
     @State private var closeAfterSetup = false
+    @State private var freeBytes: Int64 = 0
 
     private var accent: Color { BrandTheme.accent(.quantumOS) }
 
@@ -48,9 +49,14 @@ struct CreatePhoneSheetView: View {
         }
         .navigationViewStyle(StackNavigationViewStyle())
         .preferredColorScheme(.dark)
+        .onAppear { freeBytes = AppPaths.freeSpaceBytes() }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            freeBytes = AppPaths.freeSpaceBytes()
+        }
         .fullScreenCover(item: $setupBrand, onDismiss: {
             // The tile setup finished. Close the chooser only after the cover
             // has fully gone, so the second dismissal is never dropped.
+            freeBytes = AppPaths.freeSpaceBytes()
             if closeAfterSetup {
                 closeAfterSetup = false
                 presentationMode.wrappedValue.dismiss()
@@ -94,7 +100,7 @@ struct CreatePhoneSheetView: View {
                     brandTile(brand: brand)
                 }
             }
-            Text("Tap a tile to set up its phone.")
+            Text("Tap a tile to set up its phone. Fit badges use the free space on this iPhone now.")
                 .font(.system(size: 9, weight: .medium, design: .rounded))
                 .foregroundColor(.white.opacity(0.4))
 
@@ -176,6 +182,7 @@ struct CreatePhoneSheetView: View {
 
     private func brandTile(brand: PhoneBrand) -> some View {
         let isAvailable = brand.hasShippedCore || brand.opensIPhoneSetup
+        let fit = InstallFit.check(brand: brand, freeBytes: freeBytes)
         return Button(action: {
             guard isAvailable else { return }
             setupBrand = brand
@@ -198,6 +205,13 @@ struct CreatePhoneSheetView: View {
                         .font(.system(size: 8, weight: .medium, design: .rounded))
                         .foregroundColor(isAvailable ? .white.opacity(0.4) : .orange.opacity(0.85))
                         .lineLimit(1)
+                    if isAvailable, let fitText = fit.text {
+                        Text(fitText)
+                            .font(.system(size: 8, weight: .semibold, design: .rounded))
+                            .foregroundColor(fitColor(fit))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
+                    }
                 }
                 Spacer(minLength: 0)
                 if isAvailable {
@@ -227,6 +241,14 @@ struct CreatePhoneSheetView: View {
     }
 
     // MARK: - Helpers
+
+    private func fitColor(_ fit: InstallFit) -> Color {
+        switch fit {
+        case .short: return .orange.opacity(0.95)
+        case .fits: return .green.opacity(0.95)
+        case .unknown: return .white.opacity(0.4)
+        }
+    }
 
     private func section<Content: View>(_ title: String,
                                         @ViewBuilder content: () -> Content) -> some View {

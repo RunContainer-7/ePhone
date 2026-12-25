@@ -1165,3 +1165,48 @@ enum FirmwareCatalog {
         return defaultItems.first { $0.id == id }
     }
 }
+
+// MARK: - Free-space fit
+
+/// Free-space fit for a tile's one-tap setup, compared with the space iOS
+/// reports for ePhone now. Imported files are not covered because their size
+/// is not known before the user picks a file.
+enum InstallFit: Equatable {
+    case unknown
+    case fits(neededBytes: Int64, freeBytes: Int64)
+    case short(neededBytes: Int64, missingBytes: Int64, freeBytes: Int64)
+
+    static func check(brand: PhoneBrand, freeBytes: Int64) -> InstallFit {
+        guard freeBytes > 0 else { return .unknown }
+        let needed = requiredBytes(for: brand)
+        guard needed > 0 else { return .unknown }
+        if freeBytes >= needed {
+            return .fits(neededBytes: needed, freeBytes: freeBytes)
+        }
+        return .short(neededBytes: needed, missingBytes: needed - freeBytes, freeBytes: freeBytes)
+    }
+
+    /// Free space the brand's default setup needs, including its margin.
+    static func requiredBytes(for brand: PhoneBrand) -> Int64 {
+        if brand.opensIPhoneSetup { return IPhoneEngineManager.requiredFreeBytes }
+        guard let preset = FirmwareCatalog.defaultItem(for: brand) else { return 0 }
+        return preset.setupRequiredBytes
+    }
+
+    /// Short text for a tile badge and the setup screen, or nil when the
+    /// free space is not known.
+    var text: String? {
+        switch self {
+        case .unknown:
+            return nil
+        case .fits(_, let freeBytes):
+            return "Fits · \(Self.bytes(freeBytes)) free"
+        case .short(_, let missingBytes, _):
+            return "Needs \(Self.bytes(missingBytes)) more"
+        }
+    }
+
+    private static func bytes(_ value: Int64) -> String {
+        ByteCountFormatter.string(fromByteCount: max(0, value), countStyle: .file)
+    }
+}
