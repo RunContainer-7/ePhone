@@ -97,7 +97,11 @@ struct HomeLibraryView: View {
             case .create:
                 CreatePhoneSheetView(store: store)
             case .jit:
-                JITStatusSheet(status: jitStatus, onChange: { jitStatus = $0 })
+                JITStatusSheet(status: jitStatus,
+                               coreTarget: CoreSetupTarget(brand: coreSetupBrand,
+                                                           architecture: coreSetupArchitecture,
+                                                           installed: coreInstalled),
+                               onChange: { jitStatus = $0 })
             case .core:
                 CoreSetupSheet(brand: coreSetupBrand, architecture: coreSetupArchitecture) {
                     refreshRuntimeState()
@@ -242,10 +246,9 @@ struct HomeLibraryView: View {
         let target = QEMUCoreSupport.setupTarget(for: store.instances)
         coreSetupBrand = target.brand
         coreSetupArchitecture = target.architecture
-        // An iPhone-only library runs on the engine inside the app and never
-        // needs the QEMU core, so no missing-core banner is shown.
-        let iPhoneOnly = !store.instances.isEmpty && store.instances.allSatisfy { !$0.brand.hasShippedCore }
-        coreInstalled = target.installed || iPhoneOnly
+        // The helper reports an iPhone-only library as ready, because it runs
+        // on S5LBox and never needs the QEMU core.
+        coreInstalled = target.installed
     }
 
     private func clone(_ instance: VirtualPhoneInstance) {

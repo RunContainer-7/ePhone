@@ -97,7 +97,7 @@ jobs:
           if [ "$SHA_COUNT" != "0" ] && [ -n "$SHA_COUNT" ]; then
             RUN_ID="$(printf '%s' "$SHA_RUNS" | jq -r '[.[] | select(.conclusion == "success")][0].databaseId // empty')"
             PENDING_ID="$(printf '%s' "$SHA_RUNS" | jq -r '[.[] | select(.status != "completed")][0].databaseId // empty')"
-            FAILED_RUN="$(printf '%s' "$SHA_RUNS" | jq -r '[.[] | select(.status == "completed" and .conclusion != "success")][0] | "\(.databaseId) (\(.conclusion))"')"
+            FAILED_RUN="$(printf '%s' "$SHA_RUNS" | jq -r '[.[] | select(.status == "completed" and .conclusion != "success")][0] // empty | "\(.databaseId) (\(.conclusion))"')"
             if [ -z "$RUN_ID" ] && [ -z "$PENDING_ID" ] && [ -n "$FAILED_RUN" ]; then
               echo "Build QEMU core run $FAILED_RUN for this commit did not succeed. Fix the core build before making the IPA." >&2
               exit 1

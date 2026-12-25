@@ -277,6 +277,10 @@ enum QEMUCoreSupport {
             if firstShipped == nil { firstShipped = target }
         }
         if let firstShipped = firstShipped { return firstShipped }
+        // A library with only iPhone phones runs S5LBox and needs no QEMU core.
+        if !instances.isEmpty {
+            return CoreSetupTarget(brand: .linux, architecture: .aarch64, installed: true)
+        }
         return CoreSetupTarget(brand: .linux, architecture: .aarch64, installed: hasAnyCore())
     }
 

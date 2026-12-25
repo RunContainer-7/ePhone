@@ -112,7 +112,7 @@ struct PhoneResourcesSheet: View {
                             }
                             Text(isIPhone
                                  ? "iPhone OS 3 uses the fixed 128 MB of RAM of the iPhone 3G's S5L8900 chip. The S5LBox engine sets this automatically."
-                                 : "The guest uses this memory only while it runs. Lower values leave more memory for iOS and other apps. Recommended for this iPhone: \(SystemMetrics.ramText(recommendedRAM)). Memory headroom now: up to \(headroomCapMB) MB after the 512 MB iOS overhead; a value above the headroom is not used.")
+                                 : "The guest uses this memory only while it runs. Lower values leave more memory for iOS and other apps. Recommended for this iPhone: \(SystemMetrics.ramText(recommendedRAM)). Memory headroom now: up to \(SystemMetrics.ramText(headroomCapMB)) after the 512 MB iOS overhead; a value above the headroom is not used.")
                                 .font(.system(size: 9.5, weight: .medium, design: .rounded))
                                 .foregroundColor(.white.opacity(0.5))
                                 .fixedSize(horizontal: false, vertical: true)

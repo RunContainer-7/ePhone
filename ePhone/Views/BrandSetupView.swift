@@ -368,7 +368,7 @@ struct BrandSetupView: View {
     }
 
     private var resourcesFooter: String {
-        let headroom = "Recommended for this iPhone: \(SystemMetrics.ramText(recommendedRAM)). Guest RAM is limited to the memory headroom iOS gives ePhone (up to \(maxGuestRAMMB) MB now). A bigger guest can make iOS stop the app when a phone boots."
+        let headroom = "Recommended for this iPhone: \(SystemMetrics.ramText(recommendedRAM)). Guest RAM is limited to the memory headroom iOS gives ePhone (up to \(SystemMetrics.ramText(maxGuestRAMMB)) now). A bigger guest can make iOS stop the app when a phone boots."
         return "\(headroom)\n\n\(resourceNote)"
     }
 

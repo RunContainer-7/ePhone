@@ -54,6 +54,12 @@ final class LibraryStore: ObservableObject {
         do {
             try AppPaths.ensureDirectory(AppPaths.ephonesRoot)
             AppPaths.excludeFromBackup(AppPaths.ephonesRoot)
+            // Cores imported before this build (or copied in by hand) get the
+            // same backup exclusion as phone folders.
+            let cores = AppPaths.documents.appendingPathComponent("cores", isDirectory: true)
+            if fileManager.fileExists(atPath: cores.path) {
+                AppPaths.excludeFromBackup(cores)
+            }
             let folders = try fileManager.contentsOfDirectory(at: AppPaths.ephonesRoot,
                                                               includingPropertiesForKeys: [.isDirectoryKey],
                                                               options: [.skipsHiddenFiles])
