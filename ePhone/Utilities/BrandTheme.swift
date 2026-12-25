@@ -143,5 +143,13 @@ struct BezelPressButton<Label: View>: View {
                         actionUp()
                     }
             )
+            .onDisappear {
+                // A cancelled gesture never sends onEnded. Release the key so
+                // it cannot stay down after the view goes away.
+                if isPressed {
+                    isPressed = false
+                    actionUp()
+                }
+            }
     }
 }

@@ -19,6 +19,7 @@ struct EmulatorScreenView: View {
     @State private var gsiAlertText = ""
     @State private var isImportingGSI = false
     @State private var isDownloadingGSI = false
+    @State private var isOnScreen = false
 
     init(instance: VirtualPhoneInstance) {
         _engine = StateObject(wrappedValue: QEMUEngineManager(instance: instance))
@@ -37,9 +38,14 @@ struct EmulatorScreenView: View {
             }
         }
         .onAppear {
+            isOnScreen = true
             engine.boot()
         }
         .onDisappear {
+            isOnScreen = false
+            if isImportingGSI && isDownloadingGSI {
+                gsiDownload.cancel()
+            }
             engine.powerOff()
         }
         .sheet(item: $activeSheet, onDismiss: { engine.refreshJITStatus() }) { sheet in
@@ -53,19 +59,21 @@ struct EmulatorScreenView: View {
                     activeSheet = nil
                     engine.refreshCoreStatus()
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
-                        engine.boot()
+                        if isOnScreen { engine.boot() }
                     }
                 }
             case .gsiPicker:
-                DocumentPicker { url in
+                DocumentPicker(onPick: { url in
                     activeSheet = nil
                     importGSI(url)
-                }
+                }, onCancel: {
+                    activeSheet = nil
+                })
             case .gsiURL:
                 GSIURLSheet { link in
                     activeSheet = nil
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
-                        downloadAndImportGSI(link)
+                        if isOnScreen { downloadAndImportGSI(link) }
                     }
                 }
             }
@@ -165,12 +173,6 @@ struct EmulatorScreenView: View {
                 }
                 Button(action: { activeSheet = .jit }) {
                     Label("JIT Details", systemImage: "bolt.horizontal")
-                }
-                Button(action: { engine.saveSnapshot() }) {
-                    Label("Save Snapshot", systemImage: "square.and.arrow.down")
-                }
-                Button(action: { engine.loadSnapshot() }) {
-                    Label("Load Snapshot", systemImage: "arrow.counterclockwise")
                 }
                 Divider()
                 Button(action: { restart() }) {
@@ -355,6 +357,7 @@ struct EmulatorScreenView: View {
     }
 
     private func restart() {
+        guard isOnScreen, engine.state == .running || engine.state == .booting else { return }
         engine.powerOff()
         // Up to 16 seconds: a core that is still inside qemu_init() stops as
         // soon as init returns and its pending quit is applied.
@@ -363,10 +366,11 @@ struct EmulatorScreenView: View {
 
     /// Waits until the core has really stopped, then boots a fresh core copy.
     private func waitForStopAndBoot(attemptsLeft: Int) {
+        guard isOnScreen else { return }
         if engine.state.isActive {
             guard attemptsLeft > 0 else { return }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) {
-                waitForStopAndBoot(attemptsLeft: attemptsLeft - 1)
+                if isOnScreen { waitForStopAndBoot(attemptsLeft: attemptsLeft - 1) }
             }
         } else if engine.state == .stopped || engine.state == .idle {
             engine.boot()

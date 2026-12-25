@@ -99,7 +99,6 @@ final class QEMUEngineManager: ObservableObject {
     @Published private(set) var ramUsageMB: Int = SystemMetrics.residentMemoryMB()
     @Published private(set) var displaySize: CGSize
     @Published private(set) var hasFramebuffer = false
-    @Published private(set) var snapshotMessage: String?
     @Published private(set) var logLines: [String] = []
     @Published private(set) var coreReport: QEMUCoreReport
     @Published var isHUDVisible = true
@@ -142,6 +141,9 @@ final class QEMUEngineManager: ObservableObject {
     /// Bumped by boot() and powerOff() on the main thread. A preparation that
     /// belongs to an older value must not start or publish state.
     private var bootGeneration = 0
+    /// Invalidates a pending boot wait when the screen closes or Power off is
+    /// tapped, so a delayed boot never starts on an abandoned screen.
+    private var bootRequestToken = 0
 
     /// True when the preparation still belongs to the current boot request.
     /// Called from controlQueue; the value lives on the main thread.
@@ -184,11 +186,26 @@ final class QEMUEngineManager: ObservableObject {
 
     /// Loads the matching QEMU core and starts the machine.
     func boot() {
-        guard !state.isActive else { return }
+        bootRequestToken += 1
+        boot(waitAttempts: 0, token: bootRequestToken)
+    }
+
+    /// Waits briefly for an earlier machine to finish its stop, then starts.
+    /// Closing the emulator screen queues an asynchronous stop, so opening the
+    /// same phone again right away can arrive while the old core is shutting
+    /// down. A failed wait is still reported after about six seconds.
+    private func boot(waitAttempts: Int, token: Int) {
+        guard token == bootRequestToken, !state.isActive else { return }
         if ephone_qemu_is_running() == 1 {
-            let reason = "The previous QEMU machine is still running. Wait for it to stop, or close ePhone completely from the app switcher and open it again."
-            state = .failed(reason)
-            appendLog("Boot blocked: a QEMU machine is still running.")
+            guard waitAttempts < 40 else {
+                let reason = "The previous QEMU machine is still running. Wait for it to stop, or close ePhone completely from the app switcher and open it again."
+                state = .failed(reason)
+                appendLog("Boot blocked: a QEMU machine is still running.")
+                return
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+                self?.boot(waitAttempts: waitAttempts + 1, token: token)
+            }
             return
         }
         guard instance.brand.hasShippedCore else {
@@ -375,7 +392,12 @@ final class QEMUEngineManager: ObservableObject {
     /// core.
     func powerOff() {
         bootGeneration += 1
+        bootRequestToken += 1
         let coreRunning = ephone_qemu_is_running() == 1
+        if coreRunning {
+            // Keep the last real screen for the Library row before stopping.
+            saveThumbnail()
+        }
         guard state.isActive || coreRunning else {
             state = .stopped
             return
@@ -888,44 +910,26 @@ final class QEMUEngineManager: ObservableObject {
         coreReport = QEMUCoreSupport.report(for: instance.brand, architecture: guestArchitecture)
     }
 
-    // MARK: - Snapshots
+    // MARK: - Thumbnail
 
-    /// Saves a QEMU VM snapshot and writes the library thumbnail.
-    func saveSnapshot() {
-        guard state == .running else {
-            snapshotMessage = "Boot the device before saving a snapshot."
-            return
+    /// Writes the current guest frame to the phone row thumbnail. Called
+    /// before the machine stops, so the Library shows the last real screen.
+    /// The frame copy is quick; the PNG encode runs off the main thread.
+    func saveThumbnail() {
+        guard let frame = copyCurrentFrame() else { return }
+        let destination = instance.snapshotThumbnailURL
+        DispatchQueue.global(qos: .utility).async {
+            let wrote = SnapshotThumbnail.write(pixels: frame.pixels,
+                                                width: frame.width,
+                                                height: frame.height,
+                                                bytesPerRow: frame.bytesPerRow,
+                                                pixelFormat: frame.pixelFormat,
+                                                to: destination)
+            guard wrote else { return }
+            DispatchQueue.main.async {
+                NotificationCenter.default.post(name: .ePhoneThumbnailUpdated, object: nil)
+            }
         }
-        guard ephone_qemu_send_hmp("savevm ephone-snapshot") == 1 else {
-            snapshotMessage = "The QEMU core did not accept savevm. Snapshot support needs a monitor hook."
-            return
-        }
-
-        var wroteThumbnail = false
-        if let frame = copyCurrentFrame() {
-            wroteThumbnail = SnapshotThumbnail.write(pixels: frame.pixels,
-                                                     width: frame.width,
-                                                     height: frame.height,
-                                                     bytesPerRow: frame.bytesPerRow,
-                                                     pixelFormat: frame.pixelFormat,
-                                                     to: instance.snapshotThumbnailURL)
-        }
-        snapshotMessage = wroteThumbnail ? "Snapshot saved." : "Snapshot saved (no thumbnail yet)."
-        appendLog("savevm ephone-snapshot")
-    }
-
-    /// Restores the last QEMU VM snapshot.
-    func loadSnapshot() {
-        guard state == .running else {
-            snapshotMessage = "Boot the device before loading a snapshot."
-            return
-        }
-        guard ephone_qemu_send_hmp("loadvm ephone-snapshot") == 1 else {
-            snapshotMessage = "The QEMU core did not accept loadvm. Snapshot support needs a monitor hook."
-            return
-        }
-        snapshotMessage = "Snapshot restored."
-        appendLog("loadvm ephone-snapshot")
     }
 
     // MARK: - Logging
@@ -982,6 +986,11 @@ private enum EngineError: LocalizedError {
             return "QEMU did not start (code \(code)). \(detail)"
         }
     }
+}
+
+extension Notification.Name {
+    /// Posted after a phone row thumbnail is rewritten.
+    static let ePhoneThumbnailUpdated = Notification.Name("ePhoneThumbnailUpdated")
 }
 
 // MARK: - Thumbnail writer

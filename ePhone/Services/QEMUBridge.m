@@ -208,17 +208,16 @@ EPhoneJITStatus ephone_check_jit(void) {
     }
     pthread_mutex_unlock(&gLock);
     status.jit_region_ready = sessionJit;
-    /* JIT is on when a debugger is attached and either an executable page can
-       be made directly, or a JIT core is bundled and can ask StikDebug for
-       executable memory when it loads. It also stays on after StikDebug
-       detaches once a JIT region is ready for this app session. The memory
-       test alone is not JIT: a development-signed app often passes it without
-       any debugger. On a TXM device the direct test fails even with StikDebug
-       attached; the JIT core falls back to the interpreter core if StikDebug
-       does not grant memory. */
-    status.jit_active = ((status.cs_debugged &&
-                          (status.executable_memory || status.jit_core_bundled)) ||
-                         (sessionJit && status.jit_core_bundled)) ? 1 : 0;
+    /* JIT is on only when a JIT core is bundled and either a debugger is
+       attached (ePhone then loads the JIT core and can ask StikDebug for
+       executable memory) or this app session already holds a prepared JIT
+       region. Without a bundled JIT core the interpreter core is the only
+       core, so JIT stays off. The memory test alone is not JIT: a
+       development-signed app often passes it without any debugger. On a TXM
+       device the direct test fails even with StikDebug attached; the JIT core
+       falls back to the interpreter core if StikDebug does not grant memory. */
+    status.jit_active = (status.jit_core_bundled &&
+                         (status.cs_debugged || sessionJit)) ? 1 : 0;
 
     const char *debuggerText = status.cs_debugged ? "debugger attached" : "no debugger";
     char memoryText[96];
@@ -843,11 +842,13 @@ static void *ephoneQemuThread(void *context) {
         exitCode = mainSymbol(gArgCount, (const char **)gArguments);
     }
 
-    atomic_store(&gLastExitCode, exitCode);
-    atomic_store(&gRunning, 0);
     char message[256];
     snprintf(message, sizeof(message), "QEMU exited with code %d.", exitCode);
+    /* Publish the message before the exit code and the running flag, so a
+       watcher that sees gRunning == 0 always reads this run's result. */
     ephoneSetError([NSString stringWithUTF8String:message]);
+    atomic_store(&gLastExitCode, exitCode);
+    atomic_store(&gRunning, 0);
     return NULL;
 }
 
@@ -1085,55 +1086,24 @@ int32_t ephone_qemu_copy_frame(uint8_t *destination, int32_t capacity,
     }
 
     EPhoneCopyFrameFn copier = NULL;
-    EPhoneFramebufferFn provider = NULL;
     pthread_mutex_lock(&gLock);
     copier = gCopyFrame;
-    provider = gFramebuffer;
     pthread_mutex_unlock(&gLock);
 
     if (copier != NULL) {
-        /* New core: the adapter copies under its display lock. */
+        /* The adapter copies under its display lock, so the bytes stay valid
+           even when QEMU resizes or frees its surface. A core without this
+           hook is refused at load time, so there is no unlocked fallback. */
         return copier(destination, capacity, width, height, bytesPerRow, pixelFormat);
     }
-    if (provider == NULL) {
-        return 0;
-    }
-
-    /* Older core: copy the descriptor bytes at once and then copy them out. */
-    EPhoneFrame current;
-    memset(&current, 0, sizeof(current));
-    if (provider(&current) != 1 || current.bytes == NULL || current.width <= 0 ||
-        current.height <= 0 || current.width > 8192 || current.height > 8192 ||
-        (int64_t)current.bytesPerRow < (int64_t)current.width * 4) {
-        return 0;
-    }
-    int64_t needed64 = (int64_t)current.bytesPerRow * (int64_t)current.height;
-    if (needed64 <= 0 || needed64 > 64 * 1024 * 1024) {
-        return 0;
-    }
-    int32_t needed = (int32_t)needed64;
-    if (width != NULL) {
-        *width = current.width;
-    }
-    if (height != NULL) {
-        *height = current.height;
-    }
-    if (bytesPerRow != NULL) {
-        *bytesPerRow = current.bytesPerRow;
-    }
-    if (pixelFormat != NULL) {
-        *pixelFormat = current.pixelFormat;
-    }
-    if (destination != NULL && capacity >= needed) {
-        memcpy(destination, current.bytes, (size_t)needed);
-    }
-    return needed;
+    return 0;
 }
 
 int ephone_qemu_has_framebuffer(void) {
     int available = 0;
     pthread_mutex_lock(&gLock);
-    available = (gFramebuffer != NULL || gCopyFrame != NULL) ? 1 : 0;
+    /* Only a core with ephone_qemu_copy_frame can hand out frames safely. */
+    available = (gCopyFrame != NULL) ? 1 : 0;
     pthread_mutex_unlock(&gLock);
     return available;
 }

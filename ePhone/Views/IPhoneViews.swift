@@ -47,20 +47,20 @@ struct IPhoneSetupView: View {
                 }
 
                 Section {
-                    Button(action: { installer.start(name: name) }) {
+                    Button(action: { startInstall() }) {
                         Label("Download iPhone OS 3.1.3", systemImage: "arrow.down.circle.fill")
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(.blue)
-                    .disabled(installer.isBusy)
+                    .disabled(installer.isBusy || installer.phase == .finished)
 
                     Button(action: { showPicker = true }) {
                         Label("Import IPSW…", systemImage: "square.and.arrow.down")
                             .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .buttonStyle(.bordered)
-                    .disabled(installer.isBusy)
+                    .disabled(installer.isBusy || installer.phase == .finished)
                 } header: {
                     Text("Firmware")
                 } footer: {
@@ -142,11 +142,21 @@ struct IPhoneSetupView: View {
             }
         }
         .sheet(isPresented: $showPicker) {
-            IPSWDocumentPicker { url in
+            IPSWDocumentPicker(onPick: { url in
                 showPicker = false
-                installer.start(name: name, localIPSW: url)
-            }
+                startInstall(localIPSW: url)
+            }, onCancel: {
+                showPicker = false
+            })
         }
+    }
+
+    /// Starts setup with a unique phone name. An empty field falls back to
+    /// "iPhone 3G" and gets a number when that name is already taken.
+    private func startInstall(localIPSW: URL? = nil) {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let finalName = store.uniqueName(for: trimmed.isEmpty ? "iPhone 3G" : trimmed)
+        installer.start(name: finalName, localIPSW: localIPSW)
     }
 
     private func setupRow(_ title: String, _ value: String) -> some View {
@@ -508,9 +518,10 @@ private final class IPhoneScreenUIView: UIView {
 /// private picker in CreatePhoneSheetView.
 struct IPSWDocumentPicker: UIViewControllerRepresentable {
     let onPick: (URL) -> Void
+    var onCancel: (() -> Void)? = nil
 
     func makeCoordinator() -> Coordinator {
-        Coordinator(onPick: onPick)
+        Coordinator(onPick: onPick, onCancel: onCancel)
     }
 
     func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
@@ -525,15 +536,21 @@ struct IPSWDocumentPicker: UIViewControllerRepresentable {
 
     final class Coordinator: NSObject, UIDocumentPickerDelegate {
         private let onPick: (URL) -> Void
+        private let onCancel: (() -> Void)?
 
-        init(onPick: @escaping (URL) -> Void) {
+        init(onPick: @escaping (URL) -> Void, onCancel: (() -> Void)?) {
             self.onPick = onPick
+            self.onCancel = onCancel
         }
 
         func documentPicker(_ controller: UIDocumentPickerViewController,
                             didPickDocumentsAt urls: [URL]) {
             guard let url = urls.first else { return }
             onPick(url)
+        }
+
+        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+            onCancel?()
         }
     }
 }

@@ -50,10 +50,11 @@ struct AndroidBootImage {
         let magic = data.prefix(8)
         guard magic == Data("ANDROID!".utf8) else { return nil }
 
-        let headerVersion = Int(readUInt32(data, 40))
-        guard headerVersion <= 4 else {
-            throw AndroidImageError.bootImageBadGeometry("header version \(headerVersion) is not supported")
-        }
+        // Offset 40 is header_version on modern images. Some older v0 images
+        // store a device-tree size there instead, so any value above 4 uses
+        // the v0 layout.
+        let rawHeaderVersion = Int(readUInt32(data, 40))
+        let headerVersion = rawHeaderVersion <= 4 ? rawHeaderVersion : 0
 
         let kernelSize: Int
         let ramdiskSize: Int

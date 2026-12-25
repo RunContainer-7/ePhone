@@ -92,7 +92,9 @@ struct SigningInfo: Equatable {
         }
 
         let entitlements = root["Entitlements"] as? [String: Any]
-        var state: EntitlementState = .unknown
+        // The profile is readable. If Entitlements or get-task-allow is absent,
+        // the entitlement is missing, not unknown.
+        var state: EntitlementState = .missing
         if let allow = entitlements?["get-task-allow"] as? Bool {
             state = allow ? .present : .missing
         }

@@ -293,7 +293,7 @@ struct DeviceOptimizerSheet: View {
             parts.append("\(summary.unchanged) already at the recommended RAM")
         }
         if summary.skipped > 0 {
-            parts.append("skipped \(summary.skipped) firmware-file phone\(summary.skipped == 1 ? "" : "s")")
+            parts.append("skipped \(summary.skipped) phone\(summary.skipped == 1 ? "" : "s") with fixed RAM or firmware files")
         }
         if summary.failed > 0 {
             parts.append("\(summary.failed) could not be saved")

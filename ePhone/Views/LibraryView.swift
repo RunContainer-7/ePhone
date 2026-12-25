@@ -79,7 +79,7 @@ struct HomeLibraryView: View {
                     Button(action: { activeSheet = .create }) {
                         Label("New ePhone", systemImage: "plus")
                     }
-                    .accessibilityLabel("Create ePhone")
+                    .accessibilityLabel("New ePhone")
                 }
             }
         }
@@ -393,6 +393,9 @@ struct DeviceLibraryRow: View {
             }
         }
         .onAppear { loadThumbnail() }
+        .onReceive(NotificationCenter.default.publisher(for: .ePhoneThumbnailUpdated)) { _ in
+            loadThumbnail()
+        }
     }
 
     /// Sheets presented in the same frame as a context-menu tap can be

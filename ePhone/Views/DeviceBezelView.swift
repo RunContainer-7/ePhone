@@ -281,6 +281,9 @@ struct DeviceBezelView<Screen: View>: View {
                 ], startPoint: .top, endPoint: .bottom))
                 .frame(width: 4.5, height: height)
                 .overlay(Capsule().stroke(Color.black.opacity(0.5), lineWidth: 0.5))
+                // A wide transparent hit area: the button is easy to press.
+                .frame(width: 24, height: height + 12)
+                .contentShape(Rectangle())
         }
     }
 }
@@ -417,12 +420,6 @@ struct EmulatorHUDPill: View {
                         .fill(Color.white.opacity(0.18))
                         .frame(width: 1, height: 18)
 
-                    iconButton("square.and.arrow.down", help: "Save snapshot") {
-                        engine.saveSnapshot()
-                    }
-                    iconButton("arrow.counterclockwise", help: "Load snapshot") {
-                        engine.loadSnapshot()
-                    }
                     iconButton("power", help: "Power off", tint: Color.red.opacity(0.9)) {
                         engine.powerOff()
                     }
@@ -432,15 +429,6 @@ struct EmulatorHUDPill: View {
             .padding(.vertical, 8)
             .background(Capsule().fill(Color.black.opacity(0.62)))
             .overlay(Capsule().stroke(Color.white.opacity(0.14), lineWidth: 0.6))
-
-            if engine.isHUDVisible, let message = engine.snapshotMessage {
-                Text(message)
-                    .font(.system(size: 10, weight: .semibold, design: .rounded))
-                    .foregroundColor(.white.opacity(0.85))
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 5)
-                    .background(Capsule().fill(Color.black.opacity(0.6)))
-            }
         }
     }
 

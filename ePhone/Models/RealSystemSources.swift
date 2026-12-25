@@ -20,7 +20,7 @@ enum RealSystemStatus: String {
     /// A raw ARM64 system image that can be attached as the third disk of the
     /// LineageOS VM. Boot support depends on the image.
     case gsi
-    /// A free QEMU image with a one-tap preset in Create ePhone.
+    /// A free QEMU image with a one-tap preset in the New ePhone chooser.
     case qemuPreset
     /// The source publishes no system image at all.
     case noImage
@@ -258,7 +258,7 @@ enum RealSystemsCatalog {
             urlString: "https://github.com/harmony-contrib/ohos-qemu/releases",
             license: "MIT packaging · OpenHarmony 7.0",
             status: .qemuPreset,
-            detail: "OpenHarmony 7.0 arm64 phone package, 1.06 GB, from harmony-contrib/ohos-qemu. Pick Huawei, choose the OpenHarmony 7.0 preset, then tap Create ePhone. ePhone verifies the SHA-256, unpacks the tar.gz and uses the upstream kernel, ramdisk, six disks and command line. ePhone uses up to 4 cores, never more than the iPhone has, and sets RAM from 1 to 4 GB."
+            detail: "OpenHarmony 7.0 arm64 phone package, 1.06 GB, from harmony-contrib/ohos-qemu. Tap Huawei, then tap Download OpenHarmony 7.0 on its setup screen. ePhone verifies the SHA-256, unpacks the tar.gz and uses the upstream kernel, ramdisk, six disks and command line. ePhone uses up to 4 cores, never more than the iPhone has, and sets RAM from 1 to 4 GB."
         ),
         RealSystemSource(
             id: "huawei-harmonyos",
@@ -352,7 +352,7 @@ enum RealSystemsCatalog {
             urlString: "https://archive.org/details/Windows10MobileBuild14393",
             license: "Microsoft SDK licence (community upload; ePhone does not host it)",
             status: .qemuPreset,
-            detail: "A community Internet Archive ZIP (2.2 GB) with one 2.9 GB VHD for the Windows 10 Mobile 14393 emulator. Pick Windows Phone and the 14393 x86 preset, then tap Create ePhone. ePhone verifies the SHA-256, unpacks the ZIP and boots the VHD on the x86 core with q35, Core 2 Duo, 2 cores, 1536 MB RAM and an IDE disk, reaching the Windows 10 Mobile Start screen. This is an outside copy, not Microsoft's server. Microsoft's licence applies."
+            detail: "A community Internet Archive ZIP (2.2 GB) with one 2.9 GB VHD for the Windows 10 Mobile 14393 emulator. Tap Windows Phone, then tap Download Windows 10 Mobile on its setup screen. ePhone verifies the SHA-256, unpacks the ZIP and boots the VHD on the x86 core with q35, Core 2 Duo, 2 cores, 1536 MB RAM and an IDE disk, reaching the Windows 10 Mobile Start screen. This is an outside copy, not Microsoft's server. Microsoft's licence applies."
         ),
         RealSystemSource(
             id: "windowsphone-10-arm32-guide",

@@ -450,7 +450,7 @@ final class IPhoneInstaller: ObservableObject {
     /// Starts import of a user-selected IPSW (localIPSW != nil) or the Apple
     /// download. Call from the main thread.
     func start(name: String, localIPSW: URL? = nil) {
-        guard !isBusy else { return }
+        guard !isBusy, phase != .finished else { return }
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let finalName = trimmed.isEmpty ? "iPhone 3G" : trimmed
 

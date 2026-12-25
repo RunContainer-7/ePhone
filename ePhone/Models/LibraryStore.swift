@@ -221,11 +221,15 @@ final class LibraryStore: ObservableObject {
     }
 
     /// Sets every QEMU phone to the RAM recommended for this iPhone. Plain
-    /// files presets are skipped because they do not start QEMU.
+    /// files presets and the fixed-RAM iPhone 3G are skipped.
     @discardableResult
     func optimiseRAM(using profile: DeviceProfile) -> RAMOptimisationSummary {
         var summary = RAMOptimisationSummary()
         for instance in instances {
+            if instance.brand == .iphone {
+                summary.skipped += 1
+                continue
+            }
             let manifest = DeviceManifest.load(from: instance.directoryURL)
             if manifest?.guestProfile == "plainfiles" {
                 summary.skipped += 1
@@ -259,9 +263,12 @@ final class LibraryStore: ObservableObject {
         // No phones loaded (for example a failed first reload): try again
         // next launch instead of marking this build as done.
         guard !instances.isEmpty else { return }
-        defaults.set(build, forKey: Self.ramAutotuneKey)
 
         let summary = optimiseRAM(using: DeviceProfile.current())
+        // A failed save is retried on the next launch.
+        if summary.failed == 0 {
+            defaults.set(build, forKey: Self.ramAutotuneKey)
+        }
         var parts: [String] = []
         if summary.updated > 0 {
             parts.append("updated \(summary.updated) phone\(summary.updated == 1 ? "" : "s")")
@@ -270,27 +277,16 @@ final class LibraryStore: ObservableObject {
             parts.append("\(summary.unchanged) already at the recommended RAM")
         }
         if summary.skipped > 0 {
-            parts.append("skipped \(summary.skipped) firmware-file phone\(summary.skipped == 1 ? "" : "s")")
+            parts.append("skipped \(summary.skipped) phone\(summary.skipped == 1 ? "" : "s") with fixed RAM or firmware files")
         }
         if summary.failed > 0 {
             parts.append("\(summary.failed) could not be saved")
         }
-        var text = ""
-        if summary.updated > 0 || summary.failed > 0, !parts.isEmpty {
-            text = "RAM tuned for this iPhone: " + parts.joined(separator: ", ") + "."
+        if summary.updated > 0 || summary.failed > 0 {
+            var text = "RAM tuned for this iPhone: " + parts.joined(separator: ", ") + "."
             if summary.failed > 0, let error = summary.firstError {
                 text += " \(error)"
             }
-        }
-        // Xubit phones made before build 52 keep the old QuantumOS image:
-        // its disk is a downloaded file, not a link to the catalogue entry.
-        if instances.contains(where: { $0.brand == .quantumOS }) {
-            if !text.isEmpty {
-                text += " "
-            }
-            text += "Xubit phones made before this update keep the old QuantumOS image. Delete that phone and create Xubit again to get the new screens."
-        }
-        if !text.isEmpty {
             autotuneNotice = text
         }
     }

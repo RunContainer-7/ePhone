@@ -223,7 +223,7 @@ struct GuestResources: Equatable {
             rawMin = 512
             rawMax = gsiMaxMemoryMB
         }
-        let cap = max(512, min(rawMax, headroomAvailableMB()))
+        let cap = max(256, min(rawMax, headroomAvailableMB()))
         // When the headroom cap is below the profile floor the limits
         // collapse to one value. The sliders hide themselves in that case
         // and the UI shows a fixed value, so no zero-width Slider is built.
@@ -269,6 +269,11 @@ struct GuestResources: Equatable {
                         manifest loaded: DeviceManifest? = nil) -> GuestResources {
         let manifest = loaded ?? DeviceManifest.load(from: instance.directoryURL)
         let profile = manifest?.guestProfile
+        if instance.brand == .iphone || profile == "iphone3g" {
+            // The S5LBox S5L8900 machine has the iPhone 3G's fixed 128 MB and
+            // one core. It does not use the QEMU memory limits.
+            return GuestResources(ramMB: 128, cpuCount: 1, gsiAttached: false)
+        }
         let usesAndroidVM = instance.brand.isAndroidFamily && manifest?.firmwareVars != nil
         let gsiURL = manifest.flatMap { $0.url(for: $0.gsiDisk, directory: instance.directoryURL) }
         let gsiAttached = usesAndroidVM && (gsiURL.map { FileManager.default.fileExists(atPath: $0.path) } ?? false)

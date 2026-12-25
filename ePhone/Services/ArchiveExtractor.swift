@@ -287,11 +287,15 @@ struct ArchiveExtractor {
             }
 
             let isDirectory = name.hasSuffix("/") || name.hasSuffix("\\")
+            let (entryOffset, offsetOverflow) = localOffset.addingReportingOverflow(zipPrefix)
+            guard !offsetOverflow else {
+                throw ArchiveError.corruptArchive("The archive entry offset is out of range.")
+            }
             entries.append(ZipEntry(name: name,
                                     method: method,
                                     compressedSize: compressedSize,
                                     uncompressedSize: uncompressedSize,
-                                    localHeaderOffset: localOffset + zipPrefix,
+                                    localHeaderOffset: entryOffset,
                                     isDirectory: isDirectory))
 
             cursor = entryEnd
@@ -573,14 +577,24 @@ struct ArchiveExtractor {
 
     private static func findEndOfCentralDirectory(in data: Data) -> Int? {
         guard data.count >= 22 else { return nil }
+        var fallback: Int?
         var index = data.count - 22
         while index >= 0 {
             if readUInt32(data, index) == 0x06054B50 {
-                return index
+                // Prefer the record whose comment ends exactly at the file end.
+                // A comment that contains the signature bytes must not win.
+                let commentLength = Int(readUInt16(data, index + 20))
+                let end = index + 22 + commentLength
+                if end == data.count {
+                    return index
+                }
+                if fallback == nil && end < data.count {
+                    fallback = index
+                }
             }
             index -= 1
         }
-        return nil
+        return fallback
     }
 
     // MARK: - XZ

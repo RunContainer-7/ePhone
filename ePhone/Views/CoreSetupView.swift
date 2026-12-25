@@ -71,10 +71,12 @@ struct CoreSetupSheet: View {
         .sheet(item: $activeSheet) { sheet in
             switch sheet {
             case .picker:
-                DocumentPicker { url in
+                DocumentPicker(onPick: { url in
                     activeSheet = nil
                     importCore(url)
-                }
+                }, onCancel: {
+                    activeSheet = nil
+                })
             case .jit:
                 JITStatusSheet(status: JITDetector.current())
             }
@@ -301,7 +303,7 @@ struct CoreSetupSheet: View {
                 .font(.system(size: 9, weight: .bold, design: .rounded))
                 .tracking(1.4)
                 .foregroundColor(.white.opacity(0.35))
-            note("The core must be built for arm64 iOS, export qemu_main (or ephone_qemu_main) and ephone_qemu_framebuffer, and be signed with the same certificate as ePhone. A core without the framebuffer hook is unloaded.")
+            note("The core must be built for arm64 iOS, export qemu_main (or ephone_qemu_main) and ephone_qemu_copy_frame, and be signed with the same certificate as ePhone. A core without the frame copy hook is unloaded.")
             note("A stock qemu-ios build uses a different loader interface and library name. It will not load unless it is built with these hooks.")
             note("A core is only the CPU emulator. A bootable firmware image is still required. The iPhone tile does not use QEMU: it runs the bundled S5LBox S5L8900 engine.")
             note("JIT ON means a debugger is attached, or this session already holds a prepared JIT region. ePhone then loads the JIT core. With Xcode or another debugger on a device without TXM, the core makes its own executable mapping. On TXM, it asks StikDebug for executable memory through the universal.js script on the first JIT boot and reuses that region afterwards. If both routes fail, ePhone loads the interpreter core instead. JIT OFF uses the interpreter core.")
@@ -329,10 +331,17 @@ struct CoreSetupSheet: View {
 
     private func importCore(_ url: URL) {
         do {
-            let destination = try QEMUCoreSupport.importCore(from: url, for: brand)
-            message = "Added \(destination.lastPathComponent) to ePhone/cores. Boot loads it."
-            messageIsError = false
-            refresh()
+            let destination = try QEMUCoreSupport.importCore(from: url, for: brand, architecture: architecture)
+            let refreshed = QEMUCoreSupport.report(for: brand, architecture: architecture)
+            report = refreshed
+            if refreshed.isFileFound {
+                message = "Added \(destination.lastPathComponent) to ePhone/cores. Boot loads it."
+                messageIsError = false
+                onCoreLoaded?()
+            } else {
+                message = "Added \(destination.lastPathComponent), but ePhone still cannot find a matching core. Expected \(refreshed.expectedFileName)."
+                messageIsError = true
+            }
         } catch {
             message = error.localizedDescription
             messageIsError = true

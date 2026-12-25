@@ -79,7 +79,7 @@ struct FirmwareRulesView: View {
             ruleCard(icon: "shippingbox.fill",
                      color: .green,
                      title: "Free images can be hosted",
-                     text: "If the image and the software needed to run it are free, ePhone can host a copy. Xubit (QuantumOS) is this kind of image. Ubuntu Touch is free software too, downloaded from UBports' own server.")
+                     text: "If the image and the software needed to run it are free, ePhone can host a copy. Xubit (QuantumOS) is this kind of image. Ubuntu Touch is free software too: ePhone hosts a compressed copy of UBports' mainline amd64 image.")
 
             ruleCard(icon: "arrow.down.circle.fill",
                      color: .orange,
@@ -94,7 +94,7 @@ struct FirmwareRulesView: View {
             ruleCard(icon: "lock.shield.fill",
                      color: .cyan,
                      title: "Your images stay yours",
-                     text: "For a Windows VHD, you can bring a file you are licensed to use. It stays in the app's storage and is never uploaded.")
+                     text: "On most tiles you can import a file you are licensed to use. It stays in the app's storage and is never uploaded.")
         }
     }
 

@@ -265,10 +265,11 @@ final class OneClickProvisioner: NSObject, ObservableObject {
             // Every profile now reads the guest RAM from the instance through
             // GuestResources, capped by the iPhone headroom, so the library
             // card, the RAM editor and the QEMU arguments all agree.
+            let isLinuxImport = brand == .linux && (localFile != nil || downloadLink != preset.downloadURL)
             var instance = VirtualPhoneInstance(id: id,
                                                 name: name,
                                                 brand: brand,
-                                                presetName: preset.title,
+                                                presetName: isLinuxImport ? "Linux / Imported disk" : preset.title,
                                                 ramMB: ramMB,
                                                 storageGB: storageGB,
                                                 diskImagePath: AppPaths.relativePath(for: directory.appendingPathComponent("system.img")),
@@ -720,6 +721,12 @@ final class OneClickProvisioner: NSObject, ObservableObject {
             try FileManager.default.removeItem(at: destination)
         }
         try FileManager.default.copyItem(at: source, to: destination)
+        // The document picker hands back a temporary copy inside this app's
+        // container. Remove it after the copy, so a multi-GB import does not
+        // leave a full duplicate behind.
+        if source.path.hasPrefix(NSHomeDirectory()) {
+            try? FileManager.default.removeItem(at: source)
+        }
         return destination
     }
 

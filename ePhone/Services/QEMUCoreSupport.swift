@@ -94,13 +94,13 @@ struct QEMUCoreReport: Equatable {
 }
 
 enum QEMUCoreError: LocalizedError {
-    case notACore(String)
+    case notACore(String, String)
     case copyFailed(String)
 
     var errorDescription: String? {
         switch self {
-        case .notACore(let name):
-            return "\(name) is not a QEMU core. Choose a file whose name starts with libqemu-system- and ends with .dylib."
+        case .notACore(let name, let expected):
+            return "\(name) is not a QEMU core for this phone. Choose \(expected)."
         case .copyFailed(let detail):
             return "The core file could not be copied: \(detail)"
         }
@@ -264,12 +264,20 @@ enum QEMUCoreSupport {
         return CoreSetupTarget(brand: .linux, architecture: .aarch64, installed: hasAnyCore())
     }
 
-    /// Copies a user-picked dylib into Documents/cores so the bridge can find it.
+    /// Copies a user-picked dylib into Documents/cores so the bridge can find
+    /// it. Only a core whose name matches this phone's architecture and JIT
+    /// mode is accepted, so a wrong-architecture file can never look ready.
     @discardableResult
-    static func importCore(from source: URL, for brand: PhoneBrand) throws -> URL {
+    static func importCore(from source: URL,
+                           for brand: PhoneBrand,
+                           architecture: PhoneArchitecture? = nil) throws -> URL {
         let name = source.lastPathComponent
-        guard name.hasSuffix(".dylib"), name.hasPrefix("libqemu-system-") else {
-            throw QEMUCoreError.notACore(name)
+        let expected = expectedFileName(for: brand, architecture: architecture)
+        let fallback = fallbackFileName(for: brand, architecture: architecture)
+        let expectedText = expected == fallback ? expected : "\(expected) or \(fallback)"
+        guard name.hasSuffix(".dylib"), name.hasPrefix("libqemu-system-"),
+              name == expected || name == fallback else {
+            throw QEMUCoreError.notACore(name, expectedText)
         }
 
         let didAccess = source.startAccessingSecurityScopedResource()
@@ -287,6 +295,12 @@ enum QEMUCoreSupport {
                 try FileManager.default.removeItem(at: destination)
             }
             try FileManager.default.copyItem(at: source, to: destination)
+            // The picker hands back a temporary copy inside this app's
+            // container. Remove it after a successful copy.
+            if source.path.hasPrefix(NSHomeDirectory()),
+               source.standardizedFileURL != destination.standardizedFileURL {
+                try? FileManager.default.removeItem(at: source)
+            }
             return destination
         } catch {
             throw QEMUCoreError.copyFailed(error.localizedDescription)
@@ -305,7 +319,7 @@ enum QEMUCoreSupport {
         }
         guard ephone_qemu_has_framebuffer() == 1 else {
             ephone_qemu_unload_core()
-            return (false, "Core loaded, but it has no framebuffer hook. ePhone cannot show its screen. The core was unloaded. \(message)")
+            return (false, "Core loaded, but it has no frame copy hook (ephone_qemu_copy_frame). ePhone cannot show its screen safely. The core was unloaded. \(message)")
         }
         return (true, message)
     }

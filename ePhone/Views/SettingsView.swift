@@ -152,7 +152,7 @@ struct SettingsView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .disabled(plainFiles)
+        .disabled(plainFiles || fixedIPhone)
         .accessibilityLabel(plainFiles ? "\(instance.name), firmware files, RAM not used" : (fixedIPhone ? "\(instance.name), fixed RAM" : "Change RAM for \(instance.name)"))
     }
 
@@ -168,7 +168,7 @@ struct SettingsView: View {
             parts.append("\(summary.unchanged) already at the recommended RAM")
         }
         if summary.skipped > 0 {
-            parts.append("skipped \(summary.skipped) firmware-file phone\(summary.skipped == 1 ? "" : "s")")
+            parts.append("skipped \(summary.skipped) phone\(summary.skipped == 1 ? "" : "s") with fixed RAM or firmware files")
         }
         if summary.failed > 0 {
             parts.append("\(summary.failed) could not be saved")

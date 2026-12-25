@@ -43,13 +43,14 @@
 //      void ephone_qemu_key(int linuxKeyCode, int down);
 //      void ephone_qemu_hmp(const char *command);
 //
-//  A core built after build 52 exports ephone_qemu_copy_frame. Older cores
-//  still work through ephone_qemu_framebuffer. Each boot uses a fresh bundled
-//  copy of the core (libqemu-system-<arch>-copy2.dylib, -copy3.dylib, ...)
-//  because QEMU cannot be initialised twice in one loaded image.
+//  Every core must export ephone_qemu_copy_frame. Older cores only exported
+//  ephone_qemu_framebuffer, whose bytes cannot be read safely while QEMU runs;
+//  ePhone rejects those cores. A core without the frame copy hook is unloaded
+//  by the app and Boot does not start, because ePhone does not fake a screen.
 //
-//  A core without ephone_qemu_framebuffer is unloaded by the app and Boot does
-//  not start, because ePhone does not fake a screen.
+//  Each boot uses a fresh bundled copy of the core
+//  (libqemu-system-<arch>-copy2.dylib, -copy3.dylib, ...) because QEMU cannot
+//  be initialised twice in one loaded image.
 //
 //  A stock qemu-ios build uses a different loader interface (qemu_ios_*) and
 //  library name. It will not load unless it is built with these hooks.
