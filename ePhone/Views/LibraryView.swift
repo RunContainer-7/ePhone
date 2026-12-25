@@ -22,6 +22,7 @@ struct HomeLibraryView: View {
     @State private var coreSetupArchitecture: PhoneArchitecture = .aarch64
 
     private let docsURL = URL(string: "https://ephone-ios.github.io/ePhone/")!
+    private let discordURL = URL(string: "https://discord.gg/W5KYmvntRf")!
 
     var body: some View {
         NavigationView {
@@ -68,8 +69,11 @@ struct HomeLibraryView: View {
                     Link(destination: docsURL) {
                         Label("Docs and phone notes", systemImage: "book")
                     }
+                    Link(destination: discordURL) {
+                        Label("Discord: support and updates", systemImage: "bubble.left.and.bubble.right")
+                    }
                 } footer: {
-                    Text("Setup steps, storage needs and notes for every system are in the docs.")
+                    Text("Setup steps, storage needs and notes for every system are in the docs. Get help, report bugs, ask for features and hear about updates first on Discord.")
                 }
             }
             .listStyle(.insetGrouped)

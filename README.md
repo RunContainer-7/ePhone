@@ -44,6 +44,10 @@ The IPA is ad-hoc signed, so sign it again with your own Apple ID before you ins
 
 New to ePhone? The [getting started guide](https://ephone-ios.github.io/ePhone/getting-started/) gets you to your first phone. Start with Xubit: it is small and quick.
 
+## Community and support
+
+Join the [ePhone Discord server](https://discord.gg/W5KYmvntRf) for support, bug reports, feature requests and news about new builds. You can also open an issue on [GitHub](https://github.com/ePhone-ios/ePhone/issues).
+
 ## Good to know
 
 - **Space:** totals include the ePhone app (about 386 MB installed). Xubit needs about 1.2 GB, Ubuntu Touch 7.1 GB, LuneOS 2.9 GB, BlackBerry 10 5.0 GB, LineageOS 24 4.0 GB, Windows 10 Mobile 6.2 GB and the GSI presets 10.6 to 22.2 GB. ePhone checks free space before the first download and tells you when to make room. The [space table](https://ephone-ios.github.io/ePhone/data/#space) lists every phone, including Alcatel and Amazon, and what stays on your iPhone.
@@ -51,7 +55,7 @@ New to ePhone? The [getting started guide](https://ephone-ios.github.io/ePhone/g
 - **Image sources:** ePhone links to images on their public homes or uses a file you supply. The owner's terms still apply, so only use images you are allowed to use. The [images page](https://ephone-ios.github.io/ePhone/images/) lists every source and checksum.
 - **One phone at a time.** Phones stop when you leave the emulator screen, because iOS does not let them run in the background.
 - **iPhone 3G:** tap the iPhone tile, then **Download iPhone OS** to fetch Apple's 239 MB firmware or **Import IPSW** to pick your own. Setup needs about 1.5 GB free and keeps about 900 MB. The first boot takes a few minutes; the Home, Power, volume and Silent buttons sit below the screen.
-- **Storage trouble:** if ePhone is using far more space than expected or a partial download was left behind, delete the phone from the Library first. If the space does not return, delete ePhone, install it again and remove its old data folder. You can also report bugs on GitHub.
+- **Storage trouble:** if ePhone is using far more space than expected or a partial download was left behind, delete the phone from the Library first. If the space does not return, delete ePhone, install it again and remove its old data folder. You can also report bugs on [GitHub](https://github.com/ePhone-ios/ePhone/issues) or in the [Discord server](https://discord.gg/W5KYmvntRf).
 - **JIT:** JIT makes emulated phones much faster, roughly 10 to 20 times faster than the interpreter. You can turn it on with AltServer, StikDebug, SideStore or another JIT enabler on a supported iOS version. Without JIT, ePhone uses the interpreter, so give the first boot a little time.
 
 ## Build from source

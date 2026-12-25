@@ -21,6 +21,7 @@ struct SettingsView: View {
     @State private var activeSheet: SettingsSheet?
 
     private let docsURL = URL(string: "https://ephone-ios.github.io/ePhone/")!
+    private let discordURL = URL(string: "https://discord.gg/W5KYmvntRf")!
 
     var body: some View {
         NavigationView {
@@ -29,6 +30,7 @@ struct SettingsView: View {
                 ramSection
                 jitSection
                 storageSection
+                communitySection
                 aboutSection
             }
             .listStyle(.insetGrouped)
@@ -223,6 +225,20 @@ struct SettingsView: View {
             Text("Storage")
         } footer: {
             Text("ePhone data is the size of the phone folders in Documents/ePhones.")
+        }
+    }
+
+    // MARK: - Community
+
+    private var communitySection: some View {
+        Section {
+            Link(destination: discordURL) {
+                Label("Join the Discord server", systemImage: "bubble.left.and.bubble.right")
+            }
+        } header: {
+            Text("Community")
+        } footer: {
+            Text("Get help, report bugs, ask for new features and hear about updates first on the ePhone Discord server.")
         }
     }
 
