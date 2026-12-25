@@ -86,7 +86,7 @@ enum RealSystemsCatalog {
     static let oneUIArchivePage = "https://archive.org/details/oneui-b-6q-16-f-741-bxxu-2-cyd-7-ab-20250415-mystic-gsi"
     static let oxygenOSGSIPage = "https://sourceforge.net/projects/mystic-gsi-updates/files/Oxygen/"
     static let fireOSRepackPage = "https://github.com/worthdoingbadly/fireos-android-emulator-repack"
-    static let ubuntuTouchImagePage = "https://github.com/RunContainer-7/ePhone/releases/tag/ubuntu-touch-x86"
+    static let ubuntuTouchImagePage = "https://github.com/ePhone-ios/ePhone/releases/tag/ubuntu-touch-x86"
     static let windowsPhoneGuide = "https://betawiki.net/wiki/Guide:Windows_10_build_15035_Installation_on_QEMU"
     static let windowsPhoneThread = "https://www.betaarchive.com/forum/viewtopic.php?t=40522"
 

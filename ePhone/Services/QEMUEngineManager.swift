@@ -184,7 +184,13 @@ final class QEMUEngineManager: ObservableObject {
         self.instance = instance
         let initialManifest = DeviceManifest.load(from: instance.directoryURL) ?? DeviceManifest.placeholder(for: instance.brand)
         self.manifest = initialManifest
-        self.displaySize = instance.brand.defaultDisplaySize
+        let manifestWidth = initialManifest.displayWidth > 0 ? CGFloat(initialManifest.displayWidth) : 0
+        let manifestHeight = initialManifest.displayHeight > 0 ? CGFloat(initialManifest.displayHeight) : 0
+        if manifestWidth > 0, manifestHeight > 0 {
+            self.displaySize = CGSize(width: manifestWidth, height: manifestHeight)
+        } else {
+            self.displaySize = instance.brand.defaultDisplaySize
+        }
         self.jitStatus = JITDetector.current()
         self.coreReport = QEMUCoreSupport.report(for: instance.brand,
                                                 architecture: initialManifest.resolvedArchitecture(for: instance.brand))

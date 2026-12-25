@@ -24,16 +24,19 @@ HEADER_DIR = ROOT / "ePhone" / "Services"
 HARNESS = r"""
 #include <stdio.h>
 #include <stdint.h>
+#include <string.h>
 #include "TarGzExtract.h"
 
 int main(int argc, char **argv) {
-    if (argc != 3) {
-        fprintf(stderr, "usage: extractor archive.tar.gz destination\n");
+    if (argc != 3 && argc != 4) {
+        fprintf(stderr, "usage: extractor archive.tar.gz destination [cancel]\n");
         return 2;
     }
     char error[512];
     error[0] = '\0';
-    int64_t count = ephone_extract_tar_gz(argv[1], argv[2], error, sizeof(error));
+    volatile int cancelFlag = (argc == 4 && strcmp(argv[3], "cancel") == 0) ? 1 : 0;
+    const volatile int *flag = argc == 4 ? &cancelFlag : NULL;
+    int64_t count = ephone_extract_tar_gz(argv[1], argv[2], flag, error, sizeof(error));
     if (count < 0) {
         fprintf(stderr, "%s\n", error);
         return 1;
@@ -54,9 +57,12 @@ def make_archive(path: pathlib.Path, entries: list[tuple[str, bytes]]) -> None:
             archive.addfile(info, io.BytesIO(data))
 
 
-def run(extractor: pathlib.Path, archive: pathlib.Path, destination: pathlib.Path):
+def run(extractor: pathlib.Path, archive: pathlib.Path, destination: pathlib.Path, cancel: bool = False):
+    command = [str(extractor), str(archive), str(destination)]
+    if cancel:
+        command.append("cancel")
     return subprocess.run(
-        [str(extractor), str(archive), str(destination)],
+        command,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
@@ -131,7 +137,17 @@ def main() -> int:
         if result.returncode == 0:
             raise SystemExit("truncated gzip archive was accepted")
 
-    print("tar.gz extractor tests passed: valid, PAX long path, unsafe path, truncated gzip")
+        # 4. A set cancellation flag stops the extraction with a cancel message.
+        cancelled_destination = temp / "cancelled-out"
+        result = run(extractor, valid, cancelled_destination, cancel=True)
+        if result.returncode == 0:
+            raise SystemExit("cancelled extraction was accepted")
+        if "Cancelled." not in result.stderr:
+            raise SystemExit(f"cancelled extraction gave the wrong message: {result.stderr.strip()}")
+        if cancelled_destination.exists() and any(cancelled_destination.rglob("*")):
+            raise SystemExit("cancelled extraction wrote files")
+
+    print("tar.gz extractor tests passed: valid, PAX long path, unsafe path, truncated gzip, cancel")
     return 0
 
 

@@ -43,7 +43,10 @@ struct EmulatorScreenView: View {
         }
         .onDisappear {
             isOnScreen = false
-            if isImportingGSI && isDownloadingGSI {
+            // A local GSI import can run for a long time after the sheet or
+            // screen closes. Stop both a download and an unpack/copy so no
+            // partial image is attached after the screen is gone.
+            if isImportingGSI {
                 gsiDownload.cancel()
             }
             engine.powerOff()
@@ -220,12 +223,10 @@ struct EmulatorScreenView: View {
                     Text("Adding the system image. Keep ePhone open.")
                         .font(.system(size: 10, weight: .bold, design: .rounded))
                         .foregroundColor(.white)
-                    if isDownloadingGSI {
-                        Button("Cancel") { gsiDownload.cancel() }
-                            .font(.system(size: 10, weight: .bold, design: .rounded))
-                            .foregroundColor(.orange)
-                            .buttonStyle(PlainButtonStyle())
-                    }
+                    Button("Cancel") { gsiDownload.cancel() }
+                        .font(.system(size: 10, weight: .bold, design: .rounded))
+                        .foregroundColor(.orange)
+                        .buttonStyle(PlainButtonStyle())
                 }
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
@@ -338,11 +339,7 @@ struct EmulatorScreenView: View {
     }
 
     private func ramLabel(_ mb: Int) -> String {
-        if mb >= 1024 {
-            let gb = Double(mb) / 1024.0
-            return gb == gb.rounded() ? String(format: "%.0f GB", gb) : String(format: "%.1f GB", gb)
-        }
-        return "\(mb) MB"
+        SystemMetrics.ramText(mb)
     }
 
     private func infoChip(icon: String, text: String) -> some View {
@@ -401,6 +398,7 @@ struct EmulatorScreenView: View {
             return
         }
         isImportingGSI = true
+        gsiDownload.beginImport()
         let instance = engine.instance
         // The picker copies the file into the app's tmp folder. When the
         // attach fails before it moves the file, delete that copy so a multi-GB
@@ -412,16 +410,22 @@ struct EmulatorScreenView: View {
         let isPickerCopy = url.resolvingSymlinksInPath().path.hasPrefix(prefix)
         DispatchQueue.global(qos: .userInitiated).async {
             do {
-                try GSIImporter.attach(from: url, to: instance)
+                try GSIImporter.attach(from: url, to: instance,
+                                       isCancelled: { gsiDownload.isCancelled })
                 DispatchQueue.main.async { finishGSI(nil) }
             } catch {
                 if isPickerCopy {
                     try? FileManager.default.removeItem(at: url)
                 }
-                DispatchQueue.main.async { finishGSI(error.localizedDescription) }
+                let cancelled = gsiDownload.isCancelled
+                let message = cancelled ? Self.gsiCancelledMessage : error.localizedDescription
+                DispatchQueue.main.async { finishGSI(message) }
             }
         }
     }
+
+    /// Message shown when the user cancels a GSI download or local import.
+    private static let gsiCancelledMessage = "The system image import was cancelled. The phone was not changed."
 
     /// One end for both import paths: close the busy state and show the result.
     private func finishGSI(_ error: String?) {
@@ -431,6 +435,9 @@ struct EmulatorScreenView: View {
         if error == nil {
             hasGSI = true
         }
+        // A cancelled import can finish after the screen closed; do not show
+        // an alert over the library.
+        guard isOnScreen else { return }
         gsiAlertText = error ?? gsiReadyMessage
         showGSIAlert = true
     }
@@ -456,6 +463,7 @@ struct EmulatorScreenView: View {
         let destination = instance.directoryURL.appendingPathComponent("gsi-download.bin")
         let downloader = FirmwareDownloader()
         gsiDownload.downloader = downloader
+        gsiDownload.beginImport()
         isDownloadingGSI = true
         isImportingGSI = true
         DispatchQueue.global(qos: .userInitiated).async {
@@ -499,10 +507,13 @@ struct EmulatorScreenView: View {
             stateLock.unlock()
 
             var failure: String?
+            var succeeded = false
             switch finalResult {
             case .success(let file):
                 do {
-                    try GSIImporter.attach(from: file, to: instance)
+                    try GSIImporter.attach(from: file, to: instance,
+                                           isCancelled: { gsiDownload.isCancelled })
+                    succeeded = true
                 } catch {
                     try? FileManager.default.removeItem(at: file)
                     failure = error.localizedDescription
@@ -512,6 +523,9 @@ struct EmulatorScreenView: View {
                 failure = finalSpaceMessage ?? error.localizedDescription
             case .none:
                 failure = "The download did not start."
+            }
+            if !succeeded && gsiDownload.isCancelled {
+                failure = Self.gsiCancelledMessage
             }
 
             DispatchQueue.main.async { finishGSI(failure) }
@@ -526,11 +540,31 @@ struct EmulatorScreenView: View {
 
 // MARK: - GSI URL sheet
 
-/// Holds the active GSI downloader so the Cancel button can stop it.
+/// Holds the active GSI downloader and a cancelled flag for the import in
+/// progress, so Cancel stops a download and an unpack, copy or convert.
 private final class GSIDownloadHandle: ObservableObject {
     weak var downloader: FirmwareDownloader?
+    private let lock = NSLock()
+    private var cancelled = false
+
+    /// True after the user cancelled the current import.
+    var isCancelled: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return cancelled
+    }
+
+    /// Starts a new import on the main thread before its work begins.
+    func beginImport() {
+        lock.lock()
+        cancelled = false
+        lock.unlock()
+    }
 
     func cancel() {
+        lock.lock()
+        cancelled = true
+        lock.unlock()
         downloader?.cancel()
     }
 }

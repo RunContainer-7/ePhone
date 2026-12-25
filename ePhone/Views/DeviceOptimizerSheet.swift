@@ -111,7 +111,7 @@ struct DeviceOptimizerSheet: View {
             factRow("CPU", "\(profile.cpuCores) cores")
             factRow("iPhone memory", SystemMetrics.memoryText(profile.deviceMemoryMB))
             factRow("Free for ePhone now", profile.availableToAppMB > 0 ? SystemMetrics.memoryText(profile.availableToAppMB) : "Not reported by iOS")
-            factRow("Safe guest memory now", "\(max(256, GuestResources.headroomAvailableMB())) MB")
+            factRow("Safe guest memory now", SystemMetrics.ramText(max(256, GuestResources.headroomAvailableMB())))
             factRow("iOS version", profile.systemVersion)
         }
         .padding(14)

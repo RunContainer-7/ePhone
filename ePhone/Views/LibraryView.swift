@@ -191,6 +191,7 @@ struct HomeLibraryView: View {
             } else {
                 ForEach(store.instances) { instance in
                     DeviceLibraryRow(instance: instance,
+                                     isCloning: store.cloningSourceIDs.contains(instance.id),
                                      onBoot: { bootTarget = instance },
                                      onRAM: { activeSheet = .ram(instance) },
                                      onClone: { clone(instance) },
@@ -234,19 +235,32 @@ struct HomeLibraryView: View {
     }
 
     private func refreshRuntimeState() {
+        // Pick up a JIT core copied into the app's folder in Files.
+        ephone_qemu_reset_jit_probe()
         jitStatus = JITDetector.current()
         // One helper owns the target and status for the banner and Settings.
         let target = QEMUCoreSupport.setupTarget(for: store.instances)
         coreSetupBrand = target.brand
         coreSetupArchitecture = target.architecture
-        coreInstalled = target.installed
+        // An iPhone-only library runs on the engine inside the app and never
+        // needs the QEMU core, so no missing-core banner is shown.
+        let iPhoneOnly = !store.instances.isEmpty && store.instances.allSatisfy { !$0.brand.hasShippedCore }
+        coreInstalled = target.installed || iPhoneOnly
     }
 
     private func clone(_ instance: VirtualPhoneInstance) {
         // The store copies the folder on a background queue and adds the
-        // clone to `instances` on the main thread when the copy is done.
-        store.clone(instance)
-        refreshRuntimeState()
+        // clone to `instances` on the main thread when the copy is done. The
+        // row disables Clone while its id is in cloningSourceIDs.
+        store.clone(instance) { success in
+            refreshRuntimeState()
+            guard !success else { return }
+            let detail = store.lastError ?? "The phone could not be copied."
+            // Let the menu or swipe action close before the alert is shown.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                activeAlert = .message(title: "Could not clone \(instance.name)", message: detail)
+            }
+        }
     }
 
     /// Opens the delete confirmation after the tapped menu or context menu has
@@ -315,6 +329,8 @@ private enum LibrarySheet: Identifiable {
 /// and the long-press menu.
 struct DeviceLibraryRow: View {
     let instance: VirtualPhoneInstance
+    /// True while a clone of this phone is being copied.
+    var isCloning: Bool = false
     let onBoot: () -> Void
     let onRAM: () -> Void
     let onClone: () -> Void
@@ -370,8 +386,9 @@ struct DeviceLibraryRow: View {
                 Label("Change RAM", systemImage: "memorychip")
             }
             Button(action: onClone) {
-                Label("Clone", systemImage: "plus.square.on.square")
+                Label(isCloning ? "Cloning…" : "Clone", systemImage: "plus.square.on.square")
             }
+            .disabled(isCloning)
             Button(role: .destructive, action: onDelete) {
                 Label("Delete", systemImage: "trash")
             }
@@ -381,8 +398,9 @@ struct DeviceLibraryRow: View {
                 Label("Delete", systemImage: "trash")
             }
             Button(action: onClone) {
-                Label("Clone", systemImage: "plus.square.on.square")
+                Label(isCloning ? "Cloning…" : "Clone", systemImage: "plus.square.on.square")
             }
+            .disabled(isCloning)
             Button(action: onRAM) {
                 Label("RAM", systemImage: "memorychip")
             }

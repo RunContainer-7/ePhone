@@ -315,6 +315,8 @@ struct JITStatusSheet: View {
     }
 
     private func refresh(notify: Bool) {
+        // Pick up a JIT core copied into the app's folder in Files.
+        ephone_qemu_reset_jit_probe()
         status = JITDetector.current()
         coreInstalled = coreTarget?.installed ?? QEMUCoreSupport.hasAnyCore()
         let loaded = Self.loadedCoreSummary()

@@ -59,7 +59,19 @@ static int ephoneTarReadExact(gzFile file, uint8_t *buffer, size_t length, size_
     return 0;
 }
 
-static int ephoneTarSkip(gzFile file, uint64_t length, char *errorBuffer, size_t errorBufferSize) {
+static int ephoneTarCancelled(const volatile int *cancelFlag) {
+    return cancelFlag != NULL && *cancelFlag != 0;
+}
+
+static int ephoneTarSkip(gzFile file, uint64_t length, const volatile int *cancelFlag,
+                         char *errorBuffer, size_t errorBufferSize) {
+    if (ephoneTarCancelled(cancelFlag)) {
+        ephoneTarSetError(errorBuffer, errorBufferSize, "Cancelled.");
+        return -1;
+    }
+    if (length == 0) {
+        return 0;
+    }
     uint8_t *scratch = malloc(65536);
     if (scratch == NULL) {
         ephoneTarSetError(errorBuffer, errorBufferSize, "Out of memory while unpacking the archive.");
@@ -68,6 +80,11 @@ static int ephoneTarSkip(gzFile file, uint64_t length, char *errorBuffer, size_t
     uint64_t remaining = length;
     int failed = 0;
     while (remaining > 0) {
+        if (ephoneTarCancelled(cancelFlag)) {
+            ephoneTarSetError(errorBuffer, errorBufferSize, "Cancelled.");
+            failed = 1;
+            break;
+        }
         size_t wanted = (size_t)(remaining < 65536 ? remaining : 65536);
         size_t got = 0;
         if (ephoneTarReadExact(file, scratch, wanted, &got) != 0 || got != wanted) {
@@ -301,6 +318,7 @@ static char *ephoneTarPaxPath(const uint8_t *data, size_t size) {
 
 int64_t ephone_extract_tar_gz(const char *archivePath,
                               const char *destinationPath,
+                              const volatile int *cancelFlag,
                               char *errorBuffer,
                               size_t errorBufferSize) {
     if (errorBuffer != NULL && errorBufferSize > 0) {
@@ -338,6 +356,11 @@ int64_t ephone_extract_tar_gz(const char *archivePath,
     int failed = 0;
 
     while (!failed) {
+        if (ephoneTarCancelled(cancelFlag)) {
+            ephoneTarSetError(errorBuffer, errorBufferSize, "Cancelled.");
+            failed = 1;
+            break;
+        }
         size_t got = 0;
         if (ephoneTarReadExact(file, header, 512, &got) != 0) {
             int zlibError = 0;
@@ -402,7 +425,7 @@ int64_t ephone_extract_tar_gz(const char *archivePath,
             }
             free(pendingLongName);
             pendingLongName = longName;
-            if (ephoneTarSkip(file, padding, errorBuffer, errorBufferSize) != 0) {
+            if (ephoneTarSkip(file, padding, cancelFlag, errorBuffer, errorBufferSize) != 0) {
                 failed = 1;
             }
             continue;
@@ -427,11 +450,11 @@ int64_t ephone_extract_tar_gz(const char *archivePath,
                     pendingLongName = paxPath;
                 }
                 free(pax);
-            } else if (ephoneTarSkip(file, size, errorBuffer, errorBufferSize) != 0) {
+            } else if (ephoneTarSkip(file, size, cancelFlag, errorBuffer, errorBufferSize) != 0) {
                 failed = 1;
                 break;
             }
-            if (ephoneTarSkip(file, padding, errorBuffer, errorBufferSize) != 0) {
+            if (ephoneTarSkip(file, padding, cancelFlag, errorBuffer, errorBufferSize) != 0) {
                 failed = 1;
             }
             continue;
@@ -472,7 +495,7 @@ int64_t ephone_extract_tar_gz(const char *archivePath,
                 failed = 1;
                 break;
             }
-            if (ephoneTarSkip(file, size + padding, errorBuffer, errorBufferSize) != 0) {
+            if (ephoneTarSkip(file, size + padding, cancelFlag, errorBuffer, errorBufferSize) != 0) {
                 failed = 1;
             }
             continue;
@@ -505,6 +528,11 @@ int64_t ephone_extract_tar_gz(const char *archivePath,
             }
             uint64_t remaining = size;
             while (remaining > 0) {
+                if (ephoneTarCancelled(cancelFlag)) {
+                    ephoneTarSetError(errorBuffer, errorBufferSize, "Cancelled.");
+                    failed = 1;
+                    break;
+                }
                 size_t wanted = (size_t)(remaining < 262144 ? remaining : 262144);
                 size_t received = 0;
                 if (ephoneTarReadExact(file, buffer, wanted, &received) != 0 || received != wanted) {
@@ -542,7 +570,7 @@ int64_t ephone_extract_tar_gz(const char *archivePath,
             }
             chmod(outputPath, 0644);
             fileCount++;
-            if (ephoneTarSkip(file, padding, errorBuffer, errorBufferSize) != 0) {
+            if (ephoneTarSkip(file, padding, cancelFlag, errorBuffer, errorBufferSize) != 0) {
                 failed = 1;
             }
             continue;
@@ -550,7 +578,7 @@ int64_t ephone_extract_tar_gz(const char *archivePath,
 
         // Links and other special entries are skipped; the images we need are
         // regular files.
-        if (ephoneTarSkip(file, size + padding, errorBuffer, errorBufferSize) != 0) {
+        if (ephoneTarSkip(file, size + padding, cancelFlag, errorBuffer, errorBufferSize) != 0) {
             failed = 1;
         }
     }
@@ -558,6 +586,11 @@ int64_t ephone_extract_tar_gz(const char *archivePath,
     // Drain the rest of the gzip stream so zlib checks the CRC and trailer.
     if (!failed) {
         for (;;) {
+            if (ephoneTarCancelled(cancelFlag)) {
+                ephoneTarSetError(errorBuffer, errorBufferSize, "Cancelled.");
+                failed = 1;
+                break;
+            }
             int drained = gzread(file, buffer, 262144);
             if (drained < 0) {
                 int zlibError = 0;

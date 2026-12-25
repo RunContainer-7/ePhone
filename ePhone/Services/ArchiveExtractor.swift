@@ -442,7 +442,8 @@ struct ArchiveExtractor {
                                  sourceOffset: dataOffset,
                                  compressedSize: entry.compressedSize,
                                  destinationPath: destination.path,
-                                 expectedSize: entry.uncompressedSize)
+                                 expectedSize: entry.uncompressedSize,
+                                 isCancelled: isCancelled)
             default:
                 throw ArchiveError.unsupportedArchive("ZIP compression method \(entry.method) is not supported.")
             }
@@ -563,7 +564,8 @@ struct ArchiveExtractor {
                                      sourceOffset: dataOffset,
                                      compressedSize: compressedSize,
                                      destinationPath: destination.path,
-                                     expectedSize: uncompressedSize)
+                                     expectedSize: uncompressedSize,
+                                     isCancelled: isCancelled)
                 default:
                     throw ArchiveError.unsupportedArchive("ZIP compression method \(method) is not supported.")
                 }
@@ -580,7 +582,9 @@ struct ArchiveExtractor {
                                      sourceOffset: UInt64,
                                      compressedSize: UInt64,
                                      destinationPath: String,
-                                     expectedSize: UInt64) throws {
+                                     expectedSize: UInt64,
+                                     isCancelled: (() -> Bool)? = nil) throws {
+        let cancelFlag = isCancelled.map { ExtractionCancelFlag(isCancelled: $0) }
         var errorBuffer = [CChar](repeating: 0, count: 512)
         let written = sourcePath.withCString { source in
             destinationPath.withCString { destination in
@@ -589,11 +593,15 @@ struct ArchiveExtractor {
                                    compressedSize,
                                    destination,
                                    expectedSize,
+                                   immutablePointer(cancelFlag?.pointer),
                                    &errorBuffer,
                                    errorBuffer.count)
             }
         }
         if written < 0 {
+            if cancelFlag?.isSet == true {
+                throw ArchiveError.cancelled
+            }
             let message = String(cString: errorBuffer)
             throw mapDecoderError(message.isEmpty ? "The DEFLATE stream is damaged." : message)
         }
@@ -680,6 +688,96 @@ struct ArchiveExtractor {
     /// Largest compressed XZ archive accepted by the in-memory decoder.
     private static let maxXZCompressedBytes: Int64 = 512_000_000
 
+    /// Largest uncompressed XZ payload the in-memory decoder may produce. A
+    /// small XZ file can name a huge output, so the stream index is checked
+    /// before the decoder allocates memory for it.
+    private static let maxXZUncompressedBytes: Int64 = 1_500_000_000
+
+    private static func rejectIfXZBomb(archive: URL) throws {
+        guard let uncompressed = xzUncompressedSize(of: archive),
+              uncompressed > maxXZUncompressedBytes else { return }
+        let megabytes = uncompressed / 1_000_000
+        throw ArchiveError.unsupportedArchive("This XZ archive unpacks to about \(megabytes) MB, which is too large to unpack in memory. Unpack the file on a computer and import the image.")
+    }
+
+    /// Reads the uncompressed size from the XZ stream index (footer, then
+    /// index records). Returns nil when the footer cannot be parsed, so an
+    /// unusual but valid archive still goes to the decoder.
+    private static func xzUncompressedSize(of url: URL) -> Int64? {
+        let fileSize = ArchiveExtractor.fileSize(url)
+        guard fileSize >= 24, let handle = try? FileHandle(forReadingFrom: url) else { return nil }
+        defer { try? handle.close() }
+        let footerLength = 12
+        guard let footer = try? read(handle: handle, offset: fileSize - Int64(footerLength), length: footerLength),
+              footer.count == footerLength, footer[10] == 0x59, footer[11] == 0x5A else { return nil }
+        let backward = Int64(readUInt32(footer, 4))
+        let indexSize = (backward + 1) * 4
+        guard indexSize >= 8, indexSize <= 1 << 20, indexSize + Int64(footerLength) <= fileSize else { return nil }
+        guard let index = try? read(handle: handle,
+                                    offset: fileSize - Int64(footerLength) - indexSize,
+                                    length: Int(indexSize)), index.count == Int(indexSize) else { return nil }
+        // Index: indicator byte 0x00, record count (VLI), then pairs of
+        // unpadded size and uncompressed size (VLI), then padding and CRC32.
+        guard index[0] == 0 else { return nil }
+        var cursor = 1
+        guard let count = readXZVarInt(index, &cursor), count > 0, count <= 1_000_000 else { return nil }
+        var total: Int64 = 0
+        for _ in 0..<count {
+            guard readXZVarInt(index, &cursor) != nil,
+                  let uncompressed = readXZVarInt(index, &cursor) else { return nil }
+            guard uncompressed <= UInt64(Int64.max) else { return Int64.max }
+            let (sum, overflow) = total.addingReportingOverflow(Int64(uncompressed))
+            total = overflow ? Int64.max : sum
+            if total > maxXZUncompressedBytes { return total }
+        }
+        return total
+    }
+
+    private static func readXZVarInt(_ data: Data, _ offset: inout Int) -> UInt64? {
+        var value: UInt64 = 0
+        var shift: UInt64 = 0
+        for _ in 0..<9 {
+            guard offset >= 0, offset < data.count else { return nil }
+            let byte = data[offset]
+            offset += 1
+            value |= UInt64(byte & 0x7F) << shift
+            if byte & 0x80 == 0 { return value }
+            shift += 7
+        }
+        return nil
+    }
+
+    /// Presents a C cancellation flag as the read-only pointer the decoders
+    /// take.
+    private static func immutablePointer(_ pointer: UnsafeMutablePointer<Int32>?) -> UnsafePointer<Int32>? {
+        pointer.map { UnsafePointer($0) }
+    }
+
+    /// Gives an extensionless unpacked disk a normal image extension by
+    /// looking at its first bytes, so installers and pickers recognise it.
+    private static func nameUnpackedImage(_ url: URL) -> URL {
+        guard url.pathExtension.isEmpty else { return url }
+        var isQCOW2 = false
+        if let handle = try? FileHandle(forReadingFrom: url) {
+            if let magic = try? handle.read(upToCount: 4), magic.count == 4 {
+                let bytes = [UInt8](magic)
+                isQCOW2 = bytes[0] == 0x51 && bytes[1] == 0x46 && bytes[2] == 0x49 && bytes[3] == 0xFB
+            }
+            try? handle.close()
+        }
+        let renamed = url.deletingLastPathComponent()
+            .appendingPathComponent(url.lastPathComponent + (isQCOW2 ? ".qcow2" : ".img"))
+        if FileManager.default.fileExists(atPath: renamed.path) {
+            try? FileManager.default.removeItem(at: renamed)
+        }
+        do {
+            try FileManager.default.moveItem(at: url, to: renamed)
+            return renamed
+        } catch {
+            return url
+        }
+    }
+
     private static func unxz(archive: URL,
                              to directory: URL,
                              progress: @escaping (Double) -> Void,
@@ -689,6 +787,7 @@ struct ArchiveExtractor {
         guard compressedSize > 0, compressedSize < maxXZCompressedBytes else {
             throw ArchiveError.unsupportedArchive("XZ archives larger than 512 MB are not supported in memory. Unpack the file on a computer and import the image.")
         }
+        try rejectIfXZBomb(archive: archive)
 
         progress(0.1)
         let data: Data
@@ -717,9 +816,10 @@ struct ArchiveExtractor {
         } catch {
             throw mapWriteError(error)
         }
+        let result = nameUnpackedImage(destination)
 
         progress(1.0)
-        return [destination]
+        return [result]
     }
 
     // MARK: - TAR.GZ
@@ -731,12 +831,16 @@ struct ArchiveExtractor {
         if isCancelled?() == true { throw ArchiveError.cancelled }
         progress(0.05)
         var errorBuffer = [CChar](repeating: 0, count: 512)
+        let cancelFlag = isCancelled.map { ExtractionCancelFlag(isCancelled: $0) }
         let count = archive.path.withCString { source in
             directory.path.withCString { destination in
-                ephone_extract_tar_gz(source, destination, &errorBuffer, errorBuffer.count)
+                ephone_extract_tar_gz(source, destination, immutablePointer(cancelFlag?.pointer), &errorBuffer, errorBuffer.count)
             }
         }
         if count < 0 {
+            if cancelFlag?.isSet == true {
+                throw ArchiveError.cancelled
+            }
             let message = String(cString: errorBuffer)
             throw mapDecoderError(message.isEmpty ? "The tar.gz archive could not be unpacked." : message)
         }
@@ -763,18 +867,23 @@ struct ArchiveExtractor {
             : archive.lastPathComponent + ".out"
         let destination = directory.appendingPathComponent(name)
         var errorBuffer = [CChar](repeating: 0, count: 512)
+        let cancelFlag = isCancelled.map { ExtractionCancelFlag(isCancelled: $0) }
         let written = archive.path.withCString { source in
             destination.path.withCString { target in
-                ephone_gunzip_file(source, target, &errorBuffer, errorBuffer.count)
+                ephone_gunzip_file(source, target, immutablePointer(cancelFlag?.pointer), &errorBuffer, errorBuffer.count)
             }
         }
         if written < 0 {
+            if cancelFlag?.isSet == true {
+                throw ArchiveError.cancelled
+            }
             let message = String(cString: errorBuffer)
             throw mapDecoderError(message.isEmpty ? "The gzip file is damaged." : message)
         }
         if isCancelled?() == true { throw ArchiveError.cancelled }
+        let result = nameUnpackedImage(destination)
         progress(1.0)
-        return [destination]
+        return [result]
     }
 
     // MARK: - TAR.XZ
@@ -792,6 +901,7 @@ struct ArchiveExtractor {
         guard compressedSize > 0, compressedSize < maxXZCompressedBytes else {
             throw ArchiveError.unsupportedArchive("tar.xz archives larger than 512 MB are not supported in memory. Unpack the file on a computer and import the files.")
         }
+        try rejectIfXZBomb(archive: archive)
         progress(0.1)
         let data: Data
         do {
@@ -899,5 +1009,42 @@ struct ArchiveExtractor {
             let value = buffer.loadUnaligned(fromByteOffset: offset, as: UInt64.self)
             return UInt64(littleEndian: value)
         }
+    }
+}
+
+/// Sets a C-visible flag when the Swift cancellation check says stop, so a C
+/// decoder that is streaming one large entry ends without waiting for the
+/// entry to finish.
+private final class ExtractionCancelFlag {
+    let pointer: UnsafeMutablePointer<Int32>
+    private let timer: DispatchSourceTimer
+    private let queue: DispatchQueue
+
+    var isSet: Bool {
+        pointer.pointee != 0
+    }
+
+    init(isCancelled: @escaping () -> Bool) {
+        let cancelQueue = DispatchQueue(label: "com.ephone.extract.cancel")
+        queue = cancelQueue
+        pointer = UnsafeMutablePointer<Int32>.allocate(capacity: 1)
+        pointer.initialize(to: 0)
+        let source = DispatchSource.makeTimerSource(queue: cancelQueue)
+        source.schedule(deadline: .now() + .milliseconds(100), repeating: .milliseconds(100))
+        source.setEventHandler { [pointer] in
+            if pointer.pointee == 0 && isCancelled() {
+                pointer.pointee = 1
+            }
+        }
+        source.resume()
+        timer = source
+    }
+
+    deinit {
+        timer.setEventHandler {}
+        timer.cancel()
+        queue.sync {}
+        pointer.deinitialize(count: 1)
+        pointer.deallocate()
     }
 }

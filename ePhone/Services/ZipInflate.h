@@ -19,6 +19,7 @@ int64_t ephone_inflate_raw(const char *sourcePath,
                            uint64_t compressedSize,
                            const char *destinationPath,
                            uint64_t expectedSize,
+                           const volatile int * _Nullable cancelFlag,
                            char * _Nullable errorBuffer,
                            size_t errorBufferSize);
 
@@ -28,6 +29,7 @@ int64_t ephone_inflate_raw(const char *sourcePath,
 /// failure.
 int64_t ephone_gunzip_file(const char *sourcePath,
                            const char *destinationPath,
+                           const volatile int * _Nullable cancelFlag,
                            char * _Nullable errorBuffer,
                            size_t errorBufferSize);
 

@@ -55,6 +55,15 @@ enum AppPaths {
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true, attributes: nil)
     }
 
+    /// Asks iCloud not to back up a folder of large, replaceable files such as
+    /// phone disks and imported cores.
+    static func excludeFromBackup(_ url: URL) {
+        var target = url
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? target.setResourceValues(values)
+    }
+
     /// Free space on the device in bytes.
     static func freeSpaceBytes() -> Int64 {
         do {

@@ -66,7 +66,7 @@ struct SettingsView: View {
             InfoRow(title: "Memory", value: SystemMetrics.memoryText(profile.deviceMemoryMB))
             InfoRow(title: "Free for ePhone",
                     value: profile.availableToAppMB > 0 ? SystemMetrics.memoryText(profile.availableToAppMB) : "Not reported")
-            InfoRow(title: "Safe guest memory", value: SystemMetrics.ramText(max(0, profile.safeGuestHeadroomMB)))
+            InfoRow(title: "Safe guest memory", value: SystemMetrics.ramText(max(256, GuestResources.headroomAvailableMB())))
         } header: {
             Text("This iPhone")
         } footer: {

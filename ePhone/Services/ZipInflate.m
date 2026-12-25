@@ -33,6 +33,7 @@ int64_t ephone_inflate_raw(const char *sourcePath,
                            uint64_t compressedSize,
                            const char *destinationPath,
                            uint64_t expectedSize,
+                           const volatile int *cancelFlag,
                            char *errorBuffer,
                            size_t errorBufferSize) {
     if (sourcePath == NULL || destinationPath == NULL) {
@@ -94,6 +95,11 @@ int64_t ephone_inflate_raw(const char *sourcePath,
     int failure = 0;
 
     while (1) {
+        if (cancelFlag != NULL && *cancelFlag != 0) {
+            failure = 1;
+            ephoneSetInflateError(errorBuffer, errorBufferSize, @"Cancelled.");
+            break;
+        }
         if (stream.avail_in == 0 && remaining > 0) {
             size_t wanted = (size_t)MIN(remaining, (uint64_t)bufferSize);
             size_t received = fread(input, 1, wanted, source);
@@ -181,6 +187,7 @@ int64_t ephone_inflate_raw(const char *sourcePath,
 
 int64_t ephone_gunzip_file(const char *sourcePath,
                            const char *destinationPath,
+                           const volatile int *cancelFlag,
                            char *errorBuffer,
                            size_t errorBufferSize) {
     if (sourcePath == NULL || destinationPath == NULL) {
@@ -215,6 +222,11 @@ int64_t ephone_gunzip_file(const char *sourcePath,
     uint64_t written = 0;
     int failure = 0;
     for (;;) {
+        if (cancelFlag != NULL && *cancelFlag != 0) {
+            ephoneSetInflateError(errorBuffer, errorBufferSize, @"Cancelled.");
+            failure = 1;
+            break;
+        }
         int received = gzread(source, buffer, (unsigned int)bufferSize);
         if (received < 0) {
             int zlibError = 0;

@@ -26,9 +26,19 @@ struct DeviceBezelView<Screen: View>: View {
         self.screen = screen()
     }
 
+    /// Width / height of the live guest display. The bezel screen matches the
+    /// real guest frame, so presets with a different shape from the brand's
+    /// default (Alcatel 320x480, Amazon 1920x1200, x86 1024x768) fit the
+    /// picture without bars or a stretched picture.
+    private var guestAspect: CGFloat? {
+        let size = engine.displaySize
+        guard size.width > 0, size.height > 0 else { return nil }
+        return size.width / size.height
+    }
+
     var body: some View {
         GeometryReader { geometry in
-            let layout = BezelLayout(brand: brand, available: geometry.size)
+            let layout = BezelLayout(brand: brand, available: geometry.size, aspect: guestAspect)
 
             ZStack {
                 housing(layout: layout)
@@ -301,7 +311,9 @@ struct BezelLayout {
     let housingRadius: CGFloat
     let screenRadius: CGFloat
 
-    init(brand: PhoneBrand, available: CGSize) {
+    /// `aspect` is the guest screen width / height. When it is nil or not
+    /// positive, the brand's default screen shape is used.
+    init(brand: PhoneBrand, available: CGSize, aspect guestAspect: CGFloat? = nil) {
         let side: CGFloat = brand == .iphone ? 20 : 13
         let top: CGFloat = brand == .iphone ? 46 : 24
         let bottom: CGFloat = {
@@ -314,7 +326,12 @@ struct BezelLayout {
 
         let usableWidth = max(available.width - 16, 150)
         let usableHeight = max(available.height - 16, 260)
-        let aspect = brand.screenAspect
+        let aspect: CGFloat
+        if let guestAspect = guestAspect, guestAspect > 0 {
+            aspect = guestAspect
+        } else {
+            aspect = brand.screenAspect
+        }
 
         var height = usableHeight - top - bottom
         var width = height * aspect

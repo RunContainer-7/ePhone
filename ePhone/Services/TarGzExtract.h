@@ -21,10 +21,12 @@ extern "C" {
 /// Extracts a gzip-compressed tar archive at `archivePath` into
 /// `destinationPath`. Regular files and folders are restored; links and
 /// device nodes are skipped. Unsafe paths (absolute or with "..") fail the
-/// whole extraction. Returns the number of regular files written, or -1 on
-/// failure with a message in `errorBuffer`.
+/// whole extraction. When `cancelFlag` is not NULL and becomes non-zero, the
+/// extraction stops with the message "Cancelled.". Returns the number of
+/// regular files written, or -1 on failure with a message in `errorBuffer`.
 int64_t ephone_extract_tar_gz(const char *archivePath,
                               const char *destinationPath,
+                              const volatile int *cancelFlag,
                               char *errorBuffer,
                               size_t errorBufferSize);
 

@@ -92,7 +92,7 @@ enum FirmwareFormat: String, Codable, CaseIterable {
         case .ipsw:
             return ["ipsw"]
         case .img:
-            return ["img", "qcow2", "vmdk", "zip", "xz", "tar", "gz", "tgz"]
+            return ["img", "qcow2", "vmdk", "zip", "xz", "gz", "tgz"]
         case .bin:
             return ["bin", "img", "vmdk", "zip", "xz"]
         case .vhd:
@@ -685,7 +685,7 @@ struct FirmwareCatalogItem: Identifiable, Codable, Hashable {
             path = String(path.dropLast("/download".count))
         }
         let extensionName = (path as NSString).pathExtension.lowercased()
-        let known = ["zip", "ipsw", "xz", "img", "bin", "qcow2", "iso", "vhd", "vhdx", "vmdk", "tar", "gz"]
+        let known = ["zip", "ipsw", "xz", "img", "bin", "qcow2", "iso", "vhd", "vhdx", "vmdk", "gz"]
         return known.contains(extensionName)
     }
 
@@ -717,7 +717,7 @@ enum FirmwareCatalog {
         brand: .quantumOS,
         title: "Xubit / QuantumOS 1.0 (Free phone)",
         version: "QuantumOS 1.0 · ARM64",
-        downloadURL: "https://github.com/RunContainer-7/ePhone/releases/download/quantumos-v2/QuantumOS-1.0-arm64.zip",
+        downloadURL: "https://github.com/ePhone-ios/ePhone/releases/download/quantumos-v2/QuantumOS-1.0-arm64.zip",
         archiveType: .zip,
         sizeMB: 16,
         qemuArgs: [],

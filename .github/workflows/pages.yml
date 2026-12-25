@@ -30,6 +30,9 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Check the docs
+        run: python3 scripts/docs-tool.py check
+
       - name: Configure Pages
         uses: actions/configure-pages@v5
         with:

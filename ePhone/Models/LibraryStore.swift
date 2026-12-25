@@ -30,11 +30,16 @@ struct RAMOptimisationSummary {
 final class LibraryStore: ObservableObject {
     @Published private(set) var instances: [VirtualPhoneInstance] = []
     @Published private(set) var lastError: String?
+    /// Source phones with a clone running now. The row disables Clone while
+    /// its id is in this set, so one tap cannot start two copies.
+    @Published private(set) var cloningSourceIDs: Set<UUID> = []
     /// Message for the one-time RAM tuning banner shown after an update.
     @Published var autotuneNotice: String?
 
     private let fileManager = FileManager.default
     private static let ramAutotuneKey = "ephone.ramAutotuneBuild"
+    /// Clone names reserved by copies still in progress.
+    private var pendingCloneNames: Set<String> = []
 
     init() {
         reload(cleanupOrphans: true)
@@ -48,6 +53,7 @@ final class LibraryStore: ObservableObject {
     func reload(cleanupOrphans: Bool = false) {
         do {
             try AppPaths.ensureDirectory(AppPaths.ephonesRoot)
+            AppPaths.excludeFromBackup(AppPaths.ephonesRoot)
             let folders = try fileManager.contentsOfDirectory(at: AppPaths.ephonesRoot,
                                                               includingPropertiesForKeys: [.isDirectoryKey],
                                                               options: [.skipsHiddenFiles])
@@ -75,6 +81,12 @@ final class LibraryStore: ObservableObject {
                     }
                     continue
                 }
+                // The folder name and the manifest id must agree. A copied or
+                // renamed folder must not point at (and later delete or boot)
+                // another phone's folder. Skip it and leave its files alone.
+                guard folder.lastPathComponent.caseInsensitiveCompare(instance.id.uuidString) == .orderedSame else {
+                    continue
+                }
                 // A completed phone should not keep the in-progress marker.
                 let marker = folder.appendingPathComponent(".inprogress")
                 if fileManager.fileExists(atPath: marker.path) {
@@ -98,9 +110,34 @@ final class LibraryStore: ObservableObject {
     }
 
     /// Removes files an interrupted GSI add or download left in a phone
-    /// folder. Called only at launch, when no import can be running.
+    /// folder. Called only at launch, when no import can be running. A valid
+    /// gsi-old.img without gsi.img is the phone's only image, so it is put
+    /// back as gsi.img instead of being deleted.
     private func removeInterruptedWork(in folder: URL) {
-        for name in ["gsi-staging", "gsi-new.img", "gsi-old.img", "gsi-download.bin"] {
+        let destination = folder.appendingPathComponent(GSIImporter.fileName)
+        let backup = folder.appendingPathComponent("gsi-old.img")
+        let hasDestination = fileManager.fileExists(atPath: destination.path)
+        let hasBackup = fileManager.fileExists(atPath: backup.path)
+        if let manifest = DeviceManifest.load(from: folder) {
+            let manifestUsesGSI = !(manifest.gsiDisk ?? "").isEmpty
+            if !manifestUsesGSI {
+                // The manifest has no GSI, so a leftover image is an orphan
+                // from an interrupted import and only holds space.
+                if hasDestination { try? fileManager.removeItem(at: destination) }
+                if hasBackup { try? fileManager.removeItem(at: backup) }
+            } else if !hasDestination, hasBackup {
+                // The import stopped after setting the old image aside. Put
+                // it back so the phone keeps its system image.
+                try? fileManager.moveItem(at: backup, to: destination)
+            } else if hasDestination, hasBackup {
+                // The new import finished and the old image is no longer used.
+                try? fileManager.removeItem(at: backup)
+            }
+        } else if !hasDestination, hasBackup {
+            // No readable manifest: recover the only image left.
+            try? fileManager.moveItem(at: backup, to: destination)
+        }
+        for name in ["gsi-staging", "gsi-new.img", "gsi-download.bin"] {
             let url = folder.appendingPathComponent(name)
             if fileManager.fileExists(atPath: url.path) {
                 try? fileManager.removeItem(at: url)
@@ -186,19 +223,30 @@ final class LibraryStore: ObservableObject {
     /// the clone when it is complete. Big phones (6 GB or more) never block
     /// the main thread, and a failed or interrupted clone leaves no folder:
     /// the copy is staged in a hidden folder and renamed into place last.
-    func clone(_ instance: VirtualPhoneInstance) {
+    /// `completion` runs on the main thread with true when the clone was added
+    /// and false when it failed (`lastError` says why). A second tap on a phone
+    /// whose clone is still running is ignored.
+    func clone(_ instance: VirtualPhoneInstance, completion: ((Bool) -> Void)? = nil) {
+        guard !cloningSourceIDs.contains(instance.id) else { return }
         let source = instance.directoryURL
         guard fileManager.fileExists(atPath: source.path) else {
             lastError = "The phone folder is missing."
+            completion?(false)
             return
         }
         let newID = UUID()
         let cloneName = uniqueName(for: "\(instance.name) Copy")
+        pendingCloneNames.insert(cloneName)
+        cloningSourceIDs.insert(instance.id)
+        let sourceID = instance.id
         let staging = AppPaths.ephonesRoot.appendingPathComponent(".clone-\(newID.uuidString)")
         let bytes = directorySize(source)
         let free = AppPaths.freeSpaceBytes()
         if free > 0, free < bytes + 256 * 1_048_576 {
             lastError = LibraryStoreError.cannotClone("not enough free space. Free some space and try again.").localizedDescription
+            pendingCloneNames.remove(cloneName)
+            cloningSourceIDs.remove(instance.id)
+            completion?(false)
             return
         }
         lastError = nil
@@ -221,18 +269,34 @@ final class LibraryStore: ObservableObject {
                 try data.write(to: staging.appendingPathComponent("instance.json"), options: .atomic)
                 let destination = AppPaths.directory(for: newID)
                 try self.fileManager.moveItem(at: staging, to: destination)
+                AppPaths.excludeFromBackup(destination)
                 DispatchQueue.main.async {
-                    self.instances.insert(copy, at: 0)
-                    self.lastError = nil
+                    self.finishClone(sourceID: sourceID, copy: copy, name: cloneName, error: nil, completion: completion)
                 }
             } catch {
                 try? self.fileManager.removeItem(at: staging)
                 let message = LibraryStoreError.cannotClone(error.localizedDescription).localizedDescription
                 DispatchQueue.main.async {
-                    self.lastError = message
+                    self.finishClone(sourceID: sourceID, copy: nil, name: cloneName, error: message, completion: completion)
                 }
             }
         }
+    }
+
+    /// Ends a clone on the main thread: clears the busy state, adds the copy
+    /// once, records the result and tells the caller.
+    private func finishClone(sourceID: UUID,
+                             copy: VirtualPhoneInstance?,
+                             name: String,
+                             error: String?,
+                             completion: ((Bool) -> Void)?) {
+        pendingCloneNames.remove(name)
+        cloningSourceIDs.remove(sourceID)
+        if let copy = copy, !instances.contains(where: { $0.id == copy.id }) {
+            instances.insert(copy, at: 0)
+        }
+        lastError = error
+        completion?(error == nil)
     }
 
     /// Total size of all files in a folder, in bytes.
@@ -357,9 +421,10 @@ final class LibraryStore: ObservableObject {
         autotuneNotice = nil
     }
 
-    /// A name that does not collide with an existing device.
+    /// A name that does not collide with an existing device or a clone that
+    /// is still being copied.
     func uniqueName(for base: String) -> String {
-        let existing = Set(instances.map { $0.name })
+        let existing = Set(instances.map { $0.name }).union(pendingCloneNames)
         if !existing.contains(base) {
             return base
         }

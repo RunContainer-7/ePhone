@@ -105,6 +105,12 @@ struct IPhoneSetupView: View {
                             .font(.footnote)
                             .foregroundColor(.orange)
                             .fixedSize(horizontal: false, vertical: true)
+                        if saveError != nil, let instance = installer.createdInstance,
+                           savedInstanceID != instance.id {
+                            Button(action: { attemptSaveIPhone(instance) }) {
+                                Label("Save the phone again", systemImage: "arrow.clockwise")
+                            }
+                        }
                     } header: {
                         Text("Setup stopped")
                     }
@@ -140,19 +146,7 @@ struct IPhoneSetupView: View {
         .onChange(of: installer.phase) { phase in
             guard phase == .finished, let instance = installer.createdInstance else { return }
             guard savedInstanceID != instance.id else { return }
-            if store.save(instance) {
-                savedInstanceID = instance.id
-                saveError = nil
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-                    if let onDone = onDone {
-                        onDone()
-                    } else {
-                        presentationMode.wrappedValue.dismiss()
-                    }
-                }
-            } else {
-                saveError = store.lastError ?? "The phone could not be saved. Free some space and try again."
-            }
+            attemptSaveIPhone(instance)
         }
         .sheet(isPresented: $showPicker) {
             IPSWDocumentPicker(onPick: { url in
@@ -161,6 +155,37 @@ struct IPhoneSetupView: View {
             }, onCancel: {
                 showPicker = false
             })
+        }
+    }
+
+    /// Adds the finished phone to the library. When the store write fails,
+    /// reload the library first: the installer already wrote instance.json in
+    /// the phone folder, so a phone the store can now load counts as saved.
+    /// Otherwise the error stays and the Save the phone again button retries.
+    private func attemptSaveIPhone(_ instance: VirtualPhoneInstance) {
+        if store.save(instance) {
+            finishIPhoneSave(instance)
+            return
+        }
+        let writeError = store.lastError
+        store.reload()
+        if store.instances.contains(where: { $0.id == instance.id }) {
+            finishIPhoneSave(instance)
+            return
+        }
+        saveError = writeError ?? "The phone could not be saved. Free some space and try again."
+    }
+
+    /// Ends a saved setup: closes the screen once the library is refreshed.
+    private func finishIPhoneSave(_ instance: VirtualPhoneInstance) {
+        savedInstanceID = instance.id
+        saveError = nil
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+            if let onDone = onDone {
+                onDone()
+            } else {
+                presentationMode.wrappedValue.dismiss()
+            }
         }
     }
 

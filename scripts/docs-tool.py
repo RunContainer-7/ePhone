@@ -319,6 +319,16 @@ def check_links() -> int:
             problems.append(f"missing IPA: download/{name}")
         elif hashlib.sha256(ipa.read_bytes()).hexdigest() != digest:
             problems.append(f"download/SHA256.txt does not match {name}")
+        download_page = DOCS / "download" / "index.html"
+        if not download_page.exists():
+            problems.append("missing download/index.html")
+        elif ipa.exists():
+            page_html = download_page.read_text(encoding="utf-8")
+            if digest and f'id="sha-value">{digest}<' not in page_html:
+                problems.append("download page SHA-256 does not match SHA256.txt")
+            size_text = f"{ipa.stat().st_size:,}"
+            if f"The file is {size_text} bytes" not in page_html:
+                problems.append(f"download page file size does not match {name} ({size_text} bytes)")
 
     sitemap = (DOCS / "sitemap.xml").read_text(encoding="utf-8")
     for name in PAGES:
@@ -336,7 +346,7 @@ def check_links() -> int:
         for problem in problems:
             print("  -", problem)
         return 1
-    print(f"docs check ok: {len(files)} pages, local links, redirects and IPA verified")
+    print(f"docs check ok: {len(files)} pages, local links, redirects, IPA and download page verified")
     return 0
 
 

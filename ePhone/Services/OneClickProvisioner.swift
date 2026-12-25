@@ -793,8 +793,11 @@ final class OneClickProvisioner: NSObject, ObservableObject {
         }
         let margin: Int64 = 256 * 1_048_576
         let free = AppPaths.freeSpaceBytes()
-        if free > 0, free < size + margin {
-            throw ArchiveError.noSpaceNeeded(requiredBytes: size + margin, freeBytes: free)
+        // Compressed archives unpack while the copy stays on disk, so keep
+        // room for the unpacked data too. Harder limits apply per format.
+        let required = ArchiveExtractor.kind(for: source) == .raw ? size + margin : size * 3 + margin
+        if free > 0, free < required {
+            throw ArchiveError.noSpaceNeeded(requiredBytes: required, freeBytes: free)
         }
         guard FileManager.default.createFile(atPath: destination.path, contents: nil, attributes: nil) else {
             throw InstallerError.diskCreationFailed("The firmware file could not be created.")
@@ -883,7 +886,7 @@ final class OneClickProvisioner: NSObject, ObservableObject {
             return suffix
         }
         let extensionName = url.pathExtension.lowercased()
-        let known = ["zip", "ipsw", "xz", "img", "bin", "qcow2", "iso", "vhd", "vhdx", "vmdk", "tar", "gz"]
+        let known = ["zip", "ipsw", "xz", "img", "bin", "qcow2", "iso", "vhd", "vhdx", "vmdk", "gz"]
         return known.contains(extensionName) ? extensionName : nil
     }
 

@@ -38,15 +38,22 @@ enum GSIImporter {
 
     /// Copies, unpacks and converts the image, then records it in the manifest.
     /// The old image and manifest stay valid until the new disk is complete.
+    /// When `isCancelled` returns true the work stops at the next step, the
+    /// old image is restored and ArchiveError.cancelled is thrown.
     @discardableResult
     static func attach(from source: URL,
                        to instance: VirtualPhoneInstance,
-                       log: (String) -> Void = { _ in }) throws -> String {
+                       log: (String) -> Void = { _ in },
+                       isCancelled: (() -> Bool)? = nil) throws -> String {
+        func checkCancelled() throws {
+            if isCancelled?() == true { throw ArchiveError.cancelled }
+        }
         let directory = instance.directoryURL
         guard var manifest = DeviceManifest.load(from: directory),
               manifest.firmwareVars != nil else {
             throw GSIImportError.notAndroidVM
         }
+        try checkCancelled()
 
         let fileSize = (try? source.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
         let sourceBytes = Int64(fileSize)
@@ -59,6 +66,7 @@ enum GSIImporter {
         if let message = freeSpaceMessage(needed: needed, at: directory) {
             throw GSIImportError.notEnoughSpace(message)
         }
+        try checkCancelled()
 
         let staging = directory.appendingPathComponent("gsi-staging")
         try? FileManager.default.removeItem(at: staging)
@@ -78,6 +86,7 @@ enum GSIImporter {
             }
         }
         log("Received \(source.lastPathComponent).")
+        try checkCancelled()
 
         // Read the magic bytes, not the file name. A redirect or a CDN link
         // can serve a ZIP or XZ file with any extension. ArchiveExtractor
@@ -91,10 +100,14 @@ enum GSIImporter {
             do {
                 _ = try ArchiveExtractor.extract(archive: copy,
                                                  to: unpacked,
-                                                 progress: { _ in })
+                                                 progress: { _ in },
+                                                 isCancelled: isCancelled)
+            } catch ArchiveError.cancelled {
+                throw ArchiveError.cancelled
             } catch {
                 throw GSIImportError.copyFailed("the archive did not open. \(error.localizedDescription)")
             }
+            try checkCancelled()
             let images = ArchiveExtractor.files(in: unpacked)
                 .filter { $0.pathExtension.lowercased() == "img" }
                 .sorted { ArchiveExtractor.fileSize($0) > ArchiveExtractor.fileSize($1) }
@@ -116,12 +129,18 @@ enum GSIImporter {
                 try? FileManager.default.removeItem(at: temporary)
             }
         }
+        try checkCancelled()
         try FileManager.default.moveItem(at: image, to: temporary)
 
         if AndroidSparseImage.isSparse(temporary) {
             log("The image is sparse. Converting it to raw...")
             let raw = staging.appendingPathComponent("gsi-raw.img")
-            try AndroidSparseImage.convert(temporary, to: raw)
+            do {
+                try AndroidSparseImage.convert(temporary, to: raw, isCancelled: isCancelled)
+            } catch AndroidImageError.cancelled {
+                throw ArchiveError.cancelled
+            }
+            try checkCancelled()
             try? FileManager.default.removeItem(at: temporary)
             try FileManager.default.moveItem(at: raw, to: temporary)
             log("Sparse image converted to raw.")
@@ -136,6 +155,7 @@ enum GSIImporter {
 
         let destination = directory.appendingPathComponent(fileName)
         let backup = directory.appendingPathComponent("gsi-old.img")
+        try checkCancelled()
         try? FileManager.default.removeItem(at: backup)
         let hadOldImage = FileManager.default.fileExists(atPath: destination.path)
         if hadOldImage {
@@ -145,26 +165,33 @@ enum GSIImporter {
                 throw GSIImportError.copyFailed("the old system image could not be set aside. \(error.localizedDescription)")
             }
         }
-        do {
-            try FileManager.default.moveItem(at: temporary, to: destination)
-        } catch {
-            // Put the previous image back, so a failed import never loses it.
+        // Put the previous image back, so a failed or cancelled import never
+        // loses it.
+        func restoreOldImage() {
+            try? FileManager.default.removeItem(at: destination)
             if hadOldImage {
                 try? FileManager.default.moveItem(at: backup, to: destination)
             }
+        }
+        do {
+            try checkCancelled()
+            try FileManager.default.moveItem(at: temporary, to: destination)
+        } catch {
+            restoreOldImage()
+            if error is ArchiveError { throw error }
             throw GSIImportError.copyFailed(error.localizedDescription)
         }
 
         manifest.gsiDisk = fileName
         do {
+            try checkCancelled()
             try manifest.save(to: directory)
         } catch {
             // Keep the manifest and the disk in agreement: restore the old
-            // image when the new manifest could not be written.
-            try? FileManager.default.removeItem(at: destination)
-            if hadOldImage {
-                try? FileManager.default.moveItem(at: backup, to: destination)
-            }
+            // image when the new manifest could not be written or the import
+            // was cancelled before it.
+            restoreOldImage()
+            if error is ArchiveError { throw error }
             throw GSIImportError.copyFailed("the manifest could not be saved. \(error.localizedDescription)")
         }
         try? FileManager.default.removeItem(at: backup)

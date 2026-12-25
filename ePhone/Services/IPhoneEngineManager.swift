@@ -594,9 +594,16 @@ final class IPhoneInstaller: ObservableObject {
             if let url = downloadedIPSW {
                 try? FileManager.default.removeItem(at: url)
             }
-            // The document picker's asCopy file lives in this app's container.
-            if let local = localIPSW, local.path.hasPrefix(NSHomeDirectory()) {
-                try? FileManager.default.removeItem(at: local)
+            // The document picker's asCopy file lives in this app's tmp
+            // folder. Remove only that copy, never a file the user keeps in
+            // Files or Documents. Resolve symlinks because picker URLs often
+            // use /private/var while NSTemporaryDirectory() starts with /var.
+            if let local = localIPSW {
+                let temporaryPrefix = URL(fileURLWithPath: NSTemporaryDirectory()).resolvingSymlinksInPath().path
+                let prefix = temporaryPrefix.hasSuffix("/") ? temporaryPrefix : temporaryPrefix + "/"
+                if local.resolvingSymlinksInPath().path.hasPrefix(prefix) {
+                    try? FileManager.default.removeItem(at: local)
+                }
             }
         }
 

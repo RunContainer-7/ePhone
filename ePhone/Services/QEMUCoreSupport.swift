@@ -208,7 +208,8 @@ enum QEMUCoreSupport {
         }
         let loadedName = (loaded as NSString).lastPathComponent
         let loadedBaseName = baseCoreFileName(loadedName)
-        if foundPath == nil, !loaded.isEmpty, [expected, fallback].contains(loadedBaseName) {
+        if foundPath == nil, !loaded.isEmpty, [expected, fallback].contains(loadedBaseName),
+           FileManager.default.fileExists(atPath: loaded) {
             foundPath = loaded
             foundName = loadedName
         }
@@ -309,23 +310,52 @@ enum QEMUCoreSupport {
         }
 
         let directory = AppPaths.documents.appendingPathComponent("cores", isDirectory: true)
+        // The picker hands back a temporary copy in the app's tmp folder.
+        // Remove only that copy when the import ends, so a core file the user
+        // keeps in Files (Documents is shared) is never lost. Resolve
+        // symlinks: picker URLs often use /private/var while
+        // NSTemporaryDirectory() starts with /var.
+        let temporaryPrefix = URL(fileURLWithPath: NSTemporaryDirectory()).resolvingSymlinksInPath().path
+        let prefix = temporaryPrefix.hasSuffix("/") ? temporaryPrefix : temporaryPrefix + "/"
+        let fromTemporary = source.resolvingSymlinksInPath().path.hasPrefix(prefix)
+        defer {
+            if fromTemporary {
+                try? FileManager.default.removeItem(at: source)
+            }
+        }
         do {
             try AppPaths.ensureDirectory(directory)
+            AppPaths.excludeFromBackup(directory)
             let destination = directory.appendingPathComponent(name)
-            if FileManager.default.fileExists(atPath: destination.path) {
-                try FileManager.default.removeItem(at: destination)
+            let staging = directory.appendingPathComponent(".import-\(UUID().uuidString).tmp")
+            let backup = directory.appendingPathComponent(".previous-\(UUID().uuidString).tmp")
+            // Copy to a staging file first, then swap it into place. A failed
+            // copy leaves any core that was already imported untouched.
+            do {
+                try FileManager.default.copyItem(at: source, to: staging)
+            } catch {
+                try? FileManager.default.removeItem(at: staging)
+                throw error
             }
-            try FileManager.default.copyItem(at: source, to: destination)
-            // The picker hands back a temporary copy in the app's tmp folder.
-            // Remove only that copy after a successful copy, so a core file
-            // the user keeps in Files (Documents is shared) is never lost.
-            // Resolve symlinks: picker URLs often use /private/var while
-            // NSTemporaryDirectory() starts with /var.
-            let temporaryPrefix = URL(fileURLWithPath: NSTemporaryDirectory()).resolvingSymlinksInPath().path
-            let prefix = temporaryPrefix.hasSuffix("/") ? temporaryPrefix : temporaryPrefix + "/"
-            if source.resolvingSymlinksInPath().path.hasPrefix(prefix),
-               source.standardizedFileURL != destination.standardizedFileURL {
-                try? FileManager.default.removeItem(at: source)
+            let hadOld = FileManager.default.fileExists(atPath: destination.path)
+            do {
+                if hadOld {
+                    try FileManager.default.moveItem(at: destination, to: backup)
+                }
+                do {
+                    try FileManager.default.moveItem(at: staging, to: destination)
+                } catch {
+                    if hadOld {
+                        try? FileManager.default.moveItem(at: backup, to: destination)
+                    }
+                    throw error
+                }
+                if hadOld {
+                    try? FileManager.default.removeItem(at: backup)
+                }
+            } catch {
+                try? FileManager.default.removeItem(at: staging)
+                throw error
             }
             // The new file may be a JIT core. Rescan so the next JIT check
             // and core report see it without an app restart.

@@ -50,7 +50,7 @@ jobs:
     name: Build ad-hoc IPA
     needs: engine-tests
     runs-on: macos-15-intel
-    timeout-minutes: 90
+    timeout-minutes: 360
 
     steps:
       - name: Checkout
@@ -97,10 +97,15 @@ jobs:
           if [ "$SHA_COUNT" != "0" ] && [ -n "$SHA_COUNT" ]; then
             RUN_ID="$(printf '%s' "$SHA_RUNS" | jq -r '[.[] | select(.conclusion == "success")][0].databaseId // empty')"
             PENDING_ID="$(printf '%s' "$SHA_RUNS" | jq -r '[.[] | select(.status != "completed")][0].databaseId // empty')"
+            FAILED_RUN="$(printf '%s' "$SHA_RUNS" | jq -r '[.[] | select(.status == "completed" and .conclusion != "success")][0] | "\(.databaseId) (\(.conclusion))"')"
+            if [ -z "$RUN_ID" ] && [ -z "$PENDING_ID" ] && [ -n "$FAILED_RUN" ]; then
+              echo "Build QEMU core run $FAILED_RUN for this commit did not succeed. Fix the core build before making the IPA." >&2
+              exit 1
+            fi
             if [ -n "$PENDING_ID" ]; then
               echo "Waiting for Build QEMU core run $PENDING_ID for this commit..."
               WAITED=0
-              while [ "$WAITED" -lt 5400 ]; do
+              while [ "$WAITED" -lt 18000 ]; do
                 STATE="$(gh run view "$PENDING_ID" --repo "$GITHUB_REPOSITORY" --json status,conclusion --jq '"\(.status) \(.conclusion)"' 2>/dev/null || echo "unknown unknown")"
                 case "$STATE" in
                   "completed success") RUN_ID="$PENDING_ID"; break ;;

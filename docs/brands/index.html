@@ -127,7 +127,7 @@
         </tbody>
       </table>
     </div>
-    <p class="small">ZIP and XZ files unpack inside the app, so keep room for the unpacked image. An XZ file larger than 1.5 GB compressed may not fit in memory; unpack it on a computer first. Match the CPU type: ARM64 for Android and imported Linux disks, 32-bit x86 for Windows 10 Mobile. On the Linux tile, an imported disk uses the ARM64 core and the bundled UEFI firmware, as described in the <a href="/ePhone/linux/#import">Linux guide</a>.</p>
+    <p class="small">ZIP and XZ files unpack inside the app, so keep room for the unpacked image. XZ files unpack in memory, so XZ files of 512 MB or more compressed are not accepted; unpack larger XZ files on a computer first. Match the CPU type: ARM64 for Android and imported Linux disks, 32-bit x86 for Windows 10 Mobile, x86-64 for Ubuntu Touch, LuneOS and BlackBerry 10. On the Linux tile, an imported disk uses the ARM64 core and the bundled UEFI firmware, as described in the <a href="/ePhone/linux/#import">Linux guide</a>.</p>
 
     <h2 id="gsi">Boot a GSI (HyperOS, One UI, OxygenOS and others)</h2>
     <div class="callout warn">
@@ -189,7 +189,7 @@
 
     <h2 id="palm">Palm · webOS (LuneOS x86-64 emulator)</h2>
     <p><span class="pill info">x86 engine</span></p>
-    <p>One preset: the official LuneOS x86-64 emulator package from webOS-ports (May 2023 build: a 548 MB ZIP holding one 1.6 GB VMware VMDK disk). One tap checks the SHA-256, unpacks <code>luneos.vmdk</code> and sets it up on the x86 core with 2 cores, 1–2 GB of RAM and the virtio-gpu display. Setup needs about 3.0 GB free, with about 2.1 GB staying on your iPhone. LuneOS is free software.</p>
+    <p>One preset: the official LuneOS x86-64 emulator package from webOS-ports (May 2023 build: a 548 MB ZIP holding one 1.6 GB VMware VMDK disk). One tap checks the SHA-256, unpacks <code>luneos.vmdk</code> and sets it up on the x86 core with 2 cores, 1–2 GB of RAM and the virtio-gpu display. Setup needs about 3.0 GB free, with about 1.7 GB staying on your iPhone. LuneOS is free software.</p>
 
     <h2 id="alcatel">Alcatel · Firefox OS 1.3</h2>
     <p><span class="pill info">ARM engine</span></p>
