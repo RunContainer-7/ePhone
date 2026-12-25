@@ -53,15 +53,9 @@ enum GSIImporter {
         guard sourceBytes > 0 else {
             throw GSIImportError.copyFailed("the file is empty or unreadable.")
         }
-        // A compressed archive needs room for the staged copy, the unpacked
-        // image and the final disk: ask for three times the file size. A raw
-        // .img is already the image, so the copy plus a small margin is enough.
-        let needed: Int64
-        if ArchiveExtractor.kind(for: source) == .raw {
-            needed = sourceBytes + 64 * 1_048_576
-        } else {
-            needed = sourceBytes * 3
-        }
+        let needed = requiredSpaceBytes(bytes: sourceBytes,
+                                        isRawImage: isRawImage(source),
+                                        existingImageBytes: existingImageBytes(in: instance))
         if let message = freeSpaceMessage(needed: needed, at: directory) {
             throw GSIImportError.notEnoughSpace(message)
         }
@@ -192,6 +186,38 @@ enum GSIImporter {
     /// GuestResources.resolve all agree when gsi.img was removed.
     static func isGSIPhone(_ instance: VirtualPhoneInstance) -> Bool {
         return hasImage(in: instance)
+    }
+
+    /// Free space a GSI import needs for `bytes` of source data. A compressed
+    /// archive needs up to three times its size; a raw image needs its own
+    /// size plus a 64 MB margin. An existing GSI stays on disk as gsi-old.img
+    /// until the new manifest is saved, so its size is added too.
+    static func requiredSpaceBytes(bytes: Int64, isRawImage: Bool, existingImageBytes: Int64) -> Int64 {
+        let base: Int64
+        if isRawImage {
+            base = bytes > Int64.max - 64 * 1_048_576 ? Int64.max : bytes + 64 * 1_048_576
+        } else {
+            base = bytes > Int64.max / 3 ? Int64.max : bytes * 3
+        }
+        guard existingImageBytes > 0 else { return base }
+        return base > Int64.max - existingImageBytes ? Int64.max : base + existingImageBytes
+    }
+
+    /// True when the source is a plain disk image, not an archive. A remote
+    /// link cannot be sniffed, so only .img and .raw URLs count as raw there.
+    static func isRawImage(_ source: URL) -> Bool {
+        if source.isFileURL {
+            return ArchiveExtractor.kind(for: source) == .raw
+        }
+        let ext = source.pathExtension.lowercased()
+        return ext == "img" || ext == "raw"
+    }
+
+    /// Size of the GSI already attached to the phone, or zero.
+    static func existingImageBytes(in instance: VirtualPhoneInstance) -> Int64 {
+        let url = instance.directoryURL.appendingPathComponent(fileName)
+        guard FileManager.default.fileExists(atPath: url.path) else { return 0 }
+        return ArchiveExtractor.fileSize(url)
     }
 
     /// Returns a user message when the volume has less free space than

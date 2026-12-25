@@ -405,8 +405,11 @@ struct EmulatorScreenView: View {
         // The picker copies the file into the app's tmp folder. When the
         // attach fails before it moves the file, delete that copy so a multi-GB
         // image never stays in the container.
-        let temporaryPrefix = URL(fileURLWithPath: NSTemporaryDirectory()).standardizedFileURL.path
-        let isPickerCopy = url.standardizedFileURL.path.hasPrefix(temporaryPrefix)
+        // Resolve symlinks: picker URLs often use /private/var while
+        // NSTemporaryDirectory() starts with /var.
+        let temporaryPrefix = URL(fileURLWithPath: NSTemporaryDirectory()).resolvingSymlinksInPath().path
+        let prefix = temporaryPrefix.hasSuffix("/") ? temporaryPrefix : temporaryPrefix + "/"
+        let isPickerCopy = url.resolvingSymlinksInPath().path.hasPrefix(prefix)
         DispatchQueue.global(qos: .userInitiated).async {
             do {
                 try GSIImporter.attach(from: url, to: instance)
@@ -469,16 +472,13 @@ struct EmulatorScreenView: View {
                 }
                 stateLock.unlock()
                 guard shouldCheck else { return }
-                // A ZIP or XZ needs up to three times its size. A raw .img
-                // only needs the image itself plus a small margin.
-                let ext = url.pathExtension.lowercased()
-                let isRawImage = ext == "img" || ext == "raw"
-                let needed: Int64
-                if isRawImage {
-                    needed = expected > Int64.max - 64 * 1_048_576 ? Int64.max : expected + 64 * 1_048_576
-                } else {
-                    needed = expected > Int64.max / 3 ? Int64.max : expected * 3
-                }
+                // Same rule as the local picker path: a compressed archive
+                // needs up to three times its size, a raw image needs itself
+                // plus a margin, and an old gsi.img stays beside the new one
+                // until the manifest is saved.
+                let needed = GSIImporter.requiredSpaceBytes(bytes: expected,
+                                                            isRawImage: GSIImporter.isRawImage(url),
+                                                            existingImageBytes: GSIImporter.existingImageBytes(in: instance))
                 if let message = GSIImporter.freeSpaceMessage(needed: needed, at: instance.directoryURL) {
                     stateLock.lock()
                     spaceMessage = message

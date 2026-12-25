@@ -1058,10 +1058,10 @@ struct FirmwareInstaller {
         log("Fire OS system image rebuilt.")
     }
 
-    // MARK: - Firmware files (Firefox OS, Fire OS)
+    // MARK: - Plain files
 
-    /// Installs a preset whose download is kept as editable firmware files
-    /// (firefoxos/, fireos/, or a user file on the Palm or BlackBerry tile).
+    /// Installs a user file that has no bootable payload on the Palm or
+    /// BlackBerry tile, so it stays as editable files in the phone folder.
     private static func installPlainFiles(instance: VirtualPhoneInstance,
                                           catalogItem: FirmwareCatalogItem?,
                                           directory: URL,
@@ -1077,18 +1077,10 @@ struct FirmwareInstaller {
         }
         log("\(instance.brand.displayName): \(plain.count) firmware file(s) under \(folder)/.")
         let systemName = catalogItem?.guestSystem ?? instance.brand.platformLine
-        let notes: [String]
-        if instance.brand == .amazon {
-            notes = [
-                "\(systemName) from Amazon's own update server for the Fire HD 10 (13th Gen). ePhone checks the SHA-256 and stores the Fire OS update under fireos/.",
-                "The update stays editable in the phone folder. See the community project worthdoingbadly/fireos-android-emulator-repack for repacking notes."
-            ]
-        } else {
-            notes = [
-                "\(systemName) from \(catalogItem?.title ?? instance.brand.displayName). ePhone checks the download checksum before unpacking it.",
-                "Everything stays editable: \(folder)/ holds the unpacked system files."
-            ]
-        }
+        let notes: [String] = [
+            "\(systemName) from \(catalogItem?.title ?? instance.brand.displayName). ePhone checks the download checksum before unpacking it.",
+            "Everything stays editable: \(folder)/ holds the unpacked system files."
+        ]
         return DeviceManifest(primaryDisk: "\(folder)/\(plain.first?.lastPathComponent ?? "")",
                               userDataDisk: nil,
                               snapshotDisk: nil,

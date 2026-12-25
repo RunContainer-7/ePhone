@@ -319,8 +319,11 @@ enum QEMUCoreSupport {
             // The picker hands back a temporary copy in the app's tmp folder.
             // Remove only that copy after a successful copy, so a core file
             // the user keeps in Files (Documents is shared) is never lost.
-            let temporaryPrefix = URL(fileURLWithPath: NSTemporaryDirectory()).standardizedFileURL.path
-            if source.standardizedFileURL.path.hasPrefix(temporaryPrefix),
+            // Resolve symlinks: picker URLs often use /private/var while
+            // NSTemporaryDirectory() starts with /var.
+            let temporaryPrefix = URL(fileURLWithPath: NSTemporaryDirectory()).resolvingSymlinksInPath().path
+            let prefix = temporaryPrefix.hasSuffix("/") ? temporaryPrefix : temporaryPrefix + "/"
+            if source.resolvingSymlinksInPath().path.hasPrefix(prefix),
                source.standardizedFileURL != destination.standardizedFileURL {
                 try? FileManager.default.removeItem(at: source)
             }

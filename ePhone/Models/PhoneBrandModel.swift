@@ -1088,7 +1088,7 @@ enum FirmwareCatalog {
         qemuArgs: [],
         sha256: amazonFireOSSHA256,
         availability: .ownerDownload,
-        availabilityNote: "Amazon's own Fire OS 8.3.3.8 update for the Fire HD 10 (13th Gen), the real Fire OS block update (1.4 GB) from Amazon's update server. ePhone checks the SHA-256, unpacks boot.img, system.transfer.list and system.new.dat.br under fireos/, rebuilds the raw system.img on the phone, keeps the kernel and ramdisk from boot.img and boots Fire OS on the ARM engine (cortex-a15, 2 cores). The Guest RAM slider covers 512 MB to 4 GB (2 GB default). Setup needs about 6 GB free. Amazon's terms apply; ePhone does not host the file.",
+        availabilityNote: "Amazon's own Fire OS 8.3.3.8 update for the Fire HD 10 (13th Gen), the real Fire OS block update (1.4 GB) from Amazon's update server. ePhone checks the SHA-256, unpacks boot.img, system.transfer.list and system.new.dat.br under fireos/, rebuilds the raw system.img on the phone, keeps the kernel and ramdisk from boot.img and boots Fire OS on the ARM engine (cortex-a57, 2 cores). The Guest RAM slider covers 512 MB to 4 GB (2 GB default). Setup needs about 7 GB free. Amazon's terms apply; ePhone does not host the file.",
         shipsOwnDisks: true,
         expandedSizeMB: amazonFireOSExpandedMB,
         guestSystem: "Fire OS 8.3.3.8",

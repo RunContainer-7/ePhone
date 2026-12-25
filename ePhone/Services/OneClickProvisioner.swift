@@ -152,7 +152,9 @@ final class OneClickProvisioner: NSObject, ObservableObject {
     func cancel() {
         setCancelled(true)
         cancelDownloader()
-        publishCurrent {
+        // The cancelled flag is already set, so this one update must bypass
+        // the cancel gate to reach the sheet.
+        publishCurrent(ignoreCancelled: true) {
             self.statusText = "Cancelling..."
         }
     }
@@ -775,8 +777,11 @@ final class OneClickProvisioner: NSObject, ObservableObject {
         // The document picker hands back a temporary copy in the app's tmp
         // folder. Remove only that copy when the import ends, so a file the
         // user keeps in Files (Documents is shared with Files) is never lost.
-        let temporaryPrefix = URL(fileURLWithPath: NSTemporaryDirectory()).standardizedFileURL.path
-        let temporarySource = source.standardizedFileURL.path.hasPrefix(temporaryPrefix)
+        // Compare resolved paths: the picker often returns /private/var/...
+        // while NSTemporaryDirectory() starts with /var/... .
+        let temporaryPrefix = URL(fileURLWithPath: NSTemporaryDirectory()).resolvingSymlinksInPath().path
+        let prefix = temporaryPrefix.hasSuffix("/") ? temporaryPrefix : temporaryPrefix + "/"
+        let temporarySource = source.resolvingSymlinksInPath().path.hasPrefix(prefix)
         defer {
             if temporarySource {
                 try? FileManager.default.removeItem(at: source)
