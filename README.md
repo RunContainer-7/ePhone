@@ -6,7 +6,7 @@
 
 ## Universal Smartphone Emulator.
 
-ePhone is a free app for iPhone and iPad that runs virtual phones right on your screen. Pick a brand, tap Create, and ePhone downloads that brand's phone files, checks them, unpacks them and puts them inside a phone body. Phones with a system image start right on your screen; firmware-file phones open their files for browsing and editing. The source is on GitHub.
+ePhone is a free app for iPhone and iPad that runs virtual phones right on your screen. Pick a brand tile, and ePhone opens its setup screen with a Guest RAM slider and two buttons: Download sets up that brand's phone files, and Import a file… uses a file you already have. ePhone downloads, checks and unpacks the firmware, then puts it inside a phone body. Phones with a system image start right on your screen; firmware-file phones open their files for browsing and editing. The source is on GitHub.
 
 There are 16 tiles: Xubit, iPhone, Android, Linux, Xiaomi, Samsung, OnePlus, OPPO, Tecno, Infinix, Huawei, Palm, Alcatel, BlackBerry, Windows Phone and Amazon. Each tile sets up its own phone in one tap, inside its own phone body. The iPhone tile runs real iPhone OS 3.1.3 on a virtual iPhone 3G with the S5LBox engine: tap Download iPhone OS to fetch Apple's firmware, or import your own IPSW.
 
@@ -29,14 +29,14 @@ There are 16 tiles: Xubit, iPhone, Android, Linux, Xiaomi, Samsung, OnePlus, OPP
 
 ePhone does not carry any phone system inside the app. When you create a phone, it downloads the system from its public home, checks the file and unpacks it into a folder on your iPhone. The archive is deleted as soon as it is unpacked, so only the unpacked phone stays.
 
-- **Create:** choose a brand and name, then tap Create. A progress bar shows each step.
+- **Setup:** tap +, tap a brand tile, set the name and Guest RAM, then tap Download or Import a file…. A progress bar shows each step.
 - **Boot:** on phones with a system image, a real emulator starts inside the phone body with live screen output, touch and the phone's buttons. The ARM and x86 engines are bundled in the IPA, so booting works with or without JIT, as often as you like. The S5LBox engine for iPhone OS is bundled too.
 - **JIT is optional:** a helper app called StikDebug can prepare faster JIT memory on supported iPhones. Without it, phones run in a slower interpreter and still work.
 - **Memory:** ePhone reads your iPhone model and recommends safe RAM values, so iOS is less likely to stop the app when a phone starts.
 
 ## Get ePhone
 
-Download the free IPA from the [download page](https://ephone-ios.github.io/ePhone/download/). The current version is 2.2.6, build 70 (64.3 MB), and it needs iOS 15.0 or later.
+Download the free IPA from the [download page](https://ephone-ios.github.io/ePhone/download/). The current version is 2.2.6, build 71 (64.3 MB), and it needs iOS 15.0 or later.
 
 The IPA is ad-hoc signed, so sign it again with your own Apple ID before you install it. AltStore, SideStore, Sideloadly, Feather or Scarlet all work, or you can use Xcode. TrollStore and LiveContainer also work on supported iOS versions. If you want to try JIT, pick a **development certificate**.
 
