@@ -24,6 +24,7 @@ struct BrandSetupView: View {
     @State private var activeSheet: BrandSetupSheet?
     @State private var savedInstanceID: UUID?
     @State private var coreInstalled = true
+    @State private var isLinuxImport = false
 
     private let accent = Color.blue
 
@@ -51,6 +52,17 @@ struct BrandSetupView: View {
         preset.guestArchitecture ?? brand.architecture
     }
 
+    /// True when the Linux tile runs a local file instead of the Ubuntu Touch
+    /// preset. That disk boots through the AArch64 UEFI firmware, so it uses
+    /// the ARM64 core and its own RAM limits.
+    private var isImportedLinux: Bool {
+        brand == .linux && isLinuxImport && usesQEMU
+    }
+
+    private var setupArchitecture: PhoneArchitecture {
+        isImportedLinux ? .aarch64 : presetArchitecture
+    }
+
     /// Alcatel and Amazon presets store vendor firmware files and do not start
     /// a guest, so they show no Engine row, core warning or RAM slider.
     private var isFirmwareFilePreset: Bool {
@@ -74,17 +86,27 @@ struct BrandSetupView: View {
         NavigationView {
             List {
                 Section {
-                    setupRow("Model", modelText)
-                    setupRow("System", preset.version)
-                    if usesQEMU {
-                        setupRow("Engine", "QEMU · \(presetArchitecture.displayName)")
+                    if isImportedLinux {
+                        setupRow("Model", "Linux")
+                        setupRow("System", "Imported Linux disk · ARM64 UEFI")
+                        setupRow("Engine", "QEMU · ARM64")
+                        setupRow("Firmware", "Your imported file")
+                        setupRow("Storage", "8 GB data disk")
+                    } else {
+                        setupRow("Model", modelText)
+                        setupRow("System", preset.version)
+                        if usesQEMU {
+                            setupRow("Engine", "QEMU · \(presetArchitecture.displayName)")
+                        }
+                        setupRow("Firmware", "About \(preset.sizeText) from \(sourceText)")
+                        setupRow("Storage", "About \(preset.setupFreeSpaceGB) GB free at setup")
                     }
-                    setupRow("Firmware", "About \(preset.sizeText) from \(sourceText)")
-                    setupRow("Storage", "About \(preset.setupFreeSpaceGB) GB free at setup")
                 } header: {
-                    Text(modelText)
+                    Text(isImportedLinux ? "Linux" : modelText)
                 } footer: {
-                    Text(preset.resolvedAvailabilityNote)
+                    Text(isImportedLinux
+                         ? "The imported Linux disk is set up with the AArch64 UEFI firmware that ships in ePhone. The file stays on this iPhone."
+                         : preset.resolvedAvailabilityNote)
                 }
 
                 Section("Name") {
@@ -183,8 +205,8 @@ struct BrandSetupView: View {
                     startCreation(localFile: url)
                 }
             case .core:
-                CoreSetupSheet(brand: brand, architecture: presetArchitecture) {
-                    coreInstalled = QEMUCoreSupport.report(for: brand, architecture: presetArchitecture).isFileFound
+                CoreSetupSheet(brand: brand, architecture: setupArchitecture) {
+                    coreInstalled = QEMUCoreSupport.report(for: brand, architecture: setupArchitecture).isFileFound
                 }
             }
         }
@@ -283,7 +305,11 @@ struct BrandSetupView: View {
 
     @ViewBuilder
     private var resourceFacts: some View {
-        if preset.id == FirmwareCatalog.quantumOS.id {
+        if isImportedLinux {
+            setupRow("CPU", "\(min(2, GuestResources.hostCPUCores)) cores")
+            setupRow("Disk", "Your imported disk")
+            setupRow("Display", "Set by the guest")
+        } else if preset.id == FirmwareCatalog.quantumOS.id {
             setupRow("CPU", "2 cores")
             setupRow("Root disk", "512 MB (fixed)")
             setupRow("Display", "480 × 1040")
@@ -322,6 +348,9 @@ struct BrandSetupView: View {
     }
 
     private var resourceNote: String {
+        if isImportedLinux {
+            return "This imported Linux disk boots through the AArch64 UEFI firmware that ships in ePhone, so it uses the ARM64 core. The first boot can take several minutes; StikDebug JIT speeds it up."
+        }
         if isFirmwareFilePreset {
             return "The files stay under \(preset.plainFolder)/ in the phone folder, ready to browse and edit."
         }
@@ -359,6 +388,7 @@ struct BrandSetupView: View {
             }
             .buttonStyle(.bordered)
             .tint(.orange)
+            .disabled(provisioner.isBusy)
         } header: {
             Text("Emulator core")
         } footer: {
@@ -427,7 +457,7 @@ struct BrandSetupView: View {
         limits = GuestResources.ramLimits(brand: brand, presetID: preset.id)
         ramMB = DeviceProfile.current().recommendedRAM(for: limits)
         if usesQEMU {
-            coreInstalled = QEMUCoreSupport.report(for: brand, architecture: presetArchitecture).isFileFound
+            coreInstalled = QEMUCoreSupport.report(for: brand, architecture: setupArchitecture).isFileFound
         } else {
             coreInstalled = true
         }
@@ -435,6 +465,24 @@ struct BrandSetupView: View {
 
     private func startCreation(localFile: URL?) {
         guard !provisioner.isBusy, provisioner.phase != .completed else { return }
+        // A local file on the Linux tile is an imported Linux disk: it uses
+        // the ARM64 core, ARM64 UEFI and the Linux RAM limits. A catalogue
+        // download keeps the preset's x86 limits.
+        let importedLinux = brand == .linux && localFile != nil
+        isLinuxImport = importedLinux
+        let effectiveLimits = importedLinux
+            ? GuestResources.ramLimits(brand: .linux, presetID: nil)
+            : GuestResources.ramLimits(brand: brand, presetID: preset.id)
+        limits = effectiveLimits
+        var effectiveRAM = ramMB
+        if effectiveRAM < effectiveLimits.minimumMB || effectiveRAM > effectiveLimits.maximumMB {
+            effectiveRAM = DeviceProfile.current().recommendedRAM(for: effectiveLimits)
+            ramMB = effectiveRAM
+        }
+        if usesQEMU {
+            let architecture: PhoneArchitecture = importedLinux ? .aarch64 : presetArchitecture
+            coreInstalled = QEMUCoreSupport.report(for: brand, architecture: architecture).isFileFound
+        }
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let finalName = store.uniqueName(for: trimmed.isEmpty ? "\(brand.displayName) 1" : trimmed)
         let storageGB = brand.defaultStorageGB
@@ -443,13 +491,13 @@ struct BrandSetupView: View {
                                         name: finalName,
                                         brand: brand,
                                         preset: preset,
-                                        ramMB: ramMB,
+                                        ramMB: effectiveRAM,
                                         storageGB: storageGB)
         } else {
             provisioner.createPhone(name: finalName,
                                     brand: brand,
                                     preset: preset,
-                                    ramMB: ramMB,
+                                    ramMB: effectiveRAM,
                                     storageGB: storageGB,
                                     overrideURL: nil)
         }

@@ -17,6 +17,7 @@ struct CreatePhoneSheetView: View {
 
     @State private var setupBrand: PhoneBrand?
     @State private var activeSheet: CreateSheet?
+    @State private var closeAfterSetup = false
 
     private var accent: Color { BrandTheme.accent(.quantumOS) }
 
@@ -47,7 +48,14 @@ struct CreatePhoneSheetView: View {
         }
         .navigationViewStyle(StackNavigationViewStyle())
         .preferredColorScheme(.dark)
-        .fullScreenCover(item: $setupBrand) { brand in
+        .fullScreenCover(item: $setupBrand, onDismiss: {
+            // The tile setup finished. Close the chooser only after the cover
+            // has fully gone, so the second dismissal is never dropped.
+            if closeAfterSetup {
+                closeAfterSetup = false
+                presentationMode.wrappedValue.dismiss()
+            }
+        }) { brand in
             Group {
                 if brand.opensIPhoneSetup {
                     IPhoneSetupView(store: store) { finishSetup() }
@@ -231,10 +239,8 @@ struct CreatePhoneSheetView: View {
     }
 
     private func finishSetup() {
+        closeAfterSetup = true
         setupBrand = nil
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
-            presentationMode.wrappedValue.dismiss()
-        }
     }
 }
 
