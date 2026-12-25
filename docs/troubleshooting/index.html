@@ -58,7 +58,7 @@
     <a href="/ePhone/build/">Build from source</a>
     <a href="/ePhone/credits/">Credits and licenses</a>
     <a href="https://github.com/ePhone-ios/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v2.2.6 · build 69<br>iOS 15.0 or later</div>
+    <div class="side-meta">v2.2.6 · build 70<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
@@ -118,7 +118,7 @@
           <tr><td>“The QEMU core stopped during boot”</td><td>The engine started and exited. Open the app log, then check <code>serial.log</code> in the phone folder for the guest's last lines.</td></tr>
           <tr><td>Stuck on Preparing</td><td>Loading a 33 MB library takes a moment. If it stays stuck, force-quit ePhone and try again. A failed load leaves a message in the log.</td></tr>
           <tr><td>“All bundled copies … have already been used”</td><td>Each boot loads an unused engine copy; after the bundled copies, the app clones the core into its temporary folder and deletes the file right after it loads. This message appears only if that clone cannot be loaded at all. Close ePhone fully from the app switcher, open it again and tap Boot.</td></tr>
-          <tr><td>“Not enough free space” or unpacking stops partway</td><td>Setup checks free space before the first download: the archive, its unpacked image and, for a GSI phone, the LineageOS base. Archives are deleted as soon as they unpack. If the disk fills, ePhone says “Not enough free space”; free some space and tap Create again. Nothing from the failed attempt stays on the phone.</td></tr>
+          <tr><td>“Not enough free space” or unpacking stops partway</td><td>Setup checks free space before the first download: the archive, its unpacked image and, for a GSI phone, the LineageOS base. Archives are deleted as soon as they unpack. If the disk fills, ePhone says “Not enough free space”; free some space and tap Download again. Nothing from the failed attempt stays on the phone.</td></tr>
           <tr><td>Xubit stays on its boot screen</td><td>This screen is normal while the QuantumOS kernel and shell start. The first boot takes extra time under the interpreter. Wait a couple of minutes, then read <code>serial.log</code>.</td></tr>
         </tbody>
       </table>
@@ -153,7 +153,7 @@
       <li><strong>Free space:</strong> the <a href="/ePhone/data/#space">space table</a> lists every phone (7.2 GB for Ubuntu Touch, 3.0 GB for LuneOS, 5.1 GB for BlackBerry 10, 2.2 GB for Fire OS, 6.2 GB for Windows 10 Mobile, 10.7–22.3 GB for GSI phones, all with the app).</li>
       <li><strong>Connection:</strong> use Wi-Fi. A captive portal or VPN can break the download. Ubuntu Touch comes from ePhone's GitHub release, LuneOS from the webOS-ports GitHub release, BlackBerry 10 from the Internet Archive, and Fire OS 8 from Amazon's update server. The SourceForge presets (OxygenOS 16, ColorOS 16, HiOS 15, XOS 14) stream from SourceForge's download host.</li>
       <li><strong>Keep ePhone open:</strong> iOS can pause a background app and stop the transfer.</li>
-      <li><strong>Try again:</strong> current builds delete partial files, the temporary archive and the half-created phone folder after a failure. Tap Create again without removing the app.</li>
+      <li><strong>Try again:</strong> current builds delete partial files, the temporary archive and the half-created phone folder after a failure. Tap Download again on the tile's setup screen without removing the app.</li>
     </ul>
 
     <h2 id="delete">A phone will not delete</h2>

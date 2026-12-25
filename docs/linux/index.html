@@ -58,7 +58,7 @@
     <a href="/ePhone/build/">Build from source</a>
     <a href="/ePhone/credits/">Credits and licenses</a>
     <a href="https://github.com/ePhone-ios/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v2.2.6 · build 69<br>iOS 15.0 or later</div>
+    <div class="side-meta">v2.2.6 · build 70<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
@@ -91,10 +91,10 @@
     <ol class="steps">
       <li>
         <h3>Tap + and choose Linux</h3>
-        <p>The preset list has one entry: <strong>Linux / Ubuntu Touch (x86-64 QEMU image)</strong>.</p>
+        <p>Tap the <strong>Linux</strong> tile. Its setup screen shows the <strong>Linux / Ubuntu Touch (x86-64 QEMU image)</strong> preset facts, the Guest RAM slider and the firmware buttons.</p>
       </li>
       <li>
-        <h3>Tap Create ePhone</h3>
+        <h3>Tap Download Ubuntu Touch</h3>
         <p>The app downloads the <code>.img.gz</code>, checks its SHA-256 and streams it out to <code>ubuntu-touch.img</code> in the phone folder. Keep the app open until all five steps finish. The archive is deleted right after it unpacks.</p>
       </li>
       <li>
@@ -107,8 +107,8 @@
     <p>If you have a Linux disk for arm64, the Linux tile can boot it. The disk needs its own EFI bootloader, because ePhone starts it through the UEFI firmware bundled next to the QEMU core.</p>
     <ul>
       <li><strong>What to bring:</strong> one <code>.qcow2</code> or raw <code>.img</code> disk, or a <code>.zip</code>, <code>.tar.xz</code>, <code>.tar.gz</code> or <code>.xz</code> file that contains one (an <code>.img.xz</code> disk works too). ePhone picks the largest disk in the file and keeps its real format as <code>system.qcow2</code> or <code>system.img</code>.</li>
-      <li><strong>How to import:</strong> tap <strong>+</strong>, choose Linux, then tap the <strong>down-arrow</strong> button and pick the file. You can also paste a direct link in <strong>Custom direct URL</strong>. The main button changes to <strong>Install local file</strong> for a file, or stays <strong>Create ePhone</strong> for a link.</li>
-      <li><strong>What ePhone adds:</strong> the disk is unpacked at the root of the phone folder, next to a copy of the UEFI firmware (<code>edk2-aarch64-code.fd</code>) and a new <code>userdata.qcow2</code> data disk. The RAM and data disk sliders on the create screen apply to imported disks, and you can change RAM later in <strong>Settings → RAM tuning</strong> or from the phone row.</li>
+      <li><strong>How to import:</strong> tap <strong>+</strong>, tap the <strong>Linux</strong> tile, then tap <strong>Import a file…</strong> and pick the file. Setup starts at once.</li>
+      <li><strong>What ePhone adds:</strong> the disk is unpacked at the root of the phone folder, next to a copy of the UEFI firmware (<code>edk2-aarch64-code.fd</code>) and a new 8 GB <code>userdata.qcow2</code> data disk. An imported disk uses the ARM64 core with 1–4 GB of RAM, and you can change RAM later in <strong>Settings → RAM tuning</strong> or from the phone row.</li>
       <li><strong>What the guest gets:</strong> one PCI virtio disk and one PCI virtio data disk with fixed serials, a user-mode network card (guest <code>10.0.2.15</code>, host <code>10.0.2.2</code>), an entropy device, a virtio tablet and a virtio keyboard.</li>
       <li><strong>To boot it:</strong> open the new phone and tap <strong>Boot</strong>. The UEFI firmware starts first, then the disk's bootloader. The first boot can take several minutes; JIT makes it faster. If the disk has no EFI bootloader, the waiting screen stays up. <a href="/ePhone/troubleshooting/#linux-wait">Linux boot help</a>.</li>
     </ul>

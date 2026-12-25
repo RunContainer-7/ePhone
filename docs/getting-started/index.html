@@ -58,7 +58,7 @@
     <a href="/ePhone/build/">Build from source</a>
     <a href="/ePhone/credits/">Credits and licenses</a>
     <a href="https://github.com/ePhone-ios/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v2.2.6 · build 69<br>iOS 15.0 or later</div>
+    <div class="side-meta">v2.2.6 · build 70<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
@@ -90,7 +90,7 @@
       </li>
       <li>
         <h3>Tap + and choose a phone</h3>
-        <p>Tap the <strong>+</strong> button in the top corner. <strong>Xubit</strong> is picked for you by default: a 16 MB QuantumOS image with 512 MB to 2 GB of RAM (1 GB unless you change it). Choose your RAM and tap <strong>Create</strong>. The slider stops at the memory your iPhone can spare.</p>
+        <p>Tap the <strong>+</strong> button in the top corner. The chooser shows all 16 brand tiles. Tap <strong>Xubit</strong>: its setup screen opens with the phone facts, a name, a Guest RAM slider (512 MB to 2 GB, 1 GB unless you change it) and two firmware buttons. Tap <strong>Download QuantumOS 1.0</strong>. The slider stops at the memory your iPhone can spare.</p>
       </li>
       <li>
         <h3>Wait for the download</h3>
@@ -104,10 +104,10 @@
 
     <h2 id="linux">Try the Linux tile</h2>
     <p>Pick <strong>Linux</strong>. The ready-to-download preset is <strong>Ubuntu Touch</strong> by UBports (an x86-64 QEMU image), hosted by ePhone. It comes as one 1.19 GB download, unpacks to a 5 GB disk and sets up on the x86 core with a 1–2 GB RAM slider. Setup needs about 7.2 GB free in total; JIT makes the first boot much faster.</p>
-    <p>You can also bring your own Linux disk. If you have an arm64 <code>.qcow2</code> or <code>.img</code> disk, or an archive that contains one, tap the down-arrow button and import the file (or paste a direct link). ePhone places the disk in the phone folder, adds the bundled UEFI firmware and sets it up with the usual RAM and data disk sliders. <a href="/ePhone/linux/#import">Import a Linux disk</a>.</p>
+    <p>You can also bring your own Linux disk. If you have an arm64 <code>.qcow2</code> or <code>.img</code> disk, or an archive that contains one, tap the Linux tile and then tap <strong>Import a file…</strong>. ePhone starts setup right away, places the disk in the phone folder, adds the bundled UEFI firmware and an 8 GB data disk, and uses the ARM64 core with 1–4 GB of RAM. You can change RAM later in <strong>Settings → RAM tuning</strong>. <a href="/ePhone/linux/#import">Import a Linux disk</a>.</p>
 
     <h2 id="android">Try an Android-family phone</h2>
-    <p>On the <strong>Pixel</strong> tile, leave <strong>LineageOS 24</strong> selected, choose 2–4 GB of RAM (2 GB is the default) and tap <strong>Create</strong>.</p>
+    <p>Tap the <strong>Pixel</strong> tile, set the Guest RAM slider (2–4 GB, 2 GB by default) and tap <strong>Download LineageOS 24</strong>.</p>
     <ul>
       <li>The download is 1.12 GB, and ePhone keeps just one copy, so a second Android-family phone does not download it again.</li>
       <li>LineageOS 24 is a free community build. It is not an official Google or vendor release and comes without Google apps.</li>
@@ -116,7 +116,7 @@
     </ul>
 
     <h2 id="windows">Try Windows Phone</h2>
-    <p>Pick <strong>Windows Phone</strong> and keep <strong>Windows 10 Mobile 14393 (x86)</strong>.</p>
+    <p>Pick <strong>Windows Phone</strong> on the chooser, then tap <strong>Download Windows 10 Mobile</strong> on its setup screen.</p>
     <ul>
       <li>The download is 2.2 GB. The disk expands to 2.9 GB and can grow to 10 GB as Windows writes to it.</li>
       <li>By default it uses 1536 MB of RAM and 2 cores.</li>
@@ -125,7 +125,7 @@
     <p><a href="/ePhone/brands/#windows">Windows Phone notes</a>.</p>
 
     <h2 id="iphone-os">Try iPhone OS on the iPhone tile</h2>
-    <p>The iPhone tile runs real iPhone OS 3.1.3 on a virtual iPhone 3G with the S5LBox S5L8900 engine. It does not use QEMU. Tap <strong>iPhone</strong> in Create ePhone, name the phone, then tap <strong>Download iPhone OS</strong> to fetch Apple's 239 MB firmware or <strong>Import IPSW</strong> to pick your own iPhone 3G 3.1.3 file. Setup takes a few minutes and needs about 1.5 GB free. When it finishes, tap <strong>Boot</strong> on the new phone in your Library. The first boot ends at the lock screen, where you can swipe to unlock; the Home, Power, volume and Silent buttons sit below the screen. JIT makes the first boot faster. <a href="/ePhone/engine/">More about the S5LBox engine</a>.</p>
+    <p>The iPhone tile runs real iPhone OS 3.1.3 on a virtual iPhone 3G with the S5LBox S5L8900 engine. It does not use QEMU. Tap <strong>iPhone</strong> in the New ePhone chooser, name the phone, then tap <strong>Download iPhone OS</strong> to fetch Apple's 239 MB firmware or <strong>Import IPSW</strong> to pick your own iPhone 3G 3.1.3 file. Setup takes a few minutes and needs about 1.5 GB free. When it finishes, tap <strong>Boot</strong> on the new phone in your Library. The first boot ends at the lock screen, where you can swipe to unlock; the Home, Power, volume and Silent buttons sit below the screen. JIT makes the first boot faster. <a href="/ePhone/engine/">More about the S5LBox engine</a>.</p>
 
     <h2 id="ram">Change RAM later</h2>
     <ul>
