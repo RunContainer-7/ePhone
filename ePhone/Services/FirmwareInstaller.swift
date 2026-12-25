@@ -1300,91 +1300,34 @@ struct FirmwareInstaller {
         try? FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: osDisk.path)
         log("Attached the Windows Phone disk as \(osDiskName).")
 
-        // x86 Windows 10 Mobile. The x86 core supplies SeaBIOS, std VGA and
-        // the e1000 option ROM from its bundled pcbios folder. No UEFI image
-        // is needed, and the VHD is the only boot file.
-        if catalogItem?.guestArchitecture == .x86 {
-            let notes = [
-                "Windows 10 Mobile build 14393 (x86) from a community Internet Archive ZIP of Microsoft's emulator disk. ePhone does not host the file. Microsoft's licence applies.",
-                "ePhone runs it on the x86 core with q35, Core 2 Duo, 2 cores, 1536 MB RAM by default (1 to 2 GB in the slider), an IDE disk, std VGA, USB tablet and an e1000 network card.",
-                "It boots to the Windows 10 Mobile Start screen (1024 × 768). The first boot takes extra time under the interpreter; StikDebug JIT speeds it up.",
-                "The VHD is dynamic: it starts at 2.9 GB with a 10 GB virtual size. Windows writes grow it, so keep free space for it. The storage slider does not resize it."
-            ]
-            log("Windows x86: \(osDiskName) is ready for the x86 core (q35).")
-            return DeviceManifest(primaryDisk: osDiskName,
-                                  userDataDisk: nil,
-                                  snapshotDisk: nil,
-                                  kernel: nil,
-                                  ramdisk: nil,
-                                  bios: nil,
-                                  guestProfile: "windows-x86",
-                                  bootArguments: nil,
-                                  machine: "q35",
-                                  cpu: "core2duo",
-                                  extraQEMUArgs: catalogItem?.qemuArgs ?? [],
-                                  displayWidth: 1024,
-                                  displayHeight: 768,
-                                  notes: notes,
-                                  installedAt: Date())
+        // The Windows Phone tile has one preset: Windows 10 Mobile 14393 is
+        // x86. The x86 core supplies SeaBIOS, std VGA and the e1000 option ROM
+        // from its bundled pcbios folder. No UEFI image is needed, and the VHD
+        // is the only boot file. A 32-bit ARM Windows VHD is a PC-only recipe
+        // (it needs a TrustZone-patched QEMU build), so it is refused clearly.
+        guard catalogItem?.guestArchitecture == .x86 else {
+            throw InstallerError.noPayloadFound("Windows Phone uses the x86 Windows 10 Mobile preset. A 32-bit ARM VHD is a PC recipe and is not supported on this tile.")
         }
-
-        // Windows 10 ARM32 build 15035 needs a 32-bit ARM UEFI firmware. A
-        // prepared VHD archive may include the Linaro 15.10/15.12 firmware that
-        // this build was tested with. Prefer that file when it has a known
-        // name; otherwise fall back to the AAVMF32 firmware in the app bundle.
-        let firmwareDestination = directory.appendingPathComponent("uefi-arm32.fd")
-        let firmwareNames = ["QEMU_EFI.fd", "QEMU_EFI_1512.fd", "QEMU_EFI_1510.fd", "QEMU_EFI-arm32.fd"]
-        let suppliedFirmware = firmwareNames.lazy.compactMap { name in
-            files.first { $0.lastPathComponent.caseInsensitiveCompare(name) == .orderedSame }
-        }.first
-
-        var biosName: String?
-        if let suppliedFirmware = suppliedFirmware {
-            let values = try? suppliedFirmware.resourceValues(forKeys: [.fileSizeKey])
-            let size = values?.fileSize ?? 0
-            if size >= 64 * 1024 {
-                try? FileManager.default.removeItem(at: firmwareDestination)
-                try FileManager.default.copyItem(at: suppliedFirmware, to: firmwareDestination)
-                biosName = firmwareDestination.lastPathComponent
-                log("Attached the 32-bit ARM firmware from the imported archive.")
-            } else {
-                log("Ignored a small or unreadable QEMU_EFI.fd in the archive.")
-            }
-        }
-
-        if biosName == nil,
-           let firmware = Bundle.main.url(forResource: "edk2-arm-code", withExtension: "fd") {
-            if FileManager.default.fileExists(atPath: firmwareDestination.path) {
-                try FileManager.default.removeItem(at: firmwareDestination)
-            }
-            try FileManager.default.copyItem(at: firmware, to: firmwareDestination)
-            biosName = firmwareDestination.lastPathComponent
-            log("Attached the bundled 32-bit ARM UEFI firmware.")
-        }
-
-        guard let biosName = biosName else {
-            throw InstallerError.noPayloadFound("No 32-bit ARM UEFI firmware was found. Reinstall the full IPA, or include QEMU_EFI.fd from the VHD recipe in the ZIP.")
-        }
-
-        var notes: [String] = []
-        notes.append("Windows Phone needs a bootable 32-bit Windows VHD. ePhone ships the firmware, not the Windows image.")
-        if suppliedFirmware == nil {
-            notes.append("The bundled AAVMF32 firmware is a fallback. If Windows stops with 0xC0000017, rebuild the ZIP with the Linaro 15.10/15.12 QEMU_EFI.fd from the BetaArchive recipe.")
-        }
-        notes.append("Microsoft's x86 Windows Phone emulator images use the separate x86 preset. This ARM32 path stays bring-your-own, and no Lumia image has been verified with it.")
-
+        let notes = [
+            "Windows 10 Mobile build 14393 (x86) from a community Internet Archive ZIP of Microsoft's emulator disk. ePhone does not host the file. Microsoft's licence applies.",
+            "ePhone runs it on the x86 core with q35, Core 2 Duo, 2 cores, 1536 MB RAM by default (1 to 2 GB in the slider), an IDE disk, std VGA, USB tablet and an e1000 network card.",
+            "It boots to the Windows 10 Mobile Start screen (1024 × 768). The first boot takes extra time under the interpreter; StikDebug JIT speeds it up.",
+            "The VHD is dynamic: it starts at 2.9 GB with a 10 GB virtual size. Windows writes grow it, so keep free space for it. The storage slider does not resize it."
+        ]
+        log("Windows x86: \(osDiskName) is ready for the x86 core (q35).")
         return DeviceManifest(primaryDisk: osDiskName,
                               userDataDisk: nil,
                               snapshotDisk: nil,
                               kernel: nil,
                               ramdisk: nil,
-                              bios: biosName,
+                              bios: nil,
+                              guestProfile: "windows-x86",
                               bootArguments: nil,
-                              machine: "virt,highmem=false",
-                              cpu: "cortex-a15",
+                              machine: "q35",
+                              cpu: "core2duo",
                               extraQEMUArgs: catalogItem?.qemuArgs ?? [],
-                              displayWidth: 720,
-                              displayHeight: 1280,
+                              displayWidth: 1024,
+                              displayHeight: 768,
                               notes: notes,
                               installedAt: Date())
     }

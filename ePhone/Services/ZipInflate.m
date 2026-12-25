@@ -28,11 +28,19 @@ static void ephoneSetWriteError(char *buffer, size_t size, int errorNumber, NSSt
     }
 }
 
+uint32_t ephone_crc32_update(uint32_t crc, const void *data, size_t length) {
+    if (data == NULL || length == 0) {
+        return crc;
+    }
+    return (uint32_t)crc32((uLong)crc, (const Bytef *)data, (uInt)length);
+}
+
 int64_t ephone_inflate_raw(const char *sourcePath,
                            uint64_t sourceOffset,
                            uint64_t compressedSize,
                            const char *destinationPath,
                            uint64_t expectedSize,
+                           uint32_t expectedCRC32,
                            const volatile int *cancelFlag,
                            char *errorBuffer,
                            size_t errorBufferSize) {
@@ -91,6 +99,7 @@ int64_t ephone_inflate_raw(const char *sourcePath,
 
     uint64_t remaining = compressedSize;
     uint64_t written = 0;
+    uint32_t crc = 0;
     int result = Z_OK;
     int failure = 0;
 
@@ -140,6 +149,7 @@ int64_t ephone_inflate_raw(const char *sourcePath,
                 ephoneSetWriteError(errorBuffer, errorBufferSize, errno, @"Cannot write the extracted file.");
                 break;
             }
+            crc = ephone_crc32_update(crc, output, produced);
             written += produced;
         }
 
@@ -178,6 +188,13 @@ int64_t ephone_inflate_raw(const char *sourcePath,
     if (expectedSize > 0 && written != expectedSize) {
         NSString *message = [NSString stringWithFormat:
             @"Size mismatch: expected %llu bytes, wrote %llu bytes.", expectedSize, written];
+        ephoneSetInflateError(errorBuffer, errorBufferSize, message);
+        return -1;
+    }
+
+    if (crc != expectedCRC32) {
+        NSString *message = [NSString stringWithFormat:
+            @"The ZIP entry checksum is wrong (expected %08x, got %08x).", expectedCRC32, crc];
         ephoneSetInflateError(errorBuffer, errorBufferSize, message);
         return -1;
     }

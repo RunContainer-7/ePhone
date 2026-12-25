@@ -218,6 +218,7 @@ struct ArchiveExtractor {
     private struct ZipEntry {
         let name: String
         let method: UInt16
+        let crc32: UInt32
         let compressedSize: UInt64
         let uncompressedSize: UInt64
         let localHeaderOffset: UInt64
@@ -304,6 +305,7 @@ struct ArchiveExtractor {
 
             let flags = readUInt16(centralDirectory, cursor + 8)
             let method = readUInt16(centralDirectory, cursor + 10)
+            let crc32 = readUInt32(centralDirectory, cursor + 16)
             var compressedSize = UInt64(readUInt32(centralDirectory, cursor + 20))
             var uncompressedSize = UInt64(readUInt32(centralDirectory, cursor + 24))
             let nameLength = Int(readUInt16(centralDirectory, cursor + 28))
@@ -357,6 +359,7 @@ struct ArchiveExtractor {
             }
             entries.append(ZipEntry(name: name,
                                     method: method,
+                                    crc32: crc32,
                                     compressedSize: compressedSize,
                                     uncompressedSize: uncompressedSize,
                                     localHeaderOffset: entryOffset,
@@ -433,6 +436,7 @@ struct ArchiveExtractor {
                                   offset: Int64(dataOffset),
                                   length: Int64(entry.compressedSize),
                                   to: destination,
+                                  expectedCRC32: entry.crc32,
                                   isCancelled: isCancelled)
                 } catch {
                     throw mapWriteError(error)
@@ -443,6 +447,7 @@ struct ArchiveExtractor {
                                  compressedSize: entry.compressedSize,
                                  destinationPath: destination.path,
                                  expectedSize: entry.uncompressedSize,
+                                 expectedCRC32: entry.crc32,
                                  isCancelled: isCancelled)
             default:
                 throw ArchiveError.unsupportedArchive("ZIP compression method \(entry.method) is not supported.")
@@ -508,6 +513,7 @@ struct ArchiveExtractor {
                 throw ArchiveError.corruptArchive("The central directory entry \(index) is damaged.")
             }
             let method = readUInt16(centralDirectory, cursor + 10)
+            let crc32 = readUInt32(centralDirectory, cursor + 16)
             let compressedSize = UInt64(readUInt32(centralDirectory, cursor + 20))
             let uncompressedSize = UInt64(readUInt32(centralDirectory, cursor + 24))
             let nameLength = Int(readUInt16(centralDirectory, cursor + 28))
@@ -555,6 +561,7 @@ struct ArchiveExtractor {
                                       offset: Int64(dataOffset),
                                       length: Int64(compressedSize),
                                       to: destination,
+                                      expectedCRC32: crc32,
                                       isCancelled: isCancelled)
                     } catch {
                         throw mapWriteError(error)
@@ -565,6 +572,7 @@ struct ArchiveExtractor {
                                      compressedSize: compressedSize,
                                      destinationPath: destination.path,
                                      expectedSize: uncompressedSize,
+                                     expectedCRC32: crc32,
                                      isCancelled: isCancelled)
                 default:
                     throw ArchiveError.unsupportedArchive("ZIP compression method \(method) is not supported.")
@@ -583,6 +591,7 @@ struct ArchiveExtractor {
                                      compressedSize: UInt64,
                                      destinationPath: String,
                                      expectedSize: UInt64,
+                                     expectedCRC32: UInt32,
                                      isCancelled: (() -> Bool)? = nil) throws {
         let cancelFlag = isCancelled.map { ExtractionCancelFlag(isCancelled: $0) }
         var errorBuffer = [CChar](repeating: 0, count: 512)
@@ -593,6 +602,7 @@ struct ArchiveExtractor {
                                    compressedSize,
                                    destination,
                                    expectedSize,
+                                   expectedCRC32,
                                    immutablePointer(cancelFlag?.pointer),
                                    &errorBuffer,
                                    errorBuffer.count)
@@ -612,6 +622,9 @@ struct ArchiveExtractor {
     private static func mapDecoderError(_ message: String) -> ArchiveError {
         if message.hasPrefix("Not enough free space") {
             return .noSpace(message)
+        }
+        if message.hasPrefix("The ZIP entry checksum is wrong") {
+            return .corruptArchive(message)
         }
         return .decompressionFailed(message)
     }
@@ -639,6 +652,7 @@ struct ArchiveExtractor {
                                   offset: Int64,
                                   length: Int64,
                                   to destination: URL,
+                                  expectedCRC32: UInt32,
                                   isCancelled: (() -> Bool)? = nil) throws {
         guard offset >= 0, length >= 0 else {
             throw ArchiveError.corruptArchive("The archive entry has a bad size or offset.")
@@ -649,6 +663,7 @@ struct ArchiveExtractor {
         try handle.seek(toOffset: UInt64(offset))
 
         var remaining = length
+        var crc: UInt32 = 0
         let chunkSize = 1_048_576
         while remaining > 0 {
             if isCancelled?() == true { throw ArchiveError.cancelled }
@@ -656,8 +671,14 @@ struct ArchiveExtractor {
             guard let chunk = try handle.read(upToCount: wanted), !chunk.isEmpty else {
                 throw ArchiveError.corruptArchive("The archive ended early.")
             }
+            chunk.withUnsafeBytes { raw in
+                crc = ephone_crc32_update(crc, raw.baseAddress, raw.count)
+            }
             try output.write(contentsOf: chunk)
             remaining -= Int64(chunk.count)
+        }
+        guard crc == expectedCRC32 else {
+            throw ArchiveError.corruptArchive("The ZIP entry checksum is wrong.")
         }
     }
 
