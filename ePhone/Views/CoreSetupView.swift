@@ -306,7 +306,7 @@ struct CoreSetupSheet: View {
             note("The core must be built for arm64 iOS, export qemu_main (or ephone_qemu_main) and ephone_qemu_copy_frame, and be signed with the same certificate as ePhone. A core without the frame copy hook is unloaded.")
             note("A stock qemu-ios build uses a different loader interface and library name. It will not load unless it is built with these hooks.")
             note("A core is only the CPU emulator. A bootable firmware image is still required. The iPhone tile does not use QEMU: it runs the bundled S5LBox S5L8900 engine.")
-            note("JIT ON means a debugger is attached, or this session already holds a prepared JIT region. ePhone then loads the JIT core. With Xcode or another debugger on a device without TXM, the core makes its own executable mapping. On TXM, it asks StikDebug for executable memory through the universal.js script on the first JIT boot and reuses that region afterwards. If both routes fail, ePhone loads the interpreter core instead. JIT OFF uses the interpreter core.")
+            note("JIT ON means a JIT core is in this app and either a debugger is attached, or this session already holds a prepared JIT region. ePhone then loads the JIT core. With Xcode or another debugger on a device without TXM, the core makes its own executable mapping. On TXM, it asks StikDebug for executable memory through the universal.js script on the first JIT boot and reuses that region afterwards. If both routes fail, ePhone loads the interpreter core instead. JIT OFF uses the interpreter core.")
         }
     }
 
@@ -339,7 +339,7 @@ struct CoreSetupSheet: View {
                 messageIsError = false
                 onCoreLoaded?()
             } else {
-                message = "Added \(destination.lastPathComponent), but ePhone still cannot find a matching core. Expected \(refreshed.expectedFileName)."
+                message = "Added \(destination.lastPathComponent), but ePhone cannot use it right now. Expected \(refreshed.expectedFileName) or \(refreshed.fallbackFileName)."
                 messageIsError = true
             }
         } catch {

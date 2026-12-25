@@ -25,7 +25,6 @@ struct BrandSetupView: View {
     @State private var savedInstanceID: UUID?
     @State private var coreInstalled = true
     @State private var isLinuxImport = false
-    @State private var cancelRequested = false
 
     private let accent = Color.blue
 
@@ -186,13 +185,6 @@ struct BrandSetupView: View {
         .preferredColorScheme(.dark)
         .onAppear(perform: prepareInitialState)
         .onChange(of: provisioner.phase) { phase in
-            if phase == .failed && cancelRequested {
-                // The user chose Cancel setup. Return to the ready screen
-                // instead of showing a Setup stopped error.
-                cancelRequested = false
-                provisioner.reset()
-                return
-            }
             guard phase == .completed, let instance = provisioner.createdInstance else { return }
             guard savedInstanceID != instance.id else { return }
             savedInstanceID = instance.id
@@ -433,7 +425,6 @@ struct BrandSetupView: View {
                         .foregroundColor(.secondary)
                 }
                 Button(role: .destructive) {
-                    cancelRequested = true
                     provisioner.cancel()
                 } label: {
                     Label("Cancel setup", systemImage: "xmark.circle")

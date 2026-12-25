@@ -3,7 +3,7 @@
 //  ePhone
 //
 //  Owns the QEMU core for one virtual phone: JIT probing, argument building,
-//  boot control, touch / key injection, snapshots and live statistics.
+//  boot control, touch / key injection, thumbnails and live statistics.
 //
 
 import Foundation

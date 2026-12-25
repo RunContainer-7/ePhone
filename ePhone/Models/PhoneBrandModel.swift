@@ -461,7 +461,7 @@ struct VirtualPhoneInstance: Identifiable, Codable, Equatable {
         AppPaths.absoluteURL(for: snapshotPath)
     }
 
-    /// PNG thumbnail written when a snapshot is saved.
+    /// PNG thumbnail written when the phone powers off.
     var snapshotThumbnailURL: URL {
         directoryURL.appendingPathComponent("snapshot.png")
     }

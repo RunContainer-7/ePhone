@@ -12,7 +12,7 @@ import UniformTypeIdentifiers
 
 // MARK: - Setup screen
 
-/// Presented full screen from Create ePhone when the iPhone tile is tapped.
+/// Presented full screen from the New ePhone chooser when the iPhone tile is tapped.
 /// Downloads Apple's iPhone 3G firmware (or imports a user's IPSW), prepares
 /// the phone and adds it to the library.
 struct IPhoneSetupView: View {

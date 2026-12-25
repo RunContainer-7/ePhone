@@ -22,9 +22,9 @@ struct JITStatus: Equatable {
     let summary: String
     let signing: SigningInfo
 
-    /// Short badge shown in the library and the HUD. JIT is "on" when a
-    /// debugger is attached and ePhone can try its JIT core (either direct
-    /// executable memory works, or StikDebug can grant it to the JIT core).
+    /// Short badge shown in the library and the HUD. JIT is "on" when the
+    /// app has a JIT core and either a debugger is attached or this session
+    /// already holds a prepared JIT region.
     var badgeText: String {
         isActive ? "JIT ON" : "JIT OFF"
     }
@@ -83,11 +83,10 @@ enum JITDetector {
         let summaryPointer = ephone_jit_summary()
         let summary = String(cString: summaryPointer)
 
-        // JIT needs a debugger, unless this app session already holds a
-        // prepared JIT region. The bridge sets jit_active when the direct
-        // executable-memory test passes, when a bundled JIT core can ask
-        // StikDebug for executable memory, or when the session region is ready.
-        // Repeat the debugger check here so an older core cannot show JIT ON.
+        // JIT needs a JIT core in the app, plus either a debugger or a
+        // prepared JIT region for this app session. The memory test alone is
+        // not JIT. Repeat the debugger check here so an older core cannot
+        // show JIT ON.
         let debugged = raw.cs_debugged != 0
         let executable = raw.executable_memory != 0
         let jitRegionReady = raw.jit_region_ready != 0

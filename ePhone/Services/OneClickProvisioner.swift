@@ -228,6 +228,21 @@ final class OneClickProvisioner: NSObject, ObservableObject {
         }
     }
 
+    /// Returns the screen to its ready state after the user cancels a run, so
+    /// a user cancel never shows a "Setup stopped" error.
+    private func publishCancelledState() {
+        publishCurrent {
+            self.phase = .idle
+            self.progress = 0
+            self.statusText = "Choose a brand and preset to create an ePhone."
+            self.detailText = ""
+            self.speedText = ""
+            self.logLines = []
+            self.createdInstance = nil
+            self.errorMessage = nil
+        }
+    }
+
     // MARK: - Pipeline
 
     private func runPipeline(name: String,
@@ -615,6 +630,14 @@ final class OneClickProvisioner: NSObject, ObservableObject {
             // A failed, cancelled or superseded setup leaves nothing behind:
             // no device folder and no partial download.
             removeDirectory(directory)
+
+            stateLock.lock()
+            let cancelledByUser = cancelled && token == runID
+            stateLock.unlock()
+            if cancelledByUser {
+                publishCancelledState()
+                return
+            }
 
             let message = error.localizedDescription
             publishCurrent {

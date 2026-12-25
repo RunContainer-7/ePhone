@@ -62,6 +62,13 @@ final class IPhoneEngineManager: ObservableObject {
     private let lock = NSLock()
     private let finished = DispatchSemaphore(value: 0)
 
+    /// One S5LBox machine at a time for the whole process. The machine uses
+    /// fixed work paths, so a new screen must wait for the old worker to free
+    /// them before it starts.
+    private static let workerGate = NSLock()
+    private static var runningWorkers = 0
+    private var bootWaitToken = 0
+
     private var frameImage: CGImage?
     private var workerAlive = false
     private var stopRequested = false
@@ -98,6 +105,35 @@ final class IPhoneEngineManager: ObservableObject {
     // MARK: Public controls
 
     func boot() {
+        bootWaitToken += 1
+        boot(waitAttempts: 0, token: bootWaitToken)
+    }
+
+    /// Waits up to about six seconds for a previous screen's S5LBox worker to
+    /// finish stopping, then starts. Opening the same phone again right after
+    /// closing it can arrive before the old worker has freed the work disk.
+    private func boot(waitAttempts: Int, token: Int) {
+        guard token == bootWaitToken else { return }
+        lock.lock()
+        let alreadyAlive = workerAlive
+        lock.unlock()
+        if alreadyAlive { return }
+
+        Self.workerGate.lock()
+        let otherWorkers = Self.runningWorkers
+        Self.workerGate.unlock()
+        if otherWorkers > 0 {
+            guard waitAttempts < 40 else {
+                state = .failed("The previous iPhone is still stopping. Wait a moment and tap Boot again.")
+                statusLine = "Previous iPhone still stopping"
+                return
+            }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { [weak self] in
+                self?.boot(waitAttempts: waitAttempts + 1, token: token)
+            }
+            return
+        }
+
         lock.lock()
         if workerAlive {
             lock.unlock()
@@ -120,9 +156,13 @@ final class IPhoneEngineManager: ObservableObject {
         instructionCount = 0
         hasFrame = false
 
-        let thread = Thread { [weak self] in
-            self?.workerMain()
-        }
+        Self.workerGate.lock()
+        Self.runningWorkers += 1
+        Self.workerGate.unlock()
+
+        // Hold self until the worker ends, so the gate count is always
+        // released and the machine always finishes its stop.
+        let thread = Thread { self.workerMain() }
         thread.name = "ePhone.iPhoneEngine"
         thread.qualityOfService = .userInitiated
         thread.start()
@@ -131,6 +171,7 @@ final class IPhoneEngineManager: ObservableObject {
     /// Asks the worker to stop. The state moves to stopped on the main queue
     /// once the machine is freed.
     func powerOff() {
+        bootWaitToken += 1
         lock.lock()
         stopRequested = true
         lock.unlock()
@@ -177,6 +218,9 @@ final class IPhoneEngineManager: ObservableObject {
             lock.lock()
             workerAlive = false
             lock.unlock()
+            Self.workerGate.lock()
+            Self.runningWorkers -= 1
+            Self.workerGate.unlock()
             finished.signal()
         }
 

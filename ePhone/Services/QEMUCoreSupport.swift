@@ -265,19 +265,23 @@ enum QEMUCoreSupport {
     }
 
     /// Copies a user-picked dylib into Documents/cores so the bridge can find
-    /// it. Only a core whose name matches this phone's architecture and JIT
-    /// mode is accepted, so a wrong-architecture file can never look ready.
+    /// it. Only a core whose name matches this phone's architecture is
+    /// accepted, so a wrong-architecture file can never look ready.
     @discardableResult
     static func importCore(from source: URL,
                            for brand: PhoneBrand,
                            architecture: PhoneArchitecture? = nil) throws -> URL {
+        // Refresh the JIT probe so the report and the bridge see the cores
+        // that are on the device right now.
+        ephone_qemu_reset_jit_probe()
         let name = source.lastPathComponent
-        let expected = expectedFileName(for: brand, architecture: architecture)
-        let fallback = fallbackFileName(for: brand, architecture: architecture)
-        let expectedText = expected == fallback ? expected : "\(expected) or \(fallback)"
+        let base = (architecture ?? brand.architecture).qemuBinaryName
+        let jitName = "lib\(base)-jit.dylib"
+        let interpName = "lib\(base)-interp.dylib"
+        let plainName = "lib\(base).dylib"
         guard name.hasSuffix(".dylib"), name.hasPrefix("libqemu-system-"),
-              name == expected || name == fallback else {
-            throw QEMUCoreError.notACore(name, expectedText)
+              [jitName, interpName, plainName].contains(name) else {
+            throw QEMUCoreError.notACore(name, "\(jitName), \(interpName) or \(plainName)")
         }
 
         let didAccess = source.startAccessingSecurityScopedResource()
@@ -301,6 +305,9 @@ enum QEMUCoreSupport {
                source.standardizedFileURL != destination.standardizedFileURL {
                 try? FileManager.default.removeItem(at: source)
             }
+            // The new file may be a JIT core. Rescan so the next JIT check
+            // and core report see it without an app restart.
+            ephone_qemu_reset_jit_probe()
             return destination
         } catch {
             throw QEMUCoreError.copyFailed(error.localizedDescription)
@@ -310,6 +317,8 @@ enum QEMUCoreSupport {
     /// Asks the bridge to dlopen the matching core from its search paths.
     static func loadCore(for brand: PhoneBrand,
                          architecture: PhoneArchitecture? = nil) -> (success: Bool, message: String) {
+        // A core placed in Documents/cores after launch must count right away.
+        ephone_qemu_reset_jit_probe()
         let jit = JITDetector.current().isActive
         let binaryName = (architecture ?? brand.architecture).qemuBinaryName
         let loaded = binaryName.withCString { ephone_qemu_load_core($0, jit ? 1 : 0) }

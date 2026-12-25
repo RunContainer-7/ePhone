@@ -117,6 +117,9 @@ void ephone_qemu_unload_core(void);
 
 /// Starts qemu_main on a dedicated detached thread. `arguments` holds the
 /// command line separated by newline characters. Returns 0 when started.
+/// Clears the cached JIT core folder probe; the next check scans again.
+void ephone_qemu_reset_jit_probe(void);
+
 int ephone_qemu_start_lines(const char * _Nonnull arguments);
 
 /// Asks QEMU to quit through its monitor and waits up to 3 seconds.
@@ -135,7 +138,7 @@ void ephone_qemu_send_touch(int slot, int down, int x, int y);
 /// Injects a guest input key code (102 home, 158 back, 116 power, 114/115 volume).
 void ephone_qemu_send_key(int linuxKeyCode, int down);
 
-/// Runs one HMP command ("savevm name", "loadvm name", "quit").
+/// Runs one HMP command on the running core (for example "quit").
 /// Returns 1 when the core accepted the command.
 int ephone_qemu_send_hmp(const char *command);
 

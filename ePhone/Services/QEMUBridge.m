@@ -179,6 +179,16 @@ static int ephoneBundledJITCoreExists(void) {
     return bundled;
 }
 
+/* Drops the cached JIT core probe so the next ephone_check_jit() scans the
+   search folders again. Called after a core is imported into Documents/cores
+   or loaded, so a new JIT core works without an app restart. */
+void ephone_qemu_reset_jit_probe(void) {
+    pthread_mutex_lock(&gLock);
+    gJITCoreChecked = 0;
+    gJITCoreBundled = 0;
+    pthread_mutex_unlock(&gLock);
+}
+
 EPhoneJITStatus ephone_check_jit(void) {
     EPhoneJITStatus status;
     memset(&status, 0, sizeof(status));

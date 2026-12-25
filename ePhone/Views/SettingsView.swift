@@ -102,7 +102,7 @@ struct SettingsView: View {
         } header: {
             Text("RAM tuning")
         } footer: {
-            Text("The recommended RAM comes from this iPhone's memory headroom. Firmware-file phones are skipped because they do not start QEMU.")
+            Text("The recommended RAM comes from this iPhone's memory headroom. Firmware-file phones are skipped because they do not start QEMU, and the iPhone 3G is skipped because its RAM is fixed.")
         }
     }
 

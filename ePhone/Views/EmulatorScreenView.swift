@@ -357,7 +357,9 @@ struct EmulatorScreenView: View {
     }
 
     private func restart() {
-        guard isOnScreen, engine.state == .running || engine.state == .booting else { return }
+        // Only a stop or preparation already in progress blocks a restart; a
+        // second tap while the first wait runs must not start two waits.
+        guard isOnScreen, engine.state != .stopping, engine.state != .preparing else { return }
         engine.powerOff()
         // Up to 16 seconds: a core that is still inside qemu_init() stops as
         // soon as init returns and its pending quit is applied.
