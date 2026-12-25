@@ -1430,7 +1430,15 @@ struct FirmwareInstaller {
 /// demand, so the multi-GB system image never sits in memory.
 private final class BrotliReader {
     private let handle: FileHandle
-    private var stream = compression_stream()
+    private var stream: compression_stream
+    /// compression_stream has no zero-argument initialiser in Swift. Its
+    /// pointer fields are replaced before any decode call, so one small
+    /// placeholder buffer is enough to build the value.
+    private let placeholder: UnsafeMutablePointer<UInt8> = {
+        let pointer = UnsafeMutablePointer<UInt8>.allocate(capacity: 1)
+        pointer.initialize(to: 0)
+        return pointer
+    }()
     private var initialized = false
     private let outputBufferSize = 1_048_576
     private var outputBuffer: [UInt8]
@@ -1441,6 +1449,11 @@ private final class BrotliReader {
     init(source: URL) throws {
         handle = try FileHandle(forReadingFrom: source)
         outputBuffer = [UInt8](repeating: 0, count: outputBufferSize)
+        stream = compression_stream(dst_ptr: placeholder,
+                                    dst_size: 0,
+                                    src_ptr: UnsafePointer(placeholder),
+                                    src_size: 0,
+                                    state: nil)
         let status = compression_stream_init(&stream, COMPRESSION_STREAM_DECODE, COMPRESSION_BROTLI)
         guard status == COMPRESSION_STATUS_OK else {
             try? handle.close()
@@ -1451,6 +1464,8 @@ private final class BrotliReader {
 
     deinit {
         close()
+        placeholder.deinitialize(count: 1)
+        placeholder.deallocate()
     }
 
     func close() {
@@ -1501,11 +1516,14 @@ private final class BrotliReader {
                 while true {
                     let (status, produced): (compression_status, Int) = try outputBuffer.withUnsafeMutableBytes { dst in
                         stream.dst_ptr = dst.bindMemory(to: UInt8.self).baseAddress!
-                        stream.dst_size = outputBuffer.count
+                        let capacity = dst.count
+                        stream.dst_size = capacity
                         let result = compression_stream_process(&stream, flags)
-                        let count = outputBuffer.count - stream.dst_size
+                        let count = capacity - stream.dst_size
                         if count > 0 {
-                            pending.append(contentsOf: outputBuffer[0..<count])
+                            // Read the bytes from the buffer pointer, not from
+                            // outputBuffer: the array is borrowed right now.
+                            pending.append(contentsOf: dst[0..<count])
                         }
                         return (result, count)
                     }
