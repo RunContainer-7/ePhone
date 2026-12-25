@@ -366,7 +366,7 @@ struct CreditsView: View {
             }
 
             Section {
-                creditRow("EDK2 / AAVMF", "The ARM64 and ARM32 UEFI firmware in the app. BSD-2-Clause-Patent.")
+                creditRow("EDK2 / AAVMF", "The ARM64 UEFI firmware in the app. BSD-2-Clause-Patent.")
                 creditRow("SeaBIOS and QEMU option ROMs", "The x86 BIOS, VGA and network ROMs in pcbios/.")
                 creditRow("SWCompression 4.8.6 and BitByteData 2.0.4", "ZIP and XZ extraction and bit-level reads. MIT, by Timofey Solomko.")
                 creditRow("StikDebug", "Optional helper that grants JIT memory on supported iOS versions.")

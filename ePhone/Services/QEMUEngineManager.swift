@@ -514,8 +514,10 @@ final class QEMUEngineManager: ObservableObject {
         var arguments: [String] = []
 
         arguments += ["-name", "ePhone-\(sanitizedQEMUName(instance.name))"]
-        // Old manifests may predate the Windows Phone machine fix. Force the
-        // working machine and CPU for this path instead of trusting them.
+        // Legacy ARM32 Windows Phone installs from older builds may predate
+        // the machine fix. Force the working machine and CPU for this path
+        // instead of trusting them; current installs are x86 and use the
+        // manifest as written.
         let machine = instance.brand == .windowsPhone && !isWindowsX86 ? "virt,highmem=false" : manifest.machine
         let cpu = instance.brand == .windowsPhone && !isWindowsX86 ? "cortex-a15" : manifest.cpu
         arguments += ["-M", machine]
@@ -546,8 +548,9 @@ final class QEMUEngineManager: ObservableObject {
             // clock near that date, as in the PC boot test.
             arguments += ["-rtc", "base=2016-08-16"]
         } else if instance.brand == .windowsPhone {
-            // Windows 10 ARM32 build 15035 has expired certificates. The date
-            // the BetaArchive recipe uses keeps its boot loader happy.
+            // The legacy ARM32 Windows 10 Mobile build 15035 has expired
+            // certificates. The date the BetaArchive recipe uses keeps its
+            // boot loader happy.
             arguments += ["-rtc", "base=2017-02-11,clock=vm"]
         } else if isOpenHarmony {
             // Same clock as the upstream OpenHarmony QEMU profile.
@@ -723,7 +726,7 @@ final class QEMUEngineManager: ObservableObject {
                 arguments += ["-L", biosDirectory.path]
             }
         } else if instance.brand == .windowsPhone {
-            // The proven Windows 10 ARM32 recipe uses VGA and USB input, not
+            // Legacy ARM32 Windows Phone installs use VGA and USB input, not
             // virtio devices that Windows has no drivers for.
             arguments += ["-device", "VGA"]
             arguments += ["-device", "ich9-usb-ehci1"]

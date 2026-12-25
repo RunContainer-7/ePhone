@@ -38,7 +38,7 @@ ePhone does not carry any phone system inside the app. When you create a phone, 
 
 ## Get ePhone
 
-Download the free IPA from the [download page](https://ephone-ios.github.io/ePhone/download/). The current version is 2.2.6, build 73 (64.3 MB), and it needs iOS 15.0 or later.
+Download the free IPA from the [download page](https://ephone-ios.github.io/ePhone/download/). The current version is 2.2.6, build 73 (63.0 MB), and it needs iOS 15.0 or later.
 
 The IPA is ad-hoc signed, so sign it again with your own Apple ID before you install it. AltStore, SideStore, Sideloadly, Feather or Scarlet all work, or you can use Xcode. TrollStore and LiveContainer also work on supported iOS versions. If you want to try JIT, pick a **development certificate**.
 
@@ -46,7 +46,7 @@ New to ePhone? The [getting started guide](https://ephone-ios.github.io/ePhone/g
 
 ## Good to know
 
-- **Space:** totals include the ePhone app (about 452 MB installed). Xubit needs about 1.3 GB, Ubuntu Touch 7.2 GB, LuneOS 3.0 GB, BlackBerry 10 5.1 GB, LineageOS 24 4.1 GB, Windows 10 Mobile 6.2 GB and the GSI presets 10.7 to 22.3 GB. ePhone checks free space before the first download and tells you when to make room. The [space table](https://ephone-ios.github.io/ePhone/data/#space) lists every phone, including Alcatel and Amazon, and what stays on your iPhone.
+- **Space:** totals include the ePhone app (about 386 MB installed). Xubit needs about 1.2 GB, Ubuntu Touch 7.1 GB, LuneOS 2.9 GB, BlackBerry 10 5.0 GB, LineageOS 24 4.0 GB, Windows 10 Mobile 6.2 GB and the GSI presets 10.6 to 22.2 GB. ePhone checks free space before the first download and tells you when to make room. The [space table](https://ephone-ios.github.io/ePhone/data/#space) lists every phone, including Alcatel and Amazon, and what stays on your iPhone.
 - **GSI boot menu:** in the LineageOS boot menu, set SELinux to Permissive and choose Boot GSI from `/dev/block/vdc`.
 - **Image sources:** ePhone links to images on their public homes or uses a file you supply. The owner's terms still apply, so only use images you are allowed to use. The [images page](https://ephone-ios.github.io/ePhone/images/) lists every source and checksum.
 - **One phone at a time.** Phones stop when you leave the emulator screen, because iOS does not let them run in the background.

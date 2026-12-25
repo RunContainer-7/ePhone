@@ -609,6 +609,7 @@ struct ArchiveExtractor {
             }
         }
         if written < 0 {
+            try? FileManager.default.removeItem(atPath: destinationPath)
             if cancelFlag?.isSet == true {
                 throw ArchiveError.cancelled
             }
@@ -658,27 +659,32 @@ struct ArchiveExtractor {
             throw ArchiveError.corruptArchive("The archive entry has a bad size or offset.")
         }
         FileManager.default.createFile(atPath: destination.path, contents: nil, attributes: nil)
-        let output = try FileHandle(forWritingTo: destination)
-        defer { try? output.close() }
-        try handle.seek(toOffset: UInt64(offset))
+        do {
+            let output = try FileHandle(forWritingTo: destination)
+            defer { try? output.close() }
+            try handle.seek(toOffset: UInt64(offset))
 
-        var remaining = length
-        var crc: UInt32 = 0
-        let chunkSize = 1_048_576
-        while remaining > 0 {
-            if isCancelled?() == true { throw ArchiveError.cancelled }
-            let wanted = Int(min(Int64(chunkSize), remaining))
-            guard let chunk = try handle.read(upToCount: wanted), !chunk.isEmpty else {
-                throw ArchiveError.corruptArchive("The archive ended early.")
+            var remaining = length
+            var crc: UInt32 = 0
+            let chunkSize = 1_048_576
+            while remaining > 0 {
+                if isCancelled?() == true { throw ArchiveError.cancelled }
+                let wanted = Int(min(Int64(chunkSize), remaining))
+                guard let chunk = try handle.read(upToCount: wanted), !chunk.isEmpty else {
+                    throw ArchiveError.corruptArchive("The archive ended early.")
+                }
+                try output.write(contentsOf: chunk)
+                chunk.withUnsafeBytes { raw in
+                    crc = ephone_crc32_update(crc, raw.baseAddress, raw.count)
+                }
+                remaining -= Int64(chunk.count)
             }
-            chunk.withUnsafeBytes { raw in
-                crc = ephone_crc32_update(crc, raw.baseAddress, raw.count)
+            guard crc == expectedCRC32 else {
+                throw ArchiveError.corruptArchive("The ZIP entry checksum is wrong.")
             }
-            try output.write(contentsOf: chunk)
-            remaining -= Int64(chunk.count)
-        }
-        guard crc == expectedCRC32 else {
-            throw ArchiveError.corruptArchive("The ZIP entry checksum is wrong.")
+        } catch {
+            try? FileManager.default.removeItem(at: destination)
+            throw error
         }
     }
 

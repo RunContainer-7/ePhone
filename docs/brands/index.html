@@ -155,16 +155,16 @@
       <table>
         <thead><tr><th>Tile</th><th>Preset</th><th>Vendor image</th><th>Total free space</th></tr></thead>
         <tbody>
-          <tr><td><strong>Xiaomi</strong> (Redmi)</td><td>HyperOS 2 GSI</td><td>HyperOS 2.0.3.0 (Android 15, ARM64), raw 6.1 GB, community Internet Archive copy</td><td>About 10.7 GB</td></tr>
-          <tr><td><strong>Samsung</strong> (Galaxy)</td><td>One UI 8 GSI</td><td>One UI 8 (Android 16, ARM64), 4.5 GB ZIP, community copy of a MysticGSI build</td><td>About 16.9 GB</td></tr>
-          <tr><td><strong>OnePlus</strong></td><td>OxygenOS 16 GSI</td><td>OxygenOS 16, 5.0 GB ZIP (9.5 GB system image), Mystic GSI on SourceForge</td><td>About 19.5 GB</td></tr>
-          <tr><td><strong>OPPO</strong></td><td>ColorOS 16 GSI</td><td>ColorOS 16, 4.5 GB ZIP (8.3 GB system image), Mystic GSI on SourceForge</td><td>About 17.5 GB</td></tr>
-          <tr><td><strong>Tecno</strong></td><td>HiOS 15 GSI</td><td>HiOS 15, 6.7 GB ZIP, NOPSGSI on SourceForge</td><td>About 22.3 GB</td></tr>
-          <tr><td><strong>Infinix</strong></td><td>XOS 14 GSI</td><td>XOS 14, 5.4 GB ZIP, NOPSGSI on SourceForge</td><td>About 19.2 GB</td></tr>
+          <tr><td><strong>Xiaomi</strong> (Redmi)</td><td>HyperOS 2 GSI</td><td>HyperOS 2.0.3.0 (Android 15, ARM64), raw 6.1 GB, community Internet Archive copy</td><td>About 10.6 GB</td></tr>
+          <tr><td><strong>Samsung</strong> (Galaxy)</td><td>One UI 8 GSI</td><td>One UI 8 (Android 16, ARM64), 4.5 GB ZIP, community copy of a MysticGSI build</td><td>About 16.8 GB</td></tr>
+          <tr><td><strong>OnePlus</strong></td><td>OxygenOS 16 GSI</td><td>OxygenOS 16, 5.0 GB ZIP (9.5 GB system image), Mystic GSI on SourceForge</td><td>About 19.4 GB</td></tr>
+          <tr><td><strong>OPPO</strong></td><td>ColorOS 16 GSI</td><td>ColorOS 16, 4.5 GB ZIP (8.3 GB system image), Mystic GSI on SourceForge</td><td>About 17.4 GB</td></tr>
+          <tr><td><strong>Tecno</strong></td><td>HiOS 15 GSI</td><td>HiOS 15, 6.7 GB ZIP, NOPSGSI on SourceForge</td><td>About 22.2 GB</td></tr>
+          <tr><td><strong>Infinix</strong></td><td>XOS 14 GSI</td><td>XOS 14, 5.4 GB ZIP, NOPSGSI on SourceForge</td><td>About 19.1 GB</td></tr>
         </tbody>
       </table>
     </div>
-    <p class="small">The free-space column is the total with the ePhone app installed (about 452 MB), rounded to one decimal place. The <a href="/ePhone/data/#space">space table</a> also lists what stays on the iPhone for every phone. Each preset downloads the LineageOS 24 base (1.12 GB) too and attaches the vendor image as the third disk for the steps above. These are community builds, and ePhone does not host them. The four SourceForge presets stream straight from SourceForge's download host and check the MD5 shown on the project's page. Sources and checksums: <a href="/ePhone/images/#catalogue">images page</a>.</p>
+    <p class="small">The free-space column is the total with the ePhone app installed (about 386 MB), rounded to one decimal place. The <a href="/ePhone/data/#space">space table</a> also lists what stays on the iPhone for every phone. Each preset downloads the LineageOS 24 base (1.12 GB) too and attaches the vendor image as the third disk for the steps above. These are community builds, and ePhone does not host them. The four SourceForge presets stream straight from SourceForge's download host and check the MD5 shown on the project's page. Sources and checksums: <a href="/ePhone/images/#catalogue">images page</a>.</p>
 
     <h2 id="quantumos">Xubit · QuantumOS</h2>
     <p><span class="pill info">Boots · apps open</span></p>
@@ -172,7 +172,7 @@
 
     <h2 id="linux">Linux · Ubuntu Touch or your own disk</h2>
     <p><span class="pill info">x86 engine</span></p>
-    <p>The one-tap preset is <strong>Linux / Ubuntu Touch (x86-64 QEMU image)</strong>, built from UBports' mainline generic amd64 image. ePhone hosts a 1.19 GB gzip-compressed copy on its GitHub release so the tile sets up in one download. One tap checks its SHA-256, streams it out to a 5 GB raw disk and sets it up on the x86 core with 2 cores and 1–2 GB of RAM. Setup needs about 7.2 GB free. Ubuntu Touch is free software and includes the OpenStore for apps.</p>
+    <p>The one-tap preset is <strong>Linux / Ubuntu Touch (x86-64 QEMU image)</strong>, built from UBports' mainline generic amd64 image. ePhone hosts a 1.19 GB gzip-compressed copy on its GitHub release so the tile sets up in one download. One tap checks its SHA-256, streams it out to a 5 GB raw disk and sets it up on the x86 core with 2 cores and 1–2 GB of RAM. Setup needs about 7.1 GB free. Ubuntu Touch is free software and includes the OpenStore for apps.</p>
     <p>You can also import your own arm64 Linux disk (a <code>.qcow2</code> or <code>.img</code>, or an archive that holds one). Tap <strong>Import a file…</strong> on the Linux setup screen: ePhone puts it at the root of the phone folder and sets it up with the bundled UEFI firmware, an 8 GB data disk and the ARM64 core. <a href="/ePhone/linux/">Linux guide →</a></p>
 
     <h2 id="iphone">iPhone 3G · iPhone OS 3.1.3 (S5LBox engine)</h2>
@@ -181,7 +181,7 @@
 
     <h2 id="android">Android · Pixel · LineageOS 24</h2>
     <p><span class="pill info">ARM engine</span></p>
-    <p>One preset: <strong>Pixel / LineageOS 24</strong>, a free QEMU image (1.12 GB) from <code>jqssun/android-lineage-qemu</code>. It is a community build without Google apps. RAM is adjustable from 2 to 4 GB (2 GB by default) on the setup screen. Keep about 4.1 GB free in total with the app. <a href="/ePhone/images/#catalogue">Image sources →</a></p>
+    <p>One preset: <strong>Pixel / LineageOS 24</strong>, a free QEMU image (1.12 GB) from <code>jqssun/android-lineage-qemu</code>. It is a community build without Google apps. RAM is adjustable from 2 to 4 GB (2 GB by default) on the setup screen. Keep about 4.0 GB free in total with the app. <a href="/ePhone/images/#catalogue">Image sources →</a></p>
 
     <h2 id="huawei">Huawei · Mate · OpenHarmony 7.0</h2>
     <p><span class="pill info">ARM engine</span></p>
@@ -189,7 +189,7 @@
 
     <h2 id="palm">Palm · webOS (LuneOS x86-64 emulator)</h2>
     <p><span class="pill info">x86 engine</span></p>
-    <p>One preset: the official LuneOS x86-64 emulator package from webOS-ports (May 2023 build: a 548 MB ZIP holding one 1.6 GB VMware VMDK disk). One tap checks the SHA-256, unpacks <code>luneos.vmdk</code> and sets it up on the x86 core with 2 cores, 1–2 GB of RAM and the virtio-gpu display. Setup needs about 3.0 GB free, with about 1.7 GB staying on your iPhone. LuneOS is free software.</p>
+    <p>One preset: the official LuneOS x86-64 emulator package from webOS-ports (May 2023 build: a 548 MB ZIP holding one 1.6 GB VMware VMDK disk). One tap checks the SHA-256, unpacks <code>luneos.vmdk</code> and sets it up on the x86 core with 2 cores, 1–2 GB of RAM and the virtio-gpu display. Setup needs about 2.9 GB free, with about 1.7 GB staying on your iPhone. LuneOS is free software.</p>
 
     <h2 id="alcatel">Alcatel · Firefox OS 1.3</h2>
     <p><span class="pill info">ARM engine</span></p>

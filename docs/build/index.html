@@ -118,7 +118,7 @@ pcbios/
 ├── vgabios-stdvga.bin
 ├── pxe-e1000.rom
 └── efi-e1000.rom</code></pre>
-    <p>The script stops with an error if a library is missing, a JIT hook is not exported, the interpreter build is not marked as an interpreter, the JIT library is identical to the interpreter library, or SeaBIOS or the VGA ROM is missing. The IPA workflow adds the 32-bit ARM UEFI firmware and creates the spare signed copies. <a href="/ePhone/core/">How the engines work</a>.</p>
+    <p>The script stops with an error if a library is missing, a JIT hook is not exported, the interpreter build is not marked as an interpreter, the JIT library is identical to the interpreter library, or SeaBIOS or the VGA ROM is missing. The IPA workflow adds the AArch64 UEFI firmware and creates the spare signed copies. <a href="/ePhone/core/">How the engines work</a>.</p>
 
     <h2 id="ipa">Package an IPA by hand</h2>
     <p>Use an unsigned archive, add the engines and firmware, sign the libraries and the app, then zip the <code>Payload</code> folder. The steps below leave out the spare engine copies that let the app boot more than once per launch; the release workflow adds them for you.</p>
@@ -127,8 +127,6 @@ mkdir -p "$APP/Frameworks" "$APP/pcbios"
 cp build-core/out/libqemu-system-*.dylib "$APP/Frameworks/"
 cp build-core/out/pcbios/* "$APP/pcbios/"
 cp build-core/out/edk2-aarch64-code.fd "$APP/"
-# The 32-bit ARM firmware comes from the CI workflow or Debian's qemu-efi-arm package.
-cp /path/to/edk2-arm-code.fd "$APP/"
 
 codesign --force --sign - --timestamp=none "$APP/Frameworks/"*.dylib
 codesign --force --sign - --timestamp=none \

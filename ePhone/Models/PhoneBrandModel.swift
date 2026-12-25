@@ -177,6 +177,8 @@ enum PhoneBrand: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .iphone: return .armQemuIOS
         case .android, .linux, .quantumOS, .xiaomi, .samsung, .huawei, .amazon, .oneplus, .palm, .oppo, .tecno, .infinix, .alcatel, .blackberry: return .aarch64
+        // Legacy ARM32 Windows Phone installs from older builds report arm32;
+        // current x86 installs use their manifest architecture.
         case .windowsPhone: return .arm32
         }
     }
@@ -399,7 +401,8 @@ enum PhoneBrand: String, Codable, CaseIterable, Identifiable {
     var qemuMachine: String {
         switch self {
         case .iphone: return "iPhone"
-        // Windows 10 ARM32 needs highmem off for its PCIe and USB devices.
+        // Legacy ARM32 Windows Phone installs need highmem off for their PCIe
+        // and USB devices; current x86 installs use their manifest machine.
         case .windowsPhone: return "virt,highmem=false"
         default: return "virt"
         }
