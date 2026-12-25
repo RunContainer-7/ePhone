@@ -1173,17 +1173,17 @@ enum FirmwareCatalog {
 /// is not known before the user picks a file.
 enum InstallFit: Equatable {
     case unknown
-    case fits(neededBytes: Int64, freeBytes: Int64)
-    case short(neededBytes: Int64, missingBytes: Int64, freeBytes: Int64)
+    case fits(freeBytes: Int64)
+    case short(missingBytes: Int64)
 
     static func check(brand: PhoneBrand, freeBytes: Int64) -> InstallFit {
         guard freeBytes > 0 else { return .unknown }
         let needed = requiredBytes(for: brand)
         guard needed > 0 else { return .unknown }
         if freeBytes >= needed {
-            return .fits(neededBytes: needed, freeBytes: freeBytes)
+            return .fits(freeBytes: freeBytes)
         }
-        return .short(neededBytes: needed, missingBytes: needed - freeBytes, freeBytes: freeBytes)
+        return .short(missingBytes: needed - freeBytes)
     }
 
     /// Free space the brand's default setup needs, including its margin.
@@ -1199,9 +1199,9 @@ enum InstallFit: Equatable {
         switch self {
         case .unknown:
             return nil
-        case .fits(_, let freeBytes):
+        case .fits(let freeBytes):
             return "Fits · \(Self.bytes(freeBytes)) free"
-        case .short(_, let missingBytes, _):
+        case .short(let missingBytes):
             return "Needs \(Self.bytes(missingBytes)) more"
         }
     }

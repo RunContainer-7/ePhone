@@ -450,9 +450,13 @@ struct BrandSetupView: View {
 
     @ViewBuilder
     private var fitRow: some View {
-        let fit = InstallFit.check(brand: brand, freeBytes: freeBytes)
-        if let text = fit.text {
-            setupRow("This iPhone", text, valueColor: fitColor(fit))
+        // The fit is for the one-tap download. It hides while setup runs so
+        // the row never shows the free space from before the download.
+        if !provisioner.isBusy, provisioner.phase != .completed {
+            let fit = InstallFit.check(brand: brand, freeBytes: freeBytes)
+            if let text = fit.text {
+                setupRow("Download fit", text, valueColor: fitColor(fit))
+            }
         }
     }
 

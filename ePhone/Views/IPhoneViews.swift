@@ -39,8 +39,11 @@ struct IPhoneSetupView: View {
                     setupRow("CPU", "1 core")
                     setupRow("Firmware", "About 239 MB from Apple")
                     setupRow("Storage", "About 900 MB after setup")
-                    if let fit = iphoneFit {
-                        setupRow("This iPhone", fit.text ?? "", valueColor: fitColor(fit))
+                    if !installer.isBusy, installer.phase != .finished {
+                        let fit = InstallFit.check(brand: .iphone, freeBytes: freeBytes)
+                        if let text = fit.text {
+                            setupRow("This iPhone", text, valueColor: fitColor(fit))
+                        }
                     }
                 } header: {
                     Text("iPhone 3G")
@@ -216,11 +219,6 @@ struct IPhoneSetupView: View {
                 .multilineTextAlignment(.trailing)
         }
         .font(.subheadline)
-    }
-
-    private var iphoneFit: InstallFit? {
-        let fit = InstallFit.check(brand: .iphone, freeBytes: freeBytes)
-        return fit.text == nil ? nil : fit
     }
 
     private func fitColor(_ fit: InstallFit) -> Color {
