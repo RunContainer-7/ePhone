@@ -63,11 +63,13 @@ struct CoreSetupSheet: View {
             .toolbar {
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button("Done") { presentationMode.wrappedValue.dismiss() }
+                        .disabled(isTesting)
                 }
             }
         }
         .navigationViewStyle(StackNavigationViewStyle())
         .preferredColorScheme(.dark)
+        .interactiveDismissDisabled(isTesting)
         .sheet(item: $activeSheet) { sheet in
             switch sheet {
             case .picker:
@@ -150,7 +152,7 @@ struct CoreSetupSheet: View {
 
     private var coreExplanation: String {
         if !brand.hasShippedCore {
-            return "This build does not include a core for \(brand.displayName). It has only the ARM64 core for Android phones."
+            return "This build does not include a QEMU core for \(brand.displayName). The bundle ships the ARM64 and x86_64 QEMU cores; the iPhone uses S5LBox."
         }
         if report.isAvailable {
             return "The QEMU core is loaded. Boot can start this phone."
@@ -169,7 +171,7 @@ struct CoreSetupSheet: View {
 
     private var coreExplanationDetail: String {
         if !brand.hasShippedCore {
-            return brand.coreUnavailableReason ?? "Create an Android phone to use the shipped core."
+            return brand.coreUnavailableReason ?? "The bundle ships the ARM64 core (Android, Linux ARM64, Huawei, Xubit, GSI and ARM guests) and the x86_64 core (Linux x86 preset, Palm, BlackBerry and Windows Phone). The iPhone uses S5LBox."
         }
         if report.isAvailable {
             return "The core is signed and loaded. Close this screen and tap Boot."
@@ -243,6 +245,7 @@ struct CoreSetupSheet: View {
                     .overlay(Capsule().stroke(Color.white.opacity(0.12), lineWidth: 0.7))
             }
             .buttonStyle(PlainButtonStyle())
+            .disabled(isTesting)
 
             HStack(spacing: 9) {
                 Button(action: { refresh(); message = nil }) {

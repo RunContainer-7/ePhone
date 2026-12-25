@@ -123,8 +123,8 @@ enum RealSystemsCatalog {
         ),
         RealSystemBrandNote(
             brand: .amazon,
-            headline: "Fire OS 8 update for Fire tablets.",
-            note: "Amazon publishes Fire OS as block update files for Fire tablets. The Fire tile's preset downloads the real Fire OS 8.3.3.8 update for the Fire HD 10 (13th Gen) from Amazon's own update server (1.4 GB), checks its SHA-256 and stores it under fireos/. Amazon's terms apply."
+            headline: "Fire OS 8 boots on the Fire tile from Amazon's update.",
+            note: "Amazon publishes Fire OS as block update files for Fire tablets. The Fire tile's preset downloads the real Fire OS 8.3.3.8 update for the Fire HD 10 (13th Gen) from Amazon's own update server (1.4 GB) and checks its SHA-256. ePhone unpacks the update, builds a raw system image from the transfer list and the Brotli system data, and boots Fire OS on the ARM core with its own kernel and ramdisk and a data disk. The Guest RAM slider covers 512 MB to 4 GB (2 GB default). Amazon's terms apply."
         ),
         RealSystemBrandNote(
             brand: .oneplus,
@@ -153,8 +153,8 @@ enum RealSystemsCatalog {
         ),
         RealSystemBrandNote(
             brand: .alcatel,
-            headline: "Firefox OS 1.3 stock firmware for the Alcatel One Touch Fire.",
-            note: "Firefox OS (Boot2Gecko) is discontinued, but real builds survive. The Alcatel One Touch Fire tile has one preset: it downloads the real Firefox OS 1.3 stock firmware for the Alcatel One Touch Fire (hamachi, 2015 Venezuela ROM, 114 MB tar.xz) from a community Internet Archive copy, checks the MD5 and unpacks the system images and files under firefoxos/ in the device folder, ready to browse and edit. Mozilla discontinued Firefox OS and the vendor's firmware terms apply."
+            headline: "Firefox OS 1.3 boots on the Alcatel tile.",
+            note: "Firefox OS (Boot2Gecko) is discontinued, but real builds survive. The Alcatel One Touch Fire tile has one preset: it downloads the real Firefox OS 1.3 stock firmware for the Alcatel One Touch Fire (hamachi, 2015 Venezuela ROM, 114 MB tar.xz) from a community Internet Archive copy, checks the MD5 and unpacks the firmware under firefoxos/. ePhone takes the kernel and ramdisk from boot.img, uses the 188 MB system.img as the main disk and adds a data disk. Firefox OS boots on the ARM core with the Guest RAM slider (512 MB to 4 GB, 2 GB default). Mozilla discontinued Firefox OS and the vendor's firmware terms apply."
         ),
         RealSystemBrandNote(
             brand: .blackberry,
@@ -280,7 +280,7 @@ enum RealSystemsCatalog {
             urlString: "https://fireos-tablet-src.s3.us-west-2.amazonaws.com/4amHNOvwW4KDYd5xDz75MnJ9nn/update-Fire_HD10_13th_Gen-RS8338_user_3339_0030132734852.bin",
             license: "Amazon proprietary",
             status: .qemuPreset,
-            detail: "The real Fire OS 8.3.3.8 block update for the Fire HD 10 (13th Gen), 1.4 GB from Amazon's own update server (SHA-256 4de7898ce718a11e924f33eb9ba504e59c26d79d86515c457d3ac45c44e79e0e). The Fire tile preset checks the SHA-256 and stores it under fireos/. Amazon's terms apply; ePhone does not host the file."
+            detail: "The real Fire OS 8.3.3.8 block update for the Fire HD 10 (13th Gen), 1.4 GB from Amazon's own update server (SHA-256 4de7898ce718a11e924f33eb9ba504e59c26d79d86515c457d3ac45c44e79e0e). The Fire tile preset checks the SHA-256, unpacks boot.img, system.transfer.list and system.new.dat.br under fireos/, builds a raw system.img from the transfer list and the Brotli system data, and boots Fire OS on the ARM core with its kernel, ramdisk and a data disk. The Guest RAM slider covers 512 MB to 4 GB (2 GB default). Amazon's terms apply; ePhone does not host the file."
         ),
         RealSystemSource(
             id: "amazon-fireos-repack",
@@ -290,7 +290,7 @@ enum RealSystemsCatalog {
             urlString: fireOSRepackPage,
             license: "Amazon proprietary · community scripts",
             status: .pcGuide,
-            detail: "A 2024 community project with scripts that repack the Fire HD 10 (13th gen, Fire OS 8, Android 11, arm64) factory update for the Android Emulator. No prebuilt image is published. ePhone keeps the original Fire OS update on the Fire tile."
+            detail: "A 2024 community project with scripts that repack the Fire HD 10 (13th gen, Fire OS 8, Android 11, arm64) factory update for the Android Emulator. No prebuilt image is published. ePhone unpacks the update and builds the system image on the Fire tile itself, so no PC repack is needed."
         ),
         RealSystemSource(
             id: "oneplus-oxygenos-gsi",
@@ -412,7 +412,7 @@ enum RealSystemsCatalog {
             urlString: "https://archive.org/details/images-hamachi-1.3.0.0-venezuela",
             license: "Proprietary firmware (community upload; ePhone does not host it)",
             status: .qemuPreset,
-            detail: "Real Firefox OS 1.3 stock firmware for the Alcatel One Touch Fire (hamachi), 114 MB tar.xz, MD5 c53131c02c7b02911ccb58a294e4c744. The Alcatel tile preset checks the MD5 and unpacks the firmware files under firefoxos/."
+            detail: "Real Firefox OS 1.3 stock firmware for the Alcatel One Touch Fire (hamachi), 114 MB tar.xz, MD5 c53131c02c7b02911ccb58a294e4c744. The Alcatel tile preset checks the MD5, unpacks the firmware under firefoxos/, takes the kernel and ramdisk from boot.img, uses the 188 MB system.img as the main disk and adds a data disk. Firefox OS boots on the ARM core with the Guest RAM slider (512 MB to 4 GB, 2 GB default)."
         ),
         RealSystemSource(
             id: "blackberry-10-simulator", brand: .blackberry, system: "BlackBerry 10",

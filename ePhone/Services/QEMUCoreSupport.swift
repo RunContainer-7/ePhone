@@ -117,6 +117,21 @@ struct CoreSetupTarget {
 }
 
 enum QEMUCoreSupport {
+    /// Serialises core load, import and the load-to-start pair. Two core
+    /// loads at once (a Core Setup test while Boot starts) could otherwise
+    /// replace the function pointers between loading and starting a machine.
+    private static let bridgeLock = NSRecursiveLock()
+
+    /// Takes the core bridge lock for a whole load-and-start sequence. Always
+    /// pair with `unlockCoreBridge()`.
+    static func lockCoreBridge() {
+        bridgeLock.lock()
+    }
+
+    static func unlockCoreBridge() {
+        bridgeLock.unlock()
+    }
+
     /// The name the bridge tries first for the current JIT state.
     static func expectedFileName(for brand: PhoneBrand,
                                  architecture: PhoneArchitecture? = nil,
@@ -271,6 +286,8 @@ enum QEMUCoreSupport {
     static func importCore(from source: URL,
                            for brand: PhoneBrand,
                            architecture: PhoneArchitecture? = nil) throws -> URL {
+        bridgeLock.lock()
+        defer { bridgeLock.unlock() }
         // Refresh the JIT probe so the report and the bridge see the cores
         // that are on the device right now.
         ephone_qemu_reset_jit_probe()
@@ -299,9 +316,11 @@ enum QEMUCoreSupport {
                 try FileManager.default.removeItem(at: destination)
             }
             try FileManager.default.copyItem(at: source, to: destination)
-            // The picker hands back a temporary copy inside this app's
-            // container. Remove it after a successful copy.
-            if source.path.hasPrefix(NSHomeDirectory()),
+            // The picker hands back a temporary copy in the app's tmp folder.
+            // Remove only that copy after a successful copy, so a core file
+            // the user keeps in Files (Documents is shared) is never lost.
+            let temporaryPrefix = URL(fileURLWithPath: NSTemporaryDirectory()).standardizedFileURL.path
+            if source.standardizedFileURL.path.hasPrefix(temporaryPrefix),
                source.standardizedFileURL != destination.standardizedFileURL {
                 try? FileManager.default.removeItem(at: source)
             }
@@ -317,6 +336,8 @@ enum QEMUCoreSupport {
     /// Asks the bridge to dlopen the matching core from its search paths.
     static func loadCore(for brand: PhoneBrand,
                          architecture: PhoneArchitecture? = nil) -> (success: Bool, message: String) {
+        bridgeLock.lock()
+        defer { bridgeLock.unlock() }
         // A core placed in Documents/cores after launch must count right away.
         ephone_qemu_reset_jit_probe()
         let jit = JITDetector.current().isActive

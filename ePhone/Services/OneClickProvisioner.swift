@@ -19,7 +19,7 @@ enum ProvisionError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .checksumMismatch(let expected, let actual):
-            return "The image checksum does not match. Expected \(expected), got \(actual). Delete the download and try again."
+            return "The image checksum does not match. Expected \(expected), got \(actual). The download was removed; try again."
         }
     }
 }
@@ -231,7 +231,7 @@ final class OneClickProvisioner: NSObject, ObservableObject {
     /// Returns the screen to its ready state after the user cancels a run, so
     /// a user cancel never shows a "Setup stopped" error.
     private func publishCancelledState() {
-        publishCurrent {
+        publishCurrent(ignoreCancelled: true) {
             self.phase = .idle
             self.progress = 0
             self.statusText = "Choose a brand and preset to create an ePhone."
@@ -346,7 +346,7 @@ final class OneClickProvisioner: NSObject, ObservableObject {
                                          progressSpan: 0.16,
                                          token: token)
                 if let expected = basePreset.sha256?.lowercased(), !expected.isEmpty {
-                    let actual = try Self.sha256(of: baseDestination)
+                    let actual = try Self.sha256(of: baseDestination, isCancelled: { [weak self] in self?.isCancelled(token: token) ?? true })
                     guard actual == expected else {
                         throw ProvisionError.checksumMismatch(expected: expected, actual: actual)
                     }
@@ -362,7 +362,11 @@ final class OneClickProvisioner: NSObject, ObservableObject {
                 setPhase(.downloading, progress: payloadProgressBase,
                          status: "Copying the selected firmware file",
                          detail: localFile.lastPathComponent)
-                firmwareURL = try copyLocalFirmware(localFile, into: directory)
+                firmwareURL = try copyLocalFirmware(localFile,
+                                                    into: directory,
+                                                    progressBase: payloadProgressBase,
+                                                    progressSpan: 0.08,
+                                                    token: token)
                 setPhase(.downloading, progress: payloadProgressBase + 0.08,
                          status: "Firmware file ready",
                          detail: firmwareURL.lastPathComponent)
@@ -389,7 +393,7 @@ final class OneClickProvisioner: NSObject, ObservableObject {
             }
             if shouldVerifyChecksum {
                 if let expected = preset.sha256?.lowercased(), !expected.isEmpty {
-                    let actual = try Self.sha256(of: firmwareURL)
+                    let actual = try Self.sha256(of: firmwareURL, isCancelled: { [weak self] in self?.isCancelled(token: token) ?? true })
                     guard actual == expected else {
                         throw ProvisionError.checksumMismatch(expected: expected, actual: actual)
                     }
@@ -397,7 +401,7 @@ final class OneClickProvisioner: NSObject, ObservableObject {
                 } else if let expected = preset.md5?.lowercased(), !expected.isEmpty {
                     // The Internet Archive item publishes an MD5, not a
                     // SHA-256. The downloaded file must match it.
-                    let actual = try Self.md5(of: firmwareURL)
+                    let actual = try Self.md5(of: firmwareURL, isCancelled: { [weak self] in self?.isCancelled(token: token) ?? true })
                     guard actual == expected else {
                         throw ProvisionError.checksumMismatch(expected: expected, actual: actual)
                     }
@@ -426,7 +430,7 @@ final class OneClickProvisioner: NSObject, ObservableObject {
                                              progressBase: start,
                                              progressSpan: 0.012,
                                              token: token)
-                    let actual = try Self.sha256(of: extraDestination)
+                    let actual = try Self.sha256(of: extraDestination, isCancelled: { [weak self] in self?.isCancelled(token: token) ?? true })
                     guard actual == extra.sha256.lowercased() else {
                         throw ProvisionError.checksumMismatch(expected: extra.sha256, actual: actual)
                     }
@@ -447,10 +451,12 @@ final class OneClickProvisioner: NSObject, ObservableObject {
                          status: "Extracting the base \(baseFirmwareURL.lastPathComponent)",
                          detail: "Reading the archive with a streaming decoder")
                 appendLog("Extracting the base VM archive...")
-                let baseFiles = try ArchiveExtractor.extract(archive: baseFirmwareURL, to: directory) { [weak self] fraction in
+                let baseFiles = try ArchiveExtractor.extract(archive: baseFirmwareURL,
+                                                             to: directory,
+                                                             progress: { [weak self] fraction in
                     let mapped = 0.60 + (fraction * 0.08)
                     self?.updateProgress(mapped, detail: "Extracted base \(Int(fraction * 100))%")
-                }
+                }, isCancelled: { [weak self] in self?.isCancelled(token: token) ?? true })
                 extracted += baseFiles
                 appendLog("Extracted \(baseFiles.count) base file(s).")
                 // The base archive is not needed again. Delete it now so its
@@ -479,7 +485,10 @@ final class OneClickProvisioner: NSObject, ObservableObject {
             // BlackBerry 10 installer is a .bin, so neither is unpacked here).
             // A .zip or .vmdk that the user supplies on the BlackBerry tile
             // keeps its own extension and is unpacked or kept as a disk.
-            let keepsRawPayload = !preset.plainFolder.isEmpty
+            // Only the BlackBerry 10 installer is kept as its original .bin.
+            // The Fire OS .bin is a ZIP-wrapped block OTA and must unpack.
+            let keepsRawPayload = brand == .blackberry
+                && !preset.plainFolder.isEmpty
                 && preset.archiveType == .raw
                 && firmwareURL.pathExtension.lowercased() == "bin"
             if keepsRawPayload || ArchiveExtractor.kind(for: firmwareURL) == .raw {
@@ -498,10 +507,12 @@ final class OneClickProvisioner: NSObject, ObservableObject {
                 }
                 appendLog("Kept the raw image \(firmwareURL.lastPathComponent).")
             } else {
-                let payloadFiles = try ArchiveExtractor.extract(archive: firmwareURL, to: payloadDir) { [weak self] fraction in
+                let payloadFiles = try ArchiveExtractor.extract(archive: firmwareURL,
+                                                                to: payloadDir,
+                                                                progress: { [weak self] fraction in
                     let mapped = payloadExtractStart + (fraction * payloadExtractSpan)
                     self?.updateProgress(mapped, detail: "Extracted \(Int(fraction * 100))%")
-                }
+                }, isCancelled: { [weak self] in self?.isCancelled(token: token) ?? true })
                 extracted += payloadFiles
                 appendLog("Extracted \(payloadFiles.count) file(s).")
                 // Delete the archive as soon as it has unpacked, so the phone
@@ -515,7 +526,10 @@ final class OneClickProvisioner: NSObject, ObservableObject {
                 setPhase(.extracting, progress: payloadExtractStart + payloadExtractSpan,
                          status: "Unpacking \(extraURL.lastPathComponent)",
                          detail: "Firmware files")
-                let extraFiles = try ArchiveExtractor.extract(archive: extraURL, to: destinationDir) { _ in }
+                let extraFiles = try ArchiveExtractor.extract(archive: extraURL,
+                                                              to: destinationDir,
+                                                              progress: { _ in },
+                                                              isCancelled: { [weak self] in self?.isCancelled(token: token) ?? true })
                 extracted += extraFiles
                 appendLog("Unpacked \(extraFiles.count) file(s) from \(extraURL.lastPathComponent).")
                 try? FileManager.default.removeItem(at: extraURL)
@@ -532,7 +546,11 @@ final class OneClickProvisioner: NSObject, ObservableObject {
                                                          extracted: extracted,
                                                          log: { [weak self] message in
                                                              self?.appendLog(message)
-                                                         })
+                                                         },
+                                                         progress: { [weak self] fraction, detail in
+                                                             self?.updateProgress(0.78 + fraction * 0.16, detail: detail)
+                                                         },
+                                                         isCancelled: { [weak self] in self?.isCancelled(token: token) ?? true })
             if hasBase {
                 // Attach the payload as the third disk (vdc). The LineageOS
                 // boot menu offers it there. Use the biggest .img from the
@@ -566,7 +584,12 @@ final class OneClickProvisioner: NSObject, ObservableObject {
                     appendLog("The GSI is sparse. Converting it to raw...")
                     let raw = directory.appendingPathComponent("gsi-raw.img")
                     try? FileManager.default.removeItem(at: raw)
-                    try AndroidSparseImage.convert(gsiURL, to: raw)
+                    try AndroidSparseImage.convert(gsiURL,
+                                                   to: raw,
+                                                   progress: { [weak self] fraction in
+                                                       self?.updateProgress(0.80 + fraction * 0.05, detail: "Converting the sparse GSI \(Int(fraction * 100))%")
+                                                   },
+                                                   isCancelled: { [weak self] in self?.isCancelled(token: token) ?? true })
                     try? FileManager.default.removeItem(at: gsiURL)
                     try FileManager.default.moveItem(at: raw, to: gsiURL)
                 }
@@ -601,12 +624,14 @@ final class OneClickProvisioner: NSObject, ObservableObject {
             setPhase(.finalizing, progress: 0.95,
                      status: "Saving the device",
                      detail: "Writing instance.json")
+            try checkCancelled(token: token)
             instance.isProvisioned = true
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
             let data = try encoder.encode(instance)
             try data.write(to: directory.appendingPathComponent("instance.json"), options: .atomic)
             try? FileManager.default.removeItem(at: directory.appendingPathComponent(".inprogress"))
+            try checkCancelled(token: token)
 
             // Setup succeeded. No download stays on the phone: any archive
             // the unpack did not delete is removed here, and only the
@@ -614,7 +639,7 @@ final class OneClickProvisioner: NSObject, ObservableObject {
             try? FileManager.default.removeItem(at: firmwareURL)
             appendLog("Setup finished. Boot needs a compatible QEMU core and a bootable image.")
 
-            publishCurrent {
+            publishCurrent(ignoreCancelled: true) {
                 self.phase = .completed
                 self.progress = 1.0
                 self.statusText = "\(instance.name) setup finished"
@@ -729,7 +754,11 @@ final class OneClickProvisioner: NSObject, ObservableObject {
         }
     }
 
-    private func copyLocalFirmware(_ source: URL, into directory: URL) throws -> URL {
+    private func copyLocalFirmware(_ source: URL,
+                                   into directory: URL,
+                                   progressBase: Double,
+                                   progressSpan: Double,
+                                   token: Int) throws -> URL {
         let didAccess = source.startAccessingSecurityScopedResource()
         defer {
             if didAccess {
@@ -743,33 +772,100 @@ final class OneClickProvisioner: NSObject, ObservableObject {
         if FileManager.default.fileExists(atPath: destination.path) {
             try FileManager.default.removeItem(at: destination)
         }
-        try FileManager.default.copyItem(at: source, to: destination)
-        // The document picker hands back a temporary copy inside this app's
-        // container. Remove it after the copy, so a multi-GB import does not
-        // leave a full duplicate behind.
-        if source.path.hasPrefix(NSHomeDirectory()) {
-            try? FileManager.default.removeItem(at: source)
+        // The document picker hands back a temporary copy in the app's tmp
+        // folder. Remove only that copy when the import ends, so a file the
+        // user keeps in Files (Documents is shared with Files) is never lost.
+        let temporaryPrefix = URL(fileURLWithPath: NSTemporaryDirectory()).standardizedFileURL.path
+        let temporarySource = source.standardizedFileURL.path.hasPrefix(temporaryPrefix)
+        defer {
+            if temporarySource {
+                try? FileManager.default.removeItem(at: source)
+            }
         }
+        let size = ArchiveExtractor.fileSize(source)
+        guard size > 0 else {
+            throw InstallerError.noPayloadFound("The selected file is empty or cannot be read.")
+        }
+        let margin: Int64 = 256 * 1_048_576
+        let free = AppPaths.freeSpaceBytes()
+        if free > 0, free < size + margin {
+            throw ArchiveError.noSpaceNeeded(requiredBytes: size + margin, freeBytes: free)
+        }
+        guard FileManager.default.createFile(atPath: destination.path, contents: nil, attributes: nil) else {
+            throw InstallerError.diskCreationFailed("The firmware file could not be created.")
+        }
+        let input: FileHandle
+        let output: FileHandle
+        do {
+            input = try FileHandle(forReadingFrom: source)
+            output = try FileHandle(forWritingTo: destination)
+        } catch {
+            try? FileManager.default.removeItem(at: destination)
+            throw ArchiveError.unreadableArchive(error.localizedDescription)
+        }
+        var finished = false
+        defer {
+            try? input.close()
+            try? output.close()
+            if !finished {
+                try? FileManager.default.removeItem(at: destination)
+            }
+        }
+        var copied: Int64 = 0
+        do {
+            while true {
+                try checkCancelled(token: token)
+                let chunk = try input.read(upToCount: 1_048_576) ?? Data()
+                if chunk.isEmpty { break }
+                try output.write(contentsOf: chunk)
+                copied += Int64(chunk.count)
+                let fraction = min(1.0, Double(copied) / Double(max(size, 1)))
+                let detail = "Copied \(ByteCountFormatter.string(fromByteCount: copied, countStyle: .file)) of \(ByteCountFormatter.string(fromByteCount: size, countStyle: .file))"
+                updateProgress(progressBase + fraction * progressSpan, detail: detail)
+            }
+        } catch {
+            throw mapCopyError(error)
+        }
+        finished = true
         return destination
     }
 
-    private static func sha256(of url: URL) throws -> String {
+    /// Turns file-copy errors into the same clear archive errors the
+    /// unpacker uses, so a full disk shows the free-space message.
+    private func mapCopyError(_ error: Error) -> Error {
+        if error is ArchiveError || error is DownloadError || error is InstallerError {
+            return error
+        }
+        let nsError = error as NSError
+        let outOfSpace = (nsError.domain == NSCocoaErrorDomain && nsError.code == NSFileWriteOutOfSpaceError)
+            || (nsError.domain == NSPOSIXErrorDomain && nsError.code == Int(ENOSPC))
+        if outOfSpace {
+            return ArchiveError.noSpace("Not enough free space to copy the firmware file. Free some space and try again.")
+        }
+        return ArchiveError.unreadableArchive(error.localizedDescription)
+    }
+
+    private static func sha256(of url: URL, isCancelled: (() -> Bool)? = nil) throws -> String {
         let handle = try FileHandle(forReadingFrom: url)
         defer { try? handle.close() }
         var hasher = SHA256()
         while let data = try handle.read(upToCount: 4 * 1024 * 1024), !data.isEmpty {
+            if isCancelled?() == true { throw DownloadError.cancelled }
             hasher.update(data: data)
         }
+        if isCancelled?() == true { throw DownloadError.cancelled }
         return hasher.finalize().map { String(format: "%02x", $0) }.joined()
     }
 
-    private static func md5(of url: URL) throws -> String {
+    private static func md5(of url: URL, isCancelled: (() -> Bool)? = nil) throws -> String {
         let handle = try FileHandle(forReadingFrom: url)
         defer { try? handle.close() }
         var hasher = Insecure.MD5()
         while let data = try handle.read(upToCount: 4 * 1024 * 1024), !data.isEmpty {
+            if isCancelled?() == true { throw DownloadError.cancelled }
             hasher.update(data: data)
         }
+        if isCancelled?() == true { throw DownloadError.cancelled }
         return hasher.finalize().map { String(format: "%02x", $0) }.joined()
     }
 
@@ -815,7 +911,7 @@ final class OneClickProvisioner: NSObject, ObservableObject {
     /// Publishes a pipeline update only while its run is still the current
     /// one. The token is checked again on the main thread, so a reset or a
     /// new run cannot be overwritten by late work from an older pipeline.
-    private func publishCurrent(_ block: @escaping () -> Void) {
+    private func publishCurrent(ignoreCancelled: Bool = false, _ block: @escaping () -> Void) {
         stateLock.lock()
         let token = publishingToken
         stateLock.unlock()
@@ -826,7 +922,7 @@ final class OneClickProvisioner: NSObject, ObservableObject {
         DispatchQueue.main.async { [weak self] in
             guard let self = self else { return }
             self.stateLock.lock()
-            let stillCurrent = (activeToken == self.runID)
+            let stillCurrent = (activeToken == self.runID) && (ignoreCancelled || !self.cancelled)
             self.stateLock.unlock()
             guard stillCurrent else { return }
             block()

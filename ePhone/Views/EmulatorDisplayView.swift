@@ -106,8 +106,10 @@ struct EmulatorDisplayView: View {
                     .cornerRadius(14)
                 }
             }
-        case .failed(let message):
-            statusPanel(title: "Boot stopped", message: message, symbol: "exclamationmark.triangle")
+        case .failed:
+            // The Boot stopped card is drawn above the stage by
+            // EmulatorScreenView, so the screen itself stays empty.
+            EmptyView()
         case .stopping:
             statusPanel(title: "Stopping…", message: "The QEMU core is shutting down.", symbol: "power")
         case .stopped:

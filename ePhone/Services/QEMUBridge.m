@@ -79,9 +79,9 @@ static int gLoadedCoreIsJIT = 0;
    loaded QEMU image is unsafe. Each boot loads a fresh copy of the core
    (copy1, copy2, ...), and every opened image stays resident until the app
    exits. gCoreDirty is 1 after the loaded image has been started once. */
-static void *gLoadedHandles[24] = { NULL };
+static void *gLoadedHandles[64] = { NULL };
 static int gLoadedHandleCount = 0;
-static char gLoadedPaths[24][PATH_MAX];
+static char gLoadedPaths[64][PATH_MAX];
 static int gLoadedPathCount = 0;
 
 /* The bundled copies run out after a few boots in one app session. The bridge
@@ -101,6 +101,7 @@ static int gArgCount = 0;
 static char **gArguments = NULL;
 
 static NSArray<NSString *> *ephoneSearchDirectories(void);
+static BOOL ephoneIsRuntimeCorePath(NSString *path);
 
 int ephone_qemu_jit_tb_size_mb(void) {
     return EPhoneJitTBSizeMB;
@@ -304,12 +305,18 @@ static void ephoneRememberLoadedPathLocked(const char *path) {
     if (path == NULL || path[0] == '\0') {
         return;
     }
+    /* Temporary runtime copies are deleted right after dlopen and always get a
+       fresh name, so remembering them would only fill the table and push out
+       real core paths. */
+    if (ephoneIsRuntimeCorePath([NSString stringWithUTF8String:path])) {
+        return;
+    }
     for (int index = 0; index < gLoadedPathCount; index++) {
         if (strcmp(gLoadedPaths[index], path) == 0) {
             return;
         }
     }
-    if (gLoadedPathCount < 24) {
+    if (gLoadedPathCount < 64) {
         snprintf(gLoadedPaths[gLoadedPathCount], PATH_MAX, "%s", path);
         gLoadedPathCount += 1;
     }
@@ -317,7 +324,7 @@ static void ephoneRememberLoadedPathLocked(const char *path) {
 
 /* Moves the current core to the resident list. Never dlclose. */
 static void ephoneRetireLoadedCoreLocked(void) {
-    if (gLibraryHandle != NULL && gLoadedHandleCount < 24) {
+    if (gLibraryHandle != NULL && gLoadedHandleCount < 64) {
         gLoadedHandles[gLoadedHandleCount] = gLibraryHandle;
         gLoadedHandleCount += 1;
     }
@@ -879,19 +886,23 @@ int ephone_qemu_start_lines(const char *arguments) {
         ephoneSetError(@"Cannot start: no QEMU core is loaded.");
         return -1;
     }
-    if (atomic_load(&gRunning)) {
-        ephoneSetError(@"Cannot start: QEMU is already running.");
-        return -2;
-    }
     if (arguments == NULL || arguments[0] == '\0') {
         ephoneSetError(@"Cannot start: the argument list is empty.");
         return -3;
+    }
+    /* Claim the run before touching the shared argument list. A second start
+       (for example a stale boot and a retry) then fails here instead of
+       freeing the argument list that the first run's QEMU thread reads. */
+    if (atomic_exchange(&gRunning, 1) == 1) {
+        ephoneSetError(@"Cannot start: QEMU is already running.");
+        return -2;
     }
 
     ephoneFreeArguments();
 
     NSString *joined = [NSString stringWithUTF8String:arguments];
     if (joined.length == 0) {
+        atomic_store(&gRunning, 0);
         ephoneSetError(@"Cannot start: the argument list is not valid UTF-8.");
         return -3;
     }
@@ -905,6 +916,7 @@ int ephone_qemu_start_lines(const char *arguments) {
 
     gArguments = calloc((size_t)total + 1, sizeof(char *));
     if (gArguments == NULL) {
+        atomic_store(&gRunning, 0);
         ephoneSetError(@"Cannot start: out of memory for the argument list.");
         return -4;
     }
@@ -927,13 +939,13 @@ int ephone_qemu_start_lines(const char *arguments) {
     if (!allocated) {
         /* A NULL argv entry would crash QEMU inside its option parser. */
         ephoneFreeArguments();
+        atomic_store(&gRunning, 0);
         ephoneSetError(@"Cannot start: out of memory for the argument list.");
         return -4;
     }
     gArguments[total] = NULL;
 
     atomic_store(&gLastExitCode, -1);
-    atomic_store(&gRunning, 1);
     pthread_mutex_lock(&gLock);
     gCoreDirty = 1;
     pthread_mutex_unlock(&gLock);
@@ -946,11 +958,13 @@ int ephone_qemu_start_lines(const char *arguments) {
     int created = pthread_create(&thread, &attributes, ephoneQemuThread, NULL);
     pthread_attr_destroy(&attributes);
     if (created != 0) {
-        atomic_store(&gRunning, 0);
         pthread_mutex_lock(&gLock);
         gCoreDirty = 0;
         pthread_mutex_unlock(&gLock);
         ephoneFreeArguments();
+        /* Release the claim only after the argument list is freed, so the
+           next start never sees a half-freed list. */
+        atomic_store(&gRunning, 0);
         ephoneSetError(@"Cannot start: the QEMU thread was not created.");
         return -5;
     }

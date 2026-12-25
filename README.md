@@ -6,7 +6,7 @@
 
 ## Universal Smartphone Emulator.
 
-ePhone is a free app for iPhone and iPad that runs virtual phones right on your screen. Pick a brand tile, and ePhone opens its setup screen with a Guest RAM slider and two buttons: Download sets up that brand's phone files, and Import a file… uses a file you already have. ePhone downloads, checks and unpacks the firmware, then puts it inside a phone body. Phones with a system image start right on your screen; firmware-file phones open their files for browsing and editing. The source is on GitHub.
+ePhone is a free app for iPhone and iPad that runs virtual phones right on your screen. Pick a brand tile, and ePhone opens its setup screen with a Guest RAM slider and two buttons: Download sets up that brand's phone files, and Import a file… uses a file you already have. ePhone downloads, checks and unpacks the firmware, then puts it inside a phone body. Every tile starts its phone right on your screen. The source is on GitHub.
 
 There are 16 tiles: Xubit, iPhone, Android, Linux, Xiaomi, Samsung, OnePlus, OPPO, Tecno, Infinix, Huawei, Palm, Alcatel, BlackBerry, Windows Phone and Amazon. Each tile sets up its own phone in one tap, inside its own phone body. The iPhone tile runs real iPhone OS 3.1.3 on a virtual iPhone 3G with the S5LBox engine: tap Download iPhone OS to fetch Apple's firmware, or import your own IPSW.
 
@@ -23,20 +23,22 @@ There are 16 tiles: Xubit, iPhone, Android, Linux, Xiaomi, Samsung, OnePlus, OPP
 | Palm | webOS (LuneOS) | webOS on the x86 engine. |
 | BlackBerry | BlackBerry 10 Device Simulator | BlackBerry 10 on the x86 engine. |
 | Windows Phone | Windows 10 Mobile 14393 | Windows 10 Mobile on the x86 engine, to the Start screen. |
-| Alcatel, Amazon | Firefox OS 1.3, Fire OS 8 | Firefox OS and Fire OS system files, downloaded and saved in the phone folder. |
+| Alcatel | Firefox OS 1.3 (stock firmware, Alcatel One Touch Fire) | Boots Firefox OS on the ARM engine. The 114 MB download unpacks to the phone's boot image and system disk, with a Guest RAM slider from 512 MB to 4 GB (2 GB by default). |
+| Amazon | Fire OS 8.3.3.8 (Fire HD 10, 13th Gen) | Boots Fire OS on the ARM engine. The 1.4 GB update unpacks to the phone's boot image and system disk, with a Guest RAM slider from 512 MB to 4 GB (2 GB by default). |
 
 ## How it works
 
 ePhone does not carry any phone system inside the app. When you create a phone, it downloads the system from its public home, checks the file and unpacks it into a folder on your iPhone. The archive is deleted as soon as it is unpacked, so only the unpacked phone stays.
 
 - **Setup:** tap +, tap a brand tile, set the name and Guest RAM, then tap Download or Import a file…. A progress bar shows each step.
-- **Boot:** on phones with a system image, a real emulator starts inside the phone body with live screen output, touch and the phone's buttons. The ARM and x86 engines are bundled in the IPA, so booting works with or without JIT, as often as you like. The S5LBox engine for iPhone OS is bundled too.
+- **Boot:** on every tile, a real emulator starts inside the phone body with live screen output, touch and the phone's buttons. The ARM and x86 engines are bundled in the IPA, so booting works with or without JIT, as often as you like. The S5LBox engine for iPhone OS is bundled too.
+- **RAM:** every QEMU tile has a Guest RAM slider in its setup screen and in Settings → RAM tuning. Alcatel and Amazon take 512 MB to 4 GB (2 GB by default); the iPhone 3G keeps a fixed 128 MB.
 - **JIT is optional:** a helper app called StikDebug can prepare faster JIT memory on supported iPhones. Without it, phones run in a slower interpreter and still work.
 - **Memory:** ePhone reads your iPhone model and recommends safe RAM values, so iOS is less likely to stop the app when a phone starts.
 
 ## Get ePhone
 
-Download the free IPA from the [download page](https://ephone-ios.github.io/ePhone/download/). The current version is 2.2.6, build 71 (64.3 MB), and it needs iOS 15.0 or later.
+Download the free IPA from the [download page](https://ephone-ios.github.io/ePhone/download/). The current version is 2.2.6, build 72 (64.3 MB), and it needs iOS 15.0 or later.
 
 The IPA is ad-hoc signed, so sign it again with your own Apple ID before you install it. AltStore, SideStore, Sideloadly, Feather or Scarlet all work, or you can use Xcode. TrollStore and LiveContainer also work on supported iOS versions. If you want to try JIT, pick a **development certificate**.
 
@@ -44,7 +46,7 @@ New to ePhone? The [getting started guide](https://ephone-ios.github.io/ePhone/g
 
 ## Good to know
 
-- **Space:** totals include the ePhone app (about 452 MB installed). Xubit needs about 1.3 GB, Ubuntu Touch 7.2 GB, LuneOS 3.0 GB, BlackBerry 10 5.1 GB, LineageOS 24 4.1 GB, Fire OS 8 2.2 GB, Windows 10 Mobile 6.2 GB and the GSI presets 10.7 to 22.3 GB. ePhone checks free space before the first download and tells you when to make room. The [space table](https://ephone-ios.github.io/ePhone/data/#space) lists every phone and what stays on your iPhone.
+- **Space:** totals include the ePhone app (about 452 MB installed). Xubit needs about 1.3 GB, Ubuntu Touch 7.2 GB, LuneOS 3.0 GB, BlackBerry 10 5.1 GB, LineageOS 24 4.1 GB, Windows 10 Mobile 6.2 GB and the GSI presets 10.7 to 22.3 GB. ePhone checks free space before the first download and tells you when to make room. The [space table](https://ephone-ios.github.io/ePhone/data/#space) lists every phone, including Alcatel and Amazon, and what stays on your iPhone.
 - **GSI boot menu:** in the LineageOS boot menu, set SELinux to Permissive and choose Boot GSI from `/dev/block/vdc`.
 - **Image sources:** ePhone links to images on their public homes or uses a file you supply. The owner's terms still apply, so only use images you are allowed to use. The [images page](https://ephone-ios.github.io/ePhone/images/) lists every source and checksum.
 - **One phone at a time.** Phones stop when you leave the emulator screen, because iOS does not let them run in the background.

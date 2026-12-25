@@ -55,6 +55,7 @@ struct CreatePhoneSheetView: View {
                 closeAfterSetup = false
                 presentationMode.wrappedValue.dismiss()
             }
+            closeAfterSetup = false
         }) { brand in
             Group {
                 if brand.opensIPhoneSetup {
@@ -239,6 +240,10 @@ struct CreatePhoneSheetView: View {
     }
 
     private func finishSetup() {
+        // The setup cover may already be gone (for example the user tapped
+        // Cancel in the last second). Only arm the chooser close while the
+        // cover is still presented, so the flag can never go stale.
+        guard setupBrand != nil else { return }
         closeAfterSetup = true
         setupBrand = nil
     }

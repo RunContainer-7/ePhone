@@ -70,6 +70,11 @@ final class IPhoneEngineManager: ObservableObject {
     private var bootWaitToken = 0
 
     private var frameImage: CGImage?
+    /// Last real RGBA frame copied from the guest, kept so a PNG thumbnail can
+    /// be written when the worker stops (the machine is gone by then).
+    private var lastFramePixels: [UInt8]?
+    private var lastFrameWidth = 0
+    private var lastFrameHeight = 0
     private var workerAlive = false
     private var stopRequested = false
     private var pendingTouches: [(phase: Int32, x: Int32, y: Int32)] = []
@@ -207,7 +212,7 @@ final class IPhoneEngineManager: ObservableObject {
 
     // MARK: Worker
 
-    private var shouldStop: Bool {
+    fileprivate var shouldStop: Bool {
         lock.lock()
         defer { lock.unlock() }
         return stopRequested
@@ -231,7 +236,28 @@ final class IPhoneEngineManager: ObservableObject {
         let readiness = s5l_iphone_probe(fw, work, &detail, detail.count)
         if readiness == S5L_IPHONE_NEEDS_WORK_IMAGE {
             publishStatus("Preparing the iPhone disk…")
-            let rc = s5l_iphone_provision(fw, work, nil, nil, nil, nil, &detail, detail.count)
+            // A copy of about 450 MB: report progress and let Power Off or a
+            // closed screen cancel it through the S5LBox cancel callback.
+            let progressBox = InstallProgressBox { [weak self] _, _, done, total in
+                let fraction = total > 0 ? min(1.0, Double(done) / Double(total)) : 0
+                self?.publishStatus("Preparing the iPhone disk… \(Int(fraction * 100))%")
+            }
+            let progressPointer = Unmanaged.passUnretained(progressBox).toOpaque()
+            let enginePointer = Unmanaged.passUnretained(self).toOpaque()
+            let rc = withExtendedLifetime(progressBox) {
+                s5l_iphone_provision(fw,
+                                     work,
+                                     iphoneCopyProgressCallback,
+                                     progressPointer,
+                                     iphoneEngineStopCallback,
+                                     enginePointer,
+                                     &detail,
+                                     detail.count)
+            }
+            if shouldStop {
+                finishStopped()
+                return
+            }
             if rc != 0 {
                 finishWithFailure("The iPhone disk could not be prepared. \(cString(detail))")
                 return
@@ -310,6 +336,7 @@ final class IPhoneEngineManager: ObservableObject {
                 publishConsole(console)
                 publishInstructions(s5l_iphone_instructions(iphone))
                 publishFrame(iphone)
+                saveThumbnail()
                 if result == 1 {
                     publish(.stopped, status: "iPhone OS powered off")
                 } else {
@@ -364,6 +391,11 @@ final class IPhoneEngineManager: ObservableObject {
             return s5l_iphone_copy_rgba(iphone, base, bytes.count, &width, &height)
         }
         guard rc == 0, width > 0, height > 0 else { return false } // no frame while asleep
+        lock.lock()
+        lastFramePixels = rgba
+        lastFrameWidth = Int(width)
+        lastFrameHeight = Int(height)
+        lock.unlock()
 
         let data = Data(rgba)
         guard let provider = CGDataProvider(data: data as CFData),
@@ -420,9 +452,36 @@ final class IPhoneEngineManager: ObservableObject {
     }
 
     private func finishStopped() {
+        saveThumbnail()
         DispatchQueue.main.async {
             self.state = .stopped
             self.statusLine = "Stopped"
+        }
+    }
+
+    /// Writes the last real guest frame to the phone's Library thumbnail.
+    /// The frame copy is kept in `lastFramePixels`; the PNG encode runs off the
+    /// main thread and the Library row refreshes through the shared
+    /// `.ePhoneThumbnailUpdated` notification, like the QEMU phones.
+    private func saveThumbnail() {
+        lock.lock()
+        let pixels = lastFramePixels
+        let width = lastFrameWidth
+        let height = lastFrameHeight
+        lock.unlock()
+        guard let pixels = pixels, width > 0, height > 0 else { return }
+        let destination = instance.snapshotThumbnailURL
+        DispatchQueue.global(qos: .utility).async {
+            let wrote = SnapshotThumbnail.write(pixels: pixels,
+                                                width: width,
+                                                height: height,
+                                                bytesPerRow: width * 4,
+                                                pixelFormat: 1,
+                                                to: destination)
+            guard wrote else { return }
+            DispatchQueue.main.async {
+                NotificationCenter.default.post(name: .ePhoneThumbnailUpdated, object: nil)
+            }
         }
     }
 
@@ -546,7 +605,7 @@ final class IPhoneInstaller: ObservableObject {
             ipswURL = local
         } else {
             updateMain(phase: .downloading, stage: "Contacting Apple's firmware list…", progress: 0.02)
-            let source = Self.resolveSource()
+            let source = Self.resolveSource(cancel: cancel)
             if cancel.isCancelled {
                 finishCancelled()
                 return
@@ -607,10 +666,12 @@ final class IPhoneInstaller: ObservableObject {
         if downloadedIPSW != nil {
             let digest = try? Self.sha256Hex(of: ipswURL)
             if cancel.isCancelled {
+                cleanup(directory)
                 finishCancelled()
                 return
             }
             guard digest == Self.expectedSHA256 else {
+                cleanup(directory)
                 finish(.failed, error: "The downloaded firmware did not match the expected checksum. Try the download again, or import an iPhone 3G 3.1.3 IPSW file.")
                 return
             }
@@ -738,12 +799,26 @@ final class IPhoneInstaller: ObservableObject {
                                             diskImagePath: diskPath,
                                             snapshotPath: snapshotPath,
                                             isProvisioned: true)
+        // Write instance.json here as well, so a finished iPhone survives a
+        // relaunch even when the view's library save is missed or fails. The
+        // library sweep deletes folders that have manifest.json but no
+        // instance.json, so this file must exist before setup reports success.
+        do {
+            let data = try JSONEncoder().encode(instance)
+            try data.write(to: directory.appendingPathComponent("instance.json"), options: .atomic)
+        } catch {
+            cleanup(directory)
+            finish(.failed, error: "The phone could not be saved: \(error.localizedDescription)")
+            return
+        }
         finish(.finished, instance: instance)
     }
 
     // MARK: Helpers
 
-    private static func resolveSource() -> (url: URL?, sha256: String?, size: Int64?) {
+    /// Asks ipsw.me for the current Apple download URL. The wait is sliced so
+    /// Cancel setup ends it at once instead of blocking for the full timeout.
+    private static func resolveSource(cancel: InstallCancellation) -> (url: URL?, sha256: String?, size: Int64?) {
         // ipsw.me gives the current Apple download URL and checksum. If it is
         // unreachable, fall back to the known 7E18 Apple URL and checksum.
         let semaphore = DispatchSemaphore(value: 0)
@@ -762,7 +837,21 @@ final class IPhoneInstaller: ObservableObject {
             semaphore.signal()
         }
         task?.resume()
-        _ = semaphore.wait(timeout: .now() + 12)
+        let deadline = Date().addingTimeInterval(12)
+        var finished = false
+        while !finished {
+            if semaphore.wait(timeout: .now() + 0.1) == .success {
+                finished = true
+                break
+            }
+            if cancel.isCancelled {
+                task?.cancel()
+                return (nil, expectedSHA256, expectedBytes)
+            }
+            if Date() >= deadline {
+                break
+            }
+        }
         task?.cancel()
         stateLock.lock()
         let found = resolved
@@ -924,6 +1013,14 @@ private func iphoneCancelCallback(_ ctx: UnsafeMutableRawPointer?) -> Int32 {
     guard let ctx = ctx else { return 0 }
     let box = Unmanaged<InstallCancellation>.fromOpaque(ctx).takeUnretainedValue()
     return box.isCancelled ? 1 : 0
+}
+
+/// Cancel callback for the first-boot rootfs copy: returns 1 once Power Off
+/// or a closed screen asked the running worker to stop.
+private func iphoneEngineStopCallback(_ ctx: UnsafeMutableRawPointer?) -> Int32 {
+    guard let ctx = ctx else { return 0 }
+    let engine = Unmanaged<IPhoneEngineManager>.fromOpaque(ctx).takeUnretainedValue()
+    return engine.shouldStop ? 1 : 0
 }
 
 // MARK: - Download helper

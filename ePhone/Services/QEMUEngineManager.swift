@@ -135,27 +135,47 @@ final class QEMUEngineManager: ObservableObject {
     private var statsTimer: Timer?
     private var bootWatchdog: DispatchWorkItem?
     private var lastLoggedFrameSize: CGSize = .zero
+    /// Last real guest frame copied on the main thread. Used for the Library
+    /// thumbnail when the guest powers itself off before Power Off is tapped.
+    private var lastGoodFrame: (pixels: [UInt8], width: Int, height: Int, bytesPerRow: Int, pixelFormat: Int32)?
+    /// Input events go to QEMU on their own serial queue. Touch and key calls
+    /// take QEMU's big lock, so they must never block the main thread.
+    private let inputQueue = DispatchQueue(label: "ephone.qemu.input")
     /// Serialises core preparation and stop, so a stop can never pass a
     /// start that is still in progress.
     private let controlQueue = DispatchQueue(label: "ephone.qemu.control")
-    /// Bumped by boot() and powerOff() on the main thread. A preparation that
-    /// belongs to an older value must not start or publish state.
+    /// Guards `bootGeneration`, which the main thread bumps and the control
+    /// queue reads (never with main.sync: the main thread may be waiting for
+    /// the core bridge lock).
+    private let generationLock = NSLock()
+    /// Bumped by boot() and powerOff(). A preparation that belongs to an older
+    /// value must not start or publish state.
     private var bootGeneration = 0
     /// Invalidates a pending boot wait when the screen closes or Power off is
     /// tapped, so a delayed boot never starts on an abandoned screen.
     private var bootRequestToken = 0
 
     /// True when the preparation still belongs to the current boot request.
-    /// Called from controlQueue; the value lives on the main thread.
     private func isCurrentBoot(_ generation: Int) -> Bool {
-        if Thread.isMainThread {
-            return bootGeneration == generation
-        }
-        var current = false
-        DispatchQueue.main.sync { [weak self] in
-            current = (self?.bootGeneration == generation)
-        }
+        generationLock.lock()
+        let current = (bootGeneration == generation)
+        generationLock.unlock()
         return current
+    }
+
+    private func bumpGeneration() -> Int {
+        generationLock.lock()
+        bootGeneration += 1
+        let value = bootGeneration
+        generationLock.unlock()
+        return value
+    }
+
+    private var currentGeneration: Int {
+        generationLock.lock()
+        let value = bootGeneration
+        generationLock.unlock()
+        return value
     }
 
     // MARK: - Init
@@ -186,6 +206,8 @@ final class QEMUEngineManager: ObservableObject {
 
     /// Loads the matching QEMU core and starts the machine.
     func boot() {
+        bootWatchdog?.cancel()
+        bootWatchdog = nil
         bootRequestToken += 1
         boot(waitAttempts: 0, token: bootRequestToken)
     }
@@ -216,9 +238,9 @@ final class QEMUEngineManager: ObservableObject {
             return
         }
 
-        bootGeneration += 1
-        let generation = bootGeneration
+        let generation = bumpGeneration()
         state = .preparing
+        ephone_qemu_reset_jit_probe()
         jitStatus = JITDetector.current()
         coreReport = QEMUCoreSupport.report(for: instance.brand, architecture: guestArchitecture)
         appendLog("Preparing \(instance.brand.displayName) · \(manifest.machine)")
@@ -300,6 +322,10 @@ final class QEMUEngineManager: ObservableObject {
             // not load or start a core for an abandoned boot.
             guard isCurrentBoot(generation) else { return }
 
+            // Hold the core bridge from load to start, so a Core Setup test
+            // cannot load another core in between.
+            QEMUCoreSupport.lockCoreBridge()
+            defer { QEMUCoreSupport.unlockCoreBridge() }
             let architecture = currentManifest.resolvedArchitecture(for: instance.brand)
             let binaryName = architecture.qemuBinaryName
             let coreResult = QEMUCoreSupport.loadCore(for: instance.brand, architecture: architecture)
@@ -334,7 +360,7 @@ final class QEMUEngineManager: ObservableObject {
 
             DispatchQueue.main.async { [weak self] in
                 guard let self = self else { return }
-                guard self.bootGeneration == generation else {
+                guard self.currentGeneration == generation else {
                     // The screen closed, the user tapped Power off or a newer
                     // boot replaced this one while the core was starting.
                     // powerOff() already queued the stop for this machine on
@@ -342,13 +368,13 @@ final class QEMUEngineManager: ObservableObject {
                     return
                 }
                 self.state = .booting
-                self.scheduleBootWatchdog()
+                self.scheduleBootWatchdog(generation: generation)
             }
         } catch {
             let message = error.localizedDescription
             appendLog("Boot failed: \(message)")
             DispatchQueue.main.async { [weak self] in
-                guard let self = self, self.bootGeneration == generation else { return }
+                guard let self = self, self.currentGeneration == generation else { return }
                 self.state = .failed(message)
             }
         }
@@ -359,10 +385,10 @@ final class QEMUEngineManager: ObservableObject {
         return commandLine.withCString { ephone_qemu_start_lines($0) }
     }
 
-    private func scheduleBootWatchdog() {
+    private func scheduleBootWatchdog(generation: Int) {
         bootWatchdog?.cancel()
         let work = DispatchWorkItem { [weak self] in
-            guard let self = self else { return }
+            guard let self = self, self.currentGeneration == generation else { return }
             if ephone_qemu_is_running() == 1 {
                 if self.state == .booting {
                     self.state = .running
@@ -372,6 +398,7 @@ final class QEMUEngineManager: ObservableObject {
                 self.fps = 0
                 self.state = .stopped
             } else if self.state.isActive {
+                self.saveThumbnail()
                 if ephone_qemu_last_exit_clean() == 1 {
                     self.fps = 0
                     self.state = .stopped
@@ -391,7 +418,9 @@ final class QEMUEngineManager: ObservableObject {
     /// UI already showed a failed state, so a later Boot never meets a busy
     /// core.
     func powerOff() {
-        bootGeneration += 1
+        bootWatchdog?.cancel()
+        bootWatchdog = nil
+        _ = bumpGeneration()
         bootRequestToken += 1
         let coreRunning = ephone_qemu_is_running() == 1
         if coreRunning {
@@ -443,6 +472,9 @@ final class QEMUEngineManager: ObservableObject {
             fps = 0
             return
         }
+        // The guest powered itself off (or the core exited). Save the last
+        // copied frame before the core stops handing out frames.
+        saveThumbnail()
         fps = 0
         if ephone_qemu_last_exit_clean() == 1 {
             state = .stopped
@@ -819,18 +851,25 @@ final class QEMUEngineManager: ObservableObject {
 
     // MARK: - Input
 
-    /// Sends a key down or up event.
+    /// Sends a key down or up event. QEMU's input hooks take its big lock, so
+    /// the call runs on the serial input queue, never on the main thread.
     func send(button: HardwareButton, isDown: Bool) {
         guard state == .running else { return }
-        ephone_qemu_send_key(button.linuxKeyCode, isDown ? 1 : 0)
+        let code = button.linuxKeyCode
+        let down: Int32 = isDown ? 1 : 0
+        inputQueue.async {
+            ephone_qemu_send_key(code, down)
+        }
     }
 
     /// Sends a full press (down + up) for a button.
     func tap(button: HardwareButton) {
         guard state == .running else { return }
-        ephone_qemu_send_key(button.linuxKeyCode, 1)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.09) {
-            ephone_qemu_send_key(button.linuxKeyCode, 0)
+        let code = button.linuxKeyCode
+        inputQueue.async {
+            ephone_qemu_send_key(code, 1)
+            usleep(90_000)
+            ephone_qemu_send_key(code, 0)
         }
     }
 
@@ -844,7 +883,9 @@ final class QEMUEngineManager: ObservableObject {
         let x = Int32((clampedX * CGFloat(width)).rounded())
         let y = Int32((clampedY * CGFloat(height)).rounded())
         let down: Int32 = phase == .ended ? 0 : 1
-        ephone_qemu_send_touch(Int32(slot), down, x, y)
+        inputQueue.async {
+            ephone_qemu_send_touch(Int32(slot), down, x, y)
+        }
     }
 
     // MARK: - Framebuffer
@@ -873,7 +914,11 @@ final class QEMUEngineManager: ObservableObject {
         guard copied > 0, Int(copied) <= pixels.count,
               width > 0, height > 0, width <= 8192, height <= 8192,
               bytesPerRow >= width * 4 else { return nil }
-        return (pixels, Int(width), Int(height), Int(bytesPerRow), pixelFormat)
+        let frame = (pixels, Int(width), Int(height), Int(bytesPerRow), pixelFormat)
+        if Thread.isMainThread {
+            lastGoodFrame = frame
+        }
+        return frame
     }
 
     /// Called by the Metal view after a frame is drawn.
@@ -900,6 +945,7 @@ final class QEMUEngineManager: ObservableObject {
 
     /// Updates the JIT badge without changing the running machine.
     func refreshJITStatus() {
+        ephone_qemu_reset_jit_probe()
         jitStatus = JITDetector.current()
         coreReport = QEMUCoreSupport.report(for: instance.brand, architecture: guestArchitecture)
         appendLog("JIT probe: \(jitStatus.summary)")
@@ -916,7 +962,9 @@ final class QEMUEngineManager: ObservableObject {
     /// before the machine stops, so the Library shows the last real screen.
     /// The frame copy is quick; the PNG encode runs off the main thread.
     func saveThumbnail() {
-        guard let frame = copyCurrentFrame() else { return }
+        let current = copyCurrentFrame() ?? lastGoodFrame
+        guard let frame = current,
+              FileManager.default.fileExists(atPath: instance.directoryURL.path) else { return }
         let destination = instance.snapshotThumbnailURL
         DispatchQueue.global(qos: .utility).async {
             let wrote = SnapshotThumbnail.write(pixels: frame.pixels,
@@ -977,7 +1025,7 @@ private enum EngineError: LocalizedError {
         case .noBootSource:
             return "This phone has no boot files that QEMU can start. It needs a kernel or UEFI firmware. A raw GSI disk alone cannot boot."
         case .plainFilesOnly:
-            return "This phone holds firmware files for inspection and editing. It has no QEMU boot disk, so there is nothing to start. You can open its files in the Files app."
+            return "This phone holds plain files and has no QEMU boot disk, so there is nothing to start. You can open its files in the Files app."
         case .coreMissing(let detail):
             return detail.isEmpty ? "The QEMU core did not load." : detail
         case .biosMissing:
@@ -1007,8 +1055,17 @@ enum SnapshotThumbnail {
         let byteOrder: CGBitmapInfo = pixelFormat == 1 ? CGBitmapInfo.byteOrder32Big : CGBitmapInfo.byteOrder32Little
         let bitmapInfo = CGBitmapInfo(rawValue: alphaInfo.rawValue).union(byteOrder)
 
+        // The alpha byte of a guest frame can be 0 (XRGB/XBGR surfaces), which
+        // would make the PNG fully transparent. Force every pixel opaque.
+        var opaque = pixels
+        var alphaIndex = 3
+        while alphaIndex < opaque.count {
+            opaque[alphaIndex] = 255
+            alphaIndex += 4
+        }
+
         var image: CGImage?
-        pixels.withUnsafeBytes { raw in
+        opaque.withUnsafeBytes { raw in
             guard let base = raw.baseAddress,
                   let context = CGContext(data: UnsafeMutableRawPointer(mutating: base),
                                           width: width,
@@ -1026,7 +1083,11 @@ enum SnapshotThumbnail {
 
         guard let data = uiImage.pngData() else { return false }
         do {
-            try AppPaths.ensureDirectory(url.deletingLastPathComponent())
+            // Never create the phone folder here: a thumbnail written for a
+            // phone that was just deleted must not bring its folder back.
+            guard FileManager.default.fileExists(atPath: url.deletingLastPathComponent().path) else {
+                return false
+            }
             try data.write(to: url, options: .atomic)
             return true
         } catch {

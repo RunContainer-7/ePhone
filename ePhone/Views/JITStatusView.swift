@@ -116,7 +116,7 @@ struct JITStatusSheet: View {
                 color: status.hasJITCore ? .green : .white.opacity(0.45))
             divider
             row("Executable memory writable",
-                value: status.hasJitRegion ? "Ready for this session" : (status.hasExecutableMemory ? "Yes" : (status.usesStikDebugGrant ? "Granted by StikDebug at boot" : "No")),
+                value: status.hasJitRegion ? "Ready for this session" : (status.hasExecutableMemory ? "Yes" : (status.usesStikDebugGrant ? "Not granted yet — tap Enable JIT in StikDebug, then Boot" : "No")),
                 color: (status.hasJitRegion || status.hasExecutableMemory) ? .green : (status.usesStikDebugGrant ? .orange.opacity(0.9) : .white.opacity(0.45)))
             divider
             row("get-task-allow", value: status.signing.getTaskAllow.label,

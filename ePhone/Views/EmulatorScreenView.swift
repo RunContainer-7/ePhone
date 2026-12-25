@@ -155,15 +155,16 @@ struct EmulatorScreenView: View {
                     Label("Boot Log", systemImage: "text.alignleft")
                 }
                 if brand.isAndroidFamily && engine.manifest.usesAndroidVM {
+                    let gsiLocked = isImportingGSI || ephone_qemu_is_running() == 1
                     Button(action: { activeSheet = .gsiPicker }) {
                         Label(hasGSI ? "Replace System Image (GSI)" : "Add System Image (GSI)",
                               systemImage: "internaldrive")
                     }
-                    .disabled(isImportingGSI)
+                    .disabled(gsiLocked)
                     Button(action: { activeSheet = .gsiURL }) {
                         Label("Add System Image from URL", systemImage: "link")
                     }
-                    .disabled(isImportingGSI)
+                    .disabled(gsiLocked)
                     Button(action: { openSourcePage(RealSystemsCatalog.hyperOSGSIPage) }) {
                         Label("Open HyperOS 3 GSI page", systemImage: "sparkles")
                     }
@@ -178,6 +179,7 @@ struct EmulatorScreenView: View {
                 Button(action: { restart() }) {
                     Label("Restart", systemImage: "arrow.triangle.2.circlepath")
                 }
+                .disabled(isImportingGSI)
                 Button(role: .destructive, action: { engine.powerOff() }) {
                     Label("Power Off", systemImage: "power")
                 }
@@ -267,7 +269,7 @@ struct EmulatorScreenView: View {
                         .background(Capsule().fill(BrandTheme.accent(brand)))
                 }
                 .buttonStyle(PlainButtonStyle())
-                .disabled(engine.state == .preparing)
+                .disabled(engine.state == .preparing || isImportingGSI)
             }
         }
         .padding(.horizontal, 16)
@@ -359,7 +361,7 @@ struct EmulatorScreenView: View {
     private func restart() {
         // Only a stop or preparation already in progress blocks a restart; a
         // second tap while the first wait runs must not start two waits.
-        guard isOnScreen, engine.state != .stopping, engine.state != .preparing else { return }
+        guard isOnScreen, !isImportingGSI, engine.state != .stopping, engine.state != .preparing else { return }
         engine.powerOff()
         // Up to 16 seconds: a core that is still inside qemu_init() stops as
         // soon as init returns and its pending quit is applied.
@@ -376,6 +378,10 @@ struct EmulatorScreenView: View {
             }
         } else if engine.state == .stopped || engine.state == .idle {
             engine.boot()
+        } else if case .failed = engine.state, ephone_qemu_is_running() == 0 {
+            // The previous stop ended in a failed state with no live core.
+            // Restart still starts a fresh machine.
+            engine.boot()
         }
     }
 
@@ -389,18 +395,26 @@ struct EmulatorScreenView: View {
     /// boot shows it in the LineageOS boot menu.
     private func importGSI(_ url: URL) {
         guard !isImportingGSI else { return }
-        guard !engine.state.isActive else {
+        guard !engine.state.isActive, ephone_qemu_is_running() != 1 else {
             gsiAlertText = "Power off the phone first. Then add the system image."
             showGSIAlert = true
             return
         }
         isImportingGSI = true
         let instance = engine.instance
+        // The picker copies the file into the app's tmp folder. When the
+        // attach fails before it moves the file, delete that copy so a multi-GB
+        // image never stays in the container.
+        let temporaryPrefix = URL(fileURLWithPath: NSTemporaryDirectory()).standardizedFileURL.path
+        let isPickerCopy = url.standardizedFileURL.path.hasPrefix(temporaryPrefix)
         DispatchQueue.global(qos: .userInitiated).async {
             do {
                 try GSIImporter.attach(from: url, to: instance)
                 DispatchQueue.main.async { finishGSI(nil) }
             } catch {
+                if isPickerCopy {
+                    try? FileManager.default.removeItem(at: url)
+                }
                 DispatchQueue.main.async { finishGSI(error.localizedDescription) }
             }
         }
@@ -421,15 +435,16 @@ struct EmulatorScreenView: View {
     /// Downloads a GSI from a direct link, then attaches it like a local file.
     private func downloadAndImportGSI(_ link: String) {
         guard !isImportingGSI else { return }
-        guard !engine.state.isActive else {
+        guard !engine.state.isActive, ephone_qemu_is_running() != 1 else {
             gsiAlertText = "Power off the phone first. Then add the system image."
             showGSIAlert = true
             return
         }
         let trimmed = link.trimmingCharacters(in: .whitespacesAndNewlines)
+        // App Transport Security blocks plain http, so only https links work.
         guard let url = URL(string: trimmed),
-              let scheme = url.scheme?.lowercased(), scheme == "https" || scheme == "http" else {
-            gsiAlertText = "Paste a full http or https link to a GSI file."
+              let scheme = url.scheme?.lowercased(), scheme == "https" else {
+            gsiAlertText = "Paste a full https link to a GSI file."
             showGSIAlert = true
             return
         }
@@ -454,7 +469,16 @@ struct EmulatorScreenView: View {
                 }
                 stateLock.unlock()
                 guard shouldCheck else { return }
-                let needed = expected > Int64.max / 3 ? Int64.max : expected * 3
+                // A ZIP or XZ needs up to three times its size. A raw .img
+                // only needs the image itself plus a small margin.
+                let ext = url.pathExtension.lowercased()
+                let isRawImage = ext == "img" || ext == "raw"
+                let needed: Int64
+                if isRawImage {
+                    needed = expected > Int64.max - 64 * 1_048_576 ? Int64.max : expected + 64 * 1_048_576
+                } else {
+                    needed = expected > Int64.max / 3 ? Int64.max : expected * 3
+                }
                 if let message = GSIImporter.freeSpaceMessage(needed: needed, at: instance.directoryURL) {
                     stateLock.lock()
                     spaceMessage = message
@@ -525,7 +549,7 @@ private struct GSIURLSheet: View {
             ZStack {
                 Color(hex: "07090C").ignoresSafeArea()
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("Paste a direct link to a raw ARM64 GSI. The link must point at a file, not a page. Power off the phone before you add it.")
+                    Text("Paste a direct https link to a raw ARM64 GSI. The link must point at a file, not a page. Power off the phone before you add it.")
                         .font(.system(size: 12, weight: .medium, design: .rounded))
                         .foregroundColor(.white.opacity(0.65))
                         .fixedSize(horizontal: false, vertical: true)

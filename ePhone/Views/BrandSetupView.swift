@@ -25,6 +25,7 @@ struct BrandSetupView: View {
     @State private var savedInstanceID: UUID?
     @State private var coreInstalled = true
     @State private var isLinuxImport = false
+    @State private var saveError: String?
 
     private let accent = Color.blue
 
@@ -56,21 +57,12 @@ struct BrandSetupView: View {
     /// preset. That disk boots through the AArch64 UEFI firmware, so it uses
     /// the ARM64 core and its own RAM limits.
     private var isImportedLinux: Bool {
-        brand == .linux && isLinuxImport && usesQEMU
+        brand == .linux && isLinuxImport
     }
 
     private var setupArchitecture: PhoneArchitecture {
         isImportedLinux ? .aarch64 : presetArchitecture
     }
-
-    /// Alcatel and Amazon presets store vendor firmware files and do not start
-    /// a guest, so they show no Engine row, core warning or RAM slider.
-    private var isFirmwareFilePreset: Bool {
-        preset.id == FirmwareCatalog.alcatelFirefoxOSID ||
-        preset.id == FirmwareCatalog.amazonFireOSID
-    }
-
-    private var usesQEMU: Bool { !isFirmwareFilePreset }
 
     /// Presets that run on the x86 core: Ubuntu Touch, LuneOS and the
     /// BlackBerry 10 simulator.
@@ -95,9 +87,7 @@ struct BrandSetupView: View {
                     } else {
                         setupRow("Model", modelText)
                         setupRow("System", preset.version)
-                        if usesQEMU {
-                            setupRow("Engine", "QEMU · \(presetArchitecture.displayName)")
-                        }
+                        setupRow("Engine", "QEMU · \(presetArchitecture.displayName)")
                         setupRow("Firmware", "About \(preset.sizeText) from \(sourceText)")
                         setupRow("Storage", "About \(preset.setupFreeSpaceGB) GB free at setup")
                     }
@@ -115,19 +105,15 @@ struct BrandSetupView: View {
                 }
 
                 Section {
-                    if isFirmwareFilePreset {
-                        firmwareFileFacts
-                    } else {
-                        ramRow
-                        resourceFacts
-                    }
+                    ramRow
+                    resourceFacts
                 } header: {
                     Text("Resources")
                 } footer: {
                     Text(resourcesFooter)
                 }
 
-                if usesQEMU && !coreInstalled {
+                if !coreInstalled {
                     coreSection
                 }
 
@@ -156,7 +142,7 @@ struct BrandSetupView: View {
                     progressSection
                 }
 
-                if let error = provisioner.errorMessage {
+                if let error = provisioner.errorMessage ?? saveError {
                     Section {
                         Label(error, systemImage: "exclamationmark.triangle.fill")
                             .font(.footnote)
@@ -188,7 +174,13 @@ struct BrandSetupView: View {
             guard phase == .completed, let instance = provisioner.createdInstance else { return }
             guard savedInstanceID != instance.id else { return }
             savedInstanceID = instance.id
-            store.markProvisioned(instance)
+            guard store.markProvisioned(instance) else {
+                // The phone files are on disk but instance.json could not be
+                // written. Stay on the screen and show why.
+                saveError = store.lastError ?? "The phone could not be saved. Free some space and try again."
+                return
+            }
+            saveError = nil
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
                 if let onDone = onDone {
                     onDone()
@@ -265,7 +257,7 @@ struct BrandSetupView: View {
     // MARK: - Resources
 
     private var maxGuestRAMMB: Int {
-        max(512, GuestResources.headroomAvailableMB())
+        max(256, GuestResources.headroomAvailableMB())
     }
 
     private var recommendedRAM: Int {
@@ -325,6 +317,11 @@ struct BrandSetupView: View {
         } else if preset.basePresetID != nil {
             setupRow("CPU", "\(min(GuestResources.gsiCPUCount, GuestResources.hostCPUCores)) cores")
             setupRow("Disks", "LineageOS base + \(preset.guestSystem ?? "GSI") (vdc)")
+        } else if preset.id == FirmwareCatalog.alcatelFirefoxOSID || preset.id == FirmwareCatalog.amazonFireOSID {
+            let arm = preset.id == FirmwareCatalog.amazonFireOSID ? "ARM64" : "ARM32"
+            setupRow("CPU", "\(min(2, GuestResources.hostCPUCores)) cores · \(arm) kernel")
+            setupRow("Disks", "system.img + userdata.qcow2")
+            setupRow("Display", "Set by the guest")
         } else if isX86VM {
             setupRow("CPU", "2 cores (software emulation)")
             if preset.id == FirmwareCatalog.ubuntuTouchID {
@@ -342,19 +339,15 @@ struct BrandSetupView: View {
         }
     }
 
-    @ViewBuilder
-    private var firmwareFileFacts: some View {
-        setupRow("Format", "Firmware files (\(preset.plainFolder)/)")
-        setupRow("File", "\(systemTitle) · \(preset.sizeText)")
-        setupRow("Checks", preset.md5 != nil ? "MD5" : "SHA-256")
-    }
-
     private var resourceNote: String {
         if isImportedLinux {
             return "This imported Linux disk boots through the AArch64 UEFI firmware that ships in ePhone, so it uses the ARM64 core. The first boot can take several minutes; StikDebug JIT speeds it up."
         }
-        if isFirmwareFilePreset {
-            return "The files stay under \(preset.plainFolder)/ in the phone folder, ready to browse and edit."
+        if preset.id == FirmwareCatalog.alcatelFirefoxOSID {
+            return "The kernel and ramdisk come from boot.img, the 188 MB system.img is the main disk and userdata.qcow2 holds app data. The Guest RAM slider covers 512 MB to 4 GB, limited to the memory headroom iOS gives ePhone. The first boot takes extra time under the interpreter; StikDebug JIT speeds it up."
+        }
+        if preset.id == FirmwareCatalog.amazonFireOSID {
+            return "Setup unpacks the update, takes the kernel and ramdisk from boot.img and rebuilds system.img from the transfer list and the Brotli system data. userdata.qcow2 holds app data. The Guest RAM slider covers 512 MB to 4 GB, limited to the memory headroom iOS gives ePhone. The first boot takes extra time under the interpreter; StikDebug JIT speeds it up."
         }
         if preset.id == FirmwareCatalog.quantumOS.id {
             return "The image carries its own 512 MB disk and uses 2 cores. RAM can be set from 512 MB to 2 GB, limited to the memory headroom iOS gives ePhone. The first boot takes extra time under the interpreter; StikDebug JIT speeds it up."
@@ -375,7 +368,6 @@ struct BrandSetupView: View {
     }
 
     private var resourcesFooter: String {
-        if isFirmwareFilePreset { return resourceNote }
         let headroom = "Recommended for this iPhone: \(SystemMetrics.ramText(recommendedRAM)). Guest RAM is limited to the memory headroom iOS gives ePhone (up to \(maxGuestRAMMB) MB now). A bigger guest can make iOS stop the app when a phone boots."
         return "\(headroom)\n\n\(resourceNote)"
     }
@@ -458,11 +450,7 @@ struct BrandSetupView: View {
         name = store.uniqueName(for: "\(brand.displayName) 1")
         limits = GuestResources.ramLimits(brand: brand, presetID: preset.id)
         ramMB = DeviceProfile.current().recommendedRAM(for: limits)
-        if usesQEMU {
-            coreInstalled = QEMUCoreSupport.report(for: brand, architecture: setupArchitecture).isFileFound
-        } else {
-            coreInstalled = true
-        }
+        coreInstalled = QEMUCoreSupport.report(for: brand, architecture: setupArchitecture).isFileFound
     }
 
     private func startCreation(localFile: URL?) {
@@ -472,19 +460,18 @@ struct BrandSetupView: View {
         // download keeps the preset's x86 limits.
         let importedLinux = brand == .linux && localFile != nil
         isLinuxImport = importedLinux
+        saveError = nil
         let effectiveLimits = importedLinux
             ? GuestResources.ramLimits(brand: .linux, presetID: nil)
             : GuestResources.ramLimits(brand: brand, presetID: preset.id)
         limits = effectiveLimits
         var effectiveRAM = ramMB
-        if effectiveRAM < effectiveLimits.minimumMB || effectiveRAM > effectiveLimits.maximumMB {
+        if importedLinux || effectiveRAM < effectiveLimits.minimumMB || effectiveRAM > effectiveLimits.maximumMB {
             effectiveRAM = DeviceProfile.current().recommendedRAM(for: effectiveLimits)
             ramMB = effectiveRAM
         }
-        if usesQEMU {
-            let architecture: PhoneArchitecture = importedLinux ? .aarch64 : presetArchitecture
-            coreInstalled = QEMUCoreSupport.report(for: brand, architecture: architecture).isFileFound
-        }
+        let architecture: PhoneArchitecture = importedLinux ? .aarch64 : presetArchitecture
+        coreInstalled = QEMUCoreSupport.report(for: brand, architecture: architecture).isFileFound
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let finalName = store.uniqueName(for: trimmed.isEmpty ? "\(brand.displayName) 1" : trimmed)
         let storageGB = brand.defaultStorageGB

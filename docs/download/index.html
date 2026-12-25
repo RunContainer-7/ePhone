@@ -4,19 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Download ePhone · ePhone Docs</title>
-  <meta name="description" content="Download ePhone 2.2.6 build 71 for iPhone and iPad. Get the IPA, its SHA-256, install steps and what is new, in plain language.">
+  <meta name="description" content="Download ePhone 2.2.6 build 72 for iPhone and iPad. Get the IPA, its SHA-256, install steps and what is new, in plain language.">
   <link rel="icon" type="image/png" href="/ePhone/assets/icon.png">
   <link rel="apple-touch-icon" href="/ePhone/assets/icon.png">
   <link rel="stylesheet" href="/ePhone/assets/style.css">
   <meta name="theme-color" content="#06080b">
   <meta property="og:type" content="website">
   <meta property="og:title" content="Download ePhone · ePhone Docs">
-  <meta property="og:description" content="Download ePhone 2.2.6 build 71 for iPhone and iPad. Get the IPA, its SHA-256, install steps and what is new, in plain language.">
+  <meta property="og:description" content="Download ePhone 2.2.6 build 72 for iPhone and iPad. Get the IPA, its SHA-256, install steps and what is new, in plain language.">
   <meta property="og:image" content="https://ephone-ios.github.io/ePhone/assets/icon.png">
   <meta property="og:url" content="https://ephone-ios.github.io/ePhone/download/">
   <meta name="twitter:card" content="summary">
   <meta name="twitter:title" content="Download ePhone · ePhone Docs">
-  <meta name="twitter:description" content="Download ePhone 2.2.6 build 71 for iPhone and iPad. Get the IPA, its SHA-256, install steps and what is new, in plain language.">
+  <meta name="twitter:description" content="Download ePhone 2.2.6 build 72 for iPhone and iPad. Get the IPA, its SHA-256, install steps and what is new, in plain language.">
   <link rel="canonical" href="https://ephone-ios.github.io/ePhone/download/">
   <script src="/ePhone/assets/site.js" defer></script>
 </head>
@@ -58,20 +58,20 @@
     <a href="/ePhone/build/">Build from source</a>
     <a href="/ePhone/credits/">Credits and licenses</a>
     <a href="https://github.com/ePhone-ios/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v2.2.6 · build 71<br>iOS 15.0 or later</div>
+    <div class="side-meta">v2.2.6 · build 72<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
   <main class="content" id="content">
 <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/ePhone/">Docs</a><span class="sep">/</span><span>Download</span></nav>
     <h1>Download ePhone</h1>
-    <p class="lead">Version 2.2.6, build 71. The free IPA for iPhone and iPad, with the app and the emulator engines inside.</p>
+    <p class="lead">Version 2.2.6, build 72. The free IPA for iPhone and iPad, with the app and the emulator engines inside.</p>
 
     <div class="download-card">
       <img class="dl-icon" src="/ePhone/assets/icon.png" alt="ePhone app icon">
       <div class="dl-main">
         <h3>ePhone 2.2.6</h3>
-        <p class="dl-sub">Ad-hoc IPA for iPhone and iPad. Build 71.</p>
+        <p class="dl-sub">Ad-hoc IPA for iPhone and iPad. Build 72.</p>
         <div class="dl-meta"><span>iOS 15.0+</span><span>·</span><span>64.3 MB</span><span>·</span><span>arm64</span></div>
         <div class="sha"><span class="sha-label">SHA-256</span><code id="sha-value">bde124a07e1684a648c8eaa34ee5ae110319c193338d67bbfa799f48330ea1de</code><button type="button" data-copy="#sha-value">copy</button></div>
       </div>
@@ -86,14 +86,14 @@
       <p>Apple does not let an ad-hoc IPA install from a browser. Sign it with your own certificate, or install it with TrollStore on a supported iOS version. Tools, certificate rules and steps are on the <a href="/ePhone/installation/">Install ePhone</a> page.</p>
     </div>
 
-    <h2 id="new">What is new in build 71</h2>
-    <p>Build 71 fixes bugs across setup, the emulator, core import and the engines, so each phone behaves the way its description says.</p>
+    <h2 id="new">What is new in build 72</h2>
+    <p>Build 72 makes the Alcatel and Amazon phones boot from their own firmware, adds a Guest RAM slider to every tile and fixes setup, library and emulator bugs found in a full review.</p>
     <ul>
-      <li><strong>Setup flow fixes.</strong> Cancel setup returns to the ready screen without an error. File pickers report Cancel. A default phone name gets a number when it is already used. Local imports remove their temporary copy.</li>
-      <li><strong>Emulator fixes.</strong> Reopening a phone waits for the previous engine to stop instead of showing a false error. Restart works from every state. Closed screens no longer boot or download later. The phone row now shows a real thumbnail of the last screen after power off.</li>
-      <li><strong>Cleaner controls.</strong> The Save Snapshot and Load Snapshot items are removed because the engines do not support snapshots. The side buttons on the phone body have a larger press area and never stay stuck down.</li>
-      <li><strong>Core and engine fixes.</strong> Importing a QEMU core checks the file name for the phone's architecture and refreshes JIT detection right away. Cores without a safe frame copy hook are rejected. JIT shows ON only when a JIT core is present. Archive reading and boot image parsing handle edge cases, and the engine reports its exit message before marking itself stopped.</li>
-      <li><strong>RAM tuning.</strong> Optimise all phones now skips the iPhone 3G as well as firmware-file phones, and the old Xubit notice is gone.</li>
+      <li><strong>Alcatel and Amazon boot on the ARM engine.</strong> Alcatel takes the kernel and ramdisk from <code>boot.img</code>, uses the 188 MB <code>system.img</code> as the main disk and adds a data disk. Amazon unpacks its <code>.bin</code> update, rebuilds <code>system.img</code> from <code>system.transfer.list</code> and the Brotli system data, and adds a data disk. Both have the Guest RAM slider, delete their unpacked update folder after setup, and no longer keep a raw copy or skip the free-space check.</li>
+      <li><strong>Setup reliability.</strong> Cancel now stops checksum checks, unpacking, local copies and installation, and a cancelled setup never leaves a finished phone behind. Local imports check free space and copy in the background without deleting a file kept in Files. Setup reports a failed save instead of hiding it.</li>
+      <li><strong>Library and RAM tuning.</strong> Clone runs in the background, checks free space and never lists a half-copied phone. Optimise all phones skips only the fixed-RAM iPhone 3G and no longer overwrites the RAM you chose for a first phone. Unused import leftovers are cleaned at launch.</li>
+      <li><strong>Emulator fixes.</strong> Input no longer blocks the screen while QEMU is busy, the boot watchdog cannot fire for an old boot, touch lines up with letterboxed screens and the last real frame becomes the phone thumbnail even when the guest powers itself off. Boot stopped shows one message. GSI add is blocked while a core is still running, and GSI links must use https.</li>
+      <li><strong>iPhone and GSI fixes.</strong> The iPhone tile saves its thumbnail, cleans up after a cancelled setup or a failed checksum, and reports save errors. Imported Linux disks get the recommended RAM. GSI import errors name the right brands and check disk space correctly.</li>
     </ul>
 
     <h2 id="inside">What is in this download</h2>

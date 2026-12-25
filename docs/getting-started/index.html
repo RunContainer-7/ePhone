@@ -58,7 +58,7 @@
     <a href="/ePhone/build/">Build from source</a>
     <a href="/ePhone/credits/">Credits and licenses</a>
     <a href="https://github.com/ePhone-ios/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v2.2.6 · build 71<br>iOS 15.0 or later</div>
+    <div class="side-meta">v2.2.6 · build 72<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
@@ -124,15 +124,17 @@
     </ul>
     <p><a href="/ePhone/brands/#windows">Windows Phone notes</a>.</p>
 
+    <h2 id="alcatel-amazon">Try Alcatel or Amazon</h2>
+    <p>Pick <strong>Alcatel</strong> or <strong>Amazon</strong> on the chooser, set the Guest RAM slider (512 MB to 4 GB, 2 GB by default) and tap the download button. Alcatel downloads Firefox OS 1.3 for the Alcatel One Touch Fire (114 MB); Amazon downloads the Fire OS 8.3.3.8 update for the Fire HD 10 (1.4 GB). ePhone checks the file, unpacks the boot image and the system disk, and sets the phone up on the ARM engine. Both tiles start on the ARM engine with 2 cores, and you can change the RAM later in <strong>Settings → RAM tuning</strong>.</p>
+
     <h2 id="iphone-os">Try iPhone OS on the iPhone tile</h2>
-    <p>The iPhone tile runs real iPhone OS 3.1.3 on a virtual iPhone 3G with the S5LBox S5L8900 engine. It does not use QEMU. Tap <strong>iPhone</strong> in the New ePhone chooser, name the phone, then tap <strong>Download iPhone OS</strong> to fetch Apple's 239 MB firmware or <strong>Import IPSW</strong> to pick your own iPhone 3G 3.1.3 file. Setup takes a few minutes and needs about 1.5 GB free. When it finishes, tap <strong>Boot</strong> on the new phone in your Library. The first boot ends at the lock screen, where you can swipe to unlock; the Home, Power, volume and Silent buttons sit below the screen. JIT makes the first boot faster. <a href="/ePhone/engine/">More about the S5LBox engine</a>.</p>
+    <p>The iPhone tile runs real iPhone OS 3.1.3 on a virtual iPhone 3G with the S5LBox S5L8900 engine. It does not use QEMU or JIT. Tap <strong>iPhone</strong> in the New ePhone chooser, name the phone, then tap <strong>Download iPhone OS</strong> to fetch Apple's 239 MB firmware or <strong>Import IPSW</strong> to pick your own iPhone 3G 3.1.3 file. Setup takes a few minutes and needs about 1.5 GB free. When it finishes, tap <strong>Boot</strong> on the new phone in your Library. The first boot ends at the lock screen, where you can swipe to unlock; the Home, Power, volume and Silent buttons sit below the screen. <a href="/ePhone/engine/">More about the S5LBox engine</a>.</p>
 
     <h2 id="ram">Change RAM later</h2>
     <ul>
       <li>Open <strong>Settings → RAM tuning</strong> and tap a phone. From the Library you can also swipe left on a phone row and tap <strong>RAM</strong>, or long-press the row. Pick a value and tap <strong>Save</strong>; it takes effect at the next boot.</li>
-      <li>Ranges: 512–2048 MB for QuantumOS, 1024–2048 MB for Windows 10 Mobile, Ubuntu Touch, LuneOS and BlackBerry 10, 1024–4096 MB for GSI and OpenHarmony, and 2048–4096 MB for LineageOS. iOS caps every range at the memory it can give ePhone. Imported Linux disks follow the same guest RAM limits.</li>
-      <li>Your iPhone's model, CPU cores and memory, plus the recommended RAM for each phone, are listed in the <strong>This iPhone</strong> section on the Library and in <strong>Settings</strong>. <strong>Settings → RAM tuning → Optimise all phones</strong> applies the recommended values in one tap.</li>
-      <li>Alcatel (Firefox OS) and Amazon (Fire OS 8) store firmware files, so they have no RAM setting. The x86 presets (Ubuntu Touch, LuneOS, BlackBerry 10 and Windows 10 Mobile) use 1024–2048 MB.</li>
+      <li>Ranges: 512–2048 MB for QuantumOS, 1024–2048 MB for Windows 10 Mobile, Ubuntu Touch, LuneOS and BlackBerry 10, 1024–4096 MB for GSI and OpenHarmony, 2048–4096 MB for LineageOS, and 512–4096 MB for Alcatel and Amazon (2 GB by default). iOS caps every range at the memory it can give ePhone. Imported Linux disks follow the same guest RAM limits.</li>
+      <li>Your iPhone's model, CPU cores and memory, plus the recommended RAM for each phone, are listed in the <strong>This iPhone</strong> section on the Library and in <strong>Settings</strong>. <strong>Settings → RAM tuning → Optimise all phones</strong> applies the recommended values in one tap. The iPhone 3G keeps a fixed 128 MB, so it is the only phone that Optimise skips.</li>
     </ul>
 
     <h2 id="first-boot">What the first boot looks like</h2>
@@ -140,6 +142,7 @@
     <ul>
       <li><strong>Xubit:</strong> the Xubit boot screen, then the QuantumOS home screen.</li>
       <li><strong>Android and Windows Phone:</strong> firmware comes first, then the guest's own boot screen. Windows 10 Mobile opens with a blue Windows logo on black.</li>
+      <li><strong>Alcatel and Amazon:</strong> the ARM engine loads the kernel and ramdisk from the phone's boot image, then boots the Firefox OS 1.3 (Alcatel) or Fire OS 8 (Amazon) system disk.</li>
       <li><strong>Imported Linux disks:</strong> the UEFI firmware takes over first, followed by the disk's bootloader. If the disk has no EFI bootloader, it stays on the waiting screen.</li>
       <li>If the screen stays black or keeps waiting, check the app log and <code>serial.log</code> in the phone folder. <a href="/ePhone/troubleshooting/#black">What to check</a>.</li>
     </ul>

@@ -59,7 +59,7 @@
     <a href="/ePhone/build/">Build from source</a>
     <a href="/ePhone/credits/">Credits and licenses</a>
     <a href="https://github.com/ePhone-ios/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v2.2.6 · build 71<br>iOS 15.0 or later</div>
+    <div class="side-meta">v2.2.6 · build 72<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
@@ -117,7 +117,7 @@
     </div>
 
     <h2 id="screen">First boot and controls</h2>
-    <p>Boot starts quickly, then spends a few minutes in the kernel and userland before the Apple logo appears. Under the interpreter the lock screen can take several minutes to arrive, so keep the phone awake and in the foreground for the first boot. JIT makes it faster. Changes on the writable disk stay with the phone across boots.</p>
+    <p>Boot starts quickly, then spends a few minutes in the kernel and userland before the Apple logo appears. The lock screen can take several minutes to arrive, so keep the phone awake and in the foreground for the first boot. S5LBox is portable C code that runs on its own worker thread; the JIT setting for the QEMU phones does not change its speed. Changes on the writable disk stay with the phone across boots.</p>
     <p>Once the lock screen is up, drag your finger to slide to unlock. Below the screen are buttons for <strong>Home</strong>, <strong>Power</strong>, <strong>Volume −</strong>, <strong>Volume +</strong> and <strong>Silent</strong>, plus a log for the guest console. iPhone OS puts itself to sleep after a few minutes of idle time; the last frame stays on screen, and pressing <strong>Power</strong> or <strong>Home</strong> wakes it again. The <strong>Home</strong> button in the top bar stops the phone and returns to the Library.</p>
 
     <h2 id="code">Where the code lives</h2>
@@ -133,7 +133,7 @@
 
     <h2 id="limits">Good to know</h2>
     <ul>
-      <li><strong>Speed and memory:</strong> the first boot takes extra time under the interpreter; JIT makes it faster. Close other apps before booting to keep memory free for the phone.</li>
+      <li><strong>Speed and memory:</strong> the first boot takes extra time; S5LBox runs on its own C CPU worker and does not use the QEMU JIT setting. Close other apps before booting to keep memory free for the phone.</li>
       <li><strong>Built for iPhone OS:</strong> ePhone runs iPhone OS and its built-in apps. Installing IPAs, Cydia and guest package tools from S5LBox are separate tools and are not part of ePhone.</li>
       <li><strong>Saved states:</strong> closing the emulator stops the phone. Changes on the writable disk stay with the phone across boots.</li>
       <li><strong>Apple firmware is yours:</strong> nothing from Apple ships with ePhone. The firmware you download or import is covered by Apple's terms.</li>

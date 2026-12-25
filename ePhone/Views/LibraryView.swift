@@ -219,7 +219,7 @@ struct HomeLibraryView: View {
                 .foregroundColor(.secondary)
             Text("No ePhones yet")
                 .font(.headline)
-                Text("Create a phone in one tap. Xubit, Linux, Pixel, Galaxy, Redmi, OnePlus, OPPO, Tecno, Infinix, Mate, Palm, BlackBerry, Windows Phone and iPhone each install from a preset. Alcatel and Amazon add Firefox OS and Fire OS system files.")
+                Text("Create a phone in one tap. Xubit, Linux, Pixel, Galaxy, Redmi, OnePlus, OPPO, Tecno, Infinix, Mate, Palm, Alcatel, BlackBerry, Windows Phone, Amazon and iPhone each install from a preset and boot on their own engine.")
                 .font(.footnote)
                 .foregroundColor(.secondary)
                 .multilineTextAlignment(.center)
@@ -243,15 +243,10 @@ struct HomeLibraryView: View {
     }
 
     private func clone(_ instance: VirtualPhoneInstance) {
-        do {
-            _ = try store.clone(instance)
-            refreshRuntimeState()
-        } catch {
-            // Wait for the context menu to close before showing an alert.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-                activeAlert = .message(title: "Clone failed", message: error.localizedDescription)
-            }
-        }
+        // The store copies the folder on a background queue and adds the
+        // clone to `instances` on the main thread when the copy is done.
+        store.clone(instance)
+        refreshRuntimeState()
     }
 
     /// Opens the delete confirmation after the tapped menu or context menu has

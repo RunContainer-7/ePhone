@@ -58,7 +58,7 @@
     <a href="/ePhone/build/">Build from source</a>
     <a href="/ePhone/credits/">Credits and licenses</a>
     <a href="https://github.com/ePhone-ios/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v2.2.6 · build 71<br>iOS 15.0 or later</div>
+    <div class="side-meta">v2.2.6 · build 72<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
@@ -83,7 +83,7 @@
     <p>No. A free Apple ID certificate works with AltStore, SideStore, Sideloadly, Scarlet and LiveContainer; you refresh it every 7 days. A paid Apple Developer account gives a 1-year certificate and works with every tool. <a href="/ePhone/installation/#certificate">Certificate details</a>.</p>
 
     <h2 id="iphone">Can ePhone boot an iPhone?</h2>
-    <p>Yes. The iPhone tile runs real iPhone OS 3.1.3 on a virtual iPhone 3G with the S5LBox S5L8900 engine. Tap <strong>Download iPhone OS</strong> to fetch Apple's 239 MB firmware, or <strong>Import IPSW</strong> to use your own iPhone 3G 3.1.3 file. ePhone prepares the disk and boots to the lock screen. JIT makes the first boot faster. Apple firmware is not included. <a href="/ePhone/engine/">S5LBox engine notes</a>.</p>
+    <p>Yes. The iPhone tile runs real iPhone OS 3.1.3 on a virtual iPhone 3G with the S5LBox S5L8900 engine. Tap <strong>Download iPhone OS</strong> to fetch Apple's 239 MB firmware, or <strong>Import IPSW</strong> to use your own iPhone 3G 3.1.3 file. ePhone prepares the disk and boots to the lock screen. The S5LBox engine runs on its own C CPU worker, so the JIT setting for the QEMU phones does not change the iPhone. Apple firmware is not included. <a href="/ePhone/engine/">S5LBox engine notes</a>.</p>
 
     <h2 id="quantumos">Is QuantumOS a real phone system?</h2>
     <p>Yes. QuantumOS 1.0 is the 16 MB phone system behind the Xubit tile, with its own kernel, shell, built-in apps and local store. Version 1 works offline. It boots and opens every built-in app. <a href="/ePhone/quantumos/">QuantumOS guide</a>.</p>
@@ -92,7 +92,7 @@
     <p>Yes. The one-tap preset is Ubuntu Touch by UBports on the x86 engine: a 5 GB x86-64 disk downloaded as a 1.19 GB <code>.img.gz</code>. ePhone sets it up on the x86 core with 2 cores and 1–2 GB of RAM; JIT makes the first boot faster. You can also import your own Linux disk: bring an arm64 <code>.qcow2</code> or <code>.img</code> with an EFI bootloader, or an archive that contains one, and ePhone sets it up with the bundled UEFI firmware. <a href="/ePhone/linux/#import">Import a Linux disk</a>.</p>
 
     <h2 id="memory">Why is guest RAM limited?</h2>
-    <p>iOS gives each app only part of the phone's memory. If a guest asks for more, iOS can stop ePhone while the phone boots, so ePhone caps guest RAM at what iOS reports for the app, with room for QEMU and the app. Change it in <strong>Settings → RAM tuning</strong>, or swipe left on a phone row and tap <strong>RAM</strong>. <strong>Optimise all phones</strong> sets every phone to the value recommended for this iPhone in one tap. <a href="/ePhone/getting-started/#ram">RAM ranges</a>.</p>
+    <p>iOS gives each app only part of the phone's memory. If a guest asks for more, iOS can stop ePhone while the phone boots, so ePhone caps guest RAM at what iOS reports for the app, with room for QEMU and the app. Change it in <strong>Settings → RAM tuning</strong>, or swipe left on a phone row and tap <strong>RAM</strong>. <strong>Optimise all phones</strong> sets every QEMU phone to the value recommended for this iPhone in one tap and skips only the fixed-RAM iPhone 3G. <a href="/ePhone/getting-started/#ram">RAM ranges</a>.</p>
 
     <h2 id="speed">Why is it slow?</h2>
     <p>ePhone runs guest instructions in software by default, which works on every device without a debugger. Turning on JIT makes emulated phones much faster. A first boot can take several minutes. <a href="/ePhone/troubleshooting/#slow">Tips for slow boots</a>.</p>
@@ -128,7 +128,7 @@
     <p>The IPA is a compressed zip, and the engines, spare copies, UEFI firmware and BIOS ROMs compress well: 64.3 MB to download, about 452 MB once installed. Each phone also needs disk space of its own, from about 572 MB for Xubit to about 14 GB for the largest GSI phone (HiOS 15); Windows 10 Mobile starts at about 2.9 GB and can grow to 10 GB. The <a href="/ePhone/data/#space">space table</a> lists totals with the app included.</p>
 
     <h2 id="snapshots">Can I save a snapshot?</h2>
-    <p>Not yet. The emulator engine does not support snapshots. To keep a copy of a phone, copy its folder. <a href="/ePhone/data/#backup">How to back up</a>.</p>
+    <p>No. The emulator engine does not support snapshots. To keep a copy of a phone, copy its folder. <a href="/ePhone/data/#backup">How to back up</a>.</p>
 
     <h2 id="updates">How do I update?</h2>
     <p>Download the new IPA, sign it and install it over the old app with the same bundle ID. iOS normally keeps your phones, but back up the phone folder first. <a href="/ePhone/installation/#update">Update notes</a>.</p>

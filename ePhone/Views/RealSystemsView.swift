@@ -174,7 +174,7 @@ struct RealSystemsView: View {
                 .tracking(1.5)
                 .foregroundColor(.white.opacity(0.35))
 
-            Text("Every phone system expects the hardware it was built for. ePhone gives each brand its own real system files: QuantumOS on Xubit; LineageOS 24 on Pixel; One UI 8, HyperOS 2, OxygenOS 16, ColorOS 16, HiOS 15 and XOS 14 GSIs on the Galaxy, Redmi, OnePlus, OPPO, Tecno and Infinix tiles; OpenHarmony 7.0 on Huawei; Ubuntu Touch on Linux; LuneOS webOS on Palm; BlackBerry 10 on BlackBerry; Windows 10 Mobile 14393 on Windows Phone; iPhone OS 3.1.3 on the iPhone. The Alcatel tile stores Firefox OS 1.3 firmware files and the Fire tile stores Amazon's Fire OS 8.3.3.8 update.")
+            Text("Every phone system expects the hardware it was built for. ePhone gives each brand its own real system files: QuantumOS on Xubit; LineageOS 24 on Pixel; One UI 8, HyperOS 2, OxygenOS 16, ColorOS 16, HiOS 15 and XOS 14 GSIs on the Galaxy, Redmi, OnePlus, OPPO, Tecno and Infinix tiles; OpenHarmony 7.0 on Huawei; Ubuntu Touch on Linux; LuneOS webOS on Palm; BlackBerry 10 on BlackBerry; Windows 10 Mobile 14393 on Windows Phone; iPhone OS 3.1.3 on the iPhone; Firefox OS 1.3 on Alcatel; Fire OS 8.3.3.8 on the Fire tile. Every QEMU tile, including Alcatel and the Fire tile, has its own Guest RAM slider.")
                 .font(.system(size: 9.5, weight: .medium, design: .rounded))
                 .foregroundColor(.white.opacity(0.45))
                 .fixedSize(horizontal: false, vertical: true)

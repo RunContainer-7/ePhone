@@ -25,6 +25,7 @@ struct IPhoneSetupView: View {
     @State private var didPrepare = false
     @State private var showPicker = false
     @State private var savedInstanceID: UUID?
+    @State private var saveError: String?
 
     var body: some View {
         NavigationView {
@@ -33,6 +34,8 @@ struct IPhoneSetupView: View {
                     setupRow("Model", "iPhone 3G")
                     setupRow("System", "iPhone OS 3.1.3 (7E18)")
                     setupRow("Engine", "S5LBox S5L8900")
+                    setupRow("Guest RAM", "128 MB (fixed)")
+                    setupRow("CPU", "1 core")
                     setupRow("Firmware", "About 239 MB from Apple")
                     setupRow("Storage", "About 900 MB after setup")
                 } header: {
@@ -42,7 +45,7 @@ struct IPhoneSetupView: View {
                 }
 
                 Section("Name") {
-                    TextField("iPhone 3G", text: $name)
+                    TextField("iPhone 3G 1", text: $name)
                         .disabled(installer.isBusy)
                 }
 
@@ -96,7 +99,7 @@ struct IPhoneSetupView: View {
                     }
                 }
 
-                if let error = installer.errorMessage {
+                if let error = installer.errorMessage ?? saveError {
                     Section {
                         Label(error, systemImage: "exclamationmark.triangle.fill")
                             .font(.footnote)
@@ -118,6 +121,7 @@ struct IPhoneSetupView: View {
                         }
                         presentationMode.wrappedValue.dismiss()
                     }
+                    .disabled(installer.phase == .finished && saveError == nil)
                 }
             }
         }
@@ -126,19 +130,28 @@ struct IPhoneSetupView: View {
         .onAppear {
             guard !didPrepare else { return }
             didPrepare = true
-            name = store.uniqueName(for: "iPhone 3G")
+            name = store.uniqueName(for: "iPhone 3G 1")
+        }
+        .onDisappear {
+            if installer.isBusy {
+                installer.cancel()
+            }
         }
         .onChange(of: installer.phase) { phase in
             guard phase == .finished, let instance = installer.createdInstance else { return }
             guard savedInstanceID != instance.id else { return }
-            savedInstanceID = instance.id
-            store.save(instance)
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-                if let onDone = onDone {
-                    onDone()
-                } else {
-                    presentationMode.wrappedValue.dismiss()
+            if store.save(instance) {
+                savedInstanceID = instance.id
+                saveError = nil
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                    if let onDone = onDone {
+                        onDone()
+                    } else {
+                        presentationMode.wrappedValue.dismiss()
+                    }
                 }
+            } else {
+                saveError = store.lastError ?? "The phone could not be saved. Free some space and try again."
             }
         }
         .sheet(isPresented: $showPicker) {
@@ -152,10 +165,11 @@ struct IPhoneSetupView: View {
     }
 
     /// Starts setup with a unique phone name. An empty field falls back to
-    /// "iPhone 3G" and gets a number when that name is already taken.
+    /// "iPhone 3G 1" and gets a number when that name is already taken.
     private func startInstall(localIPSW: URL? = nil) {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        let finalName = store.uniqueName(for: trimmed.isEmpty ? "iPhone 3G" : trimmed)
+        let finalName = store.uniqueName(for: trimmed.isEmpty ? "iPhone 3G 1" : trimmed)
+        saveError = nil
         installer.start(name: finalName, localIPSW: localIPSW)
     }
 
@@ -502,9 +516,21 @@ private final class IPhoneScreenUIView: UIView {
     private func send(_ touches: Set<UITouch>, phase: Int) {
         guard let touch = touches.first, bounds.width > 0, bounds.height > 0 else { return }
         let point = touch.location(in: self)
-        let x = Double(point.x / bounds.width) * Double(S5L_IPHONE_FRAME_WIDTH)
-        let y = Double(point.y / bounds.height) * Double(S5L_IPHONE_FRAME_HEIGHT)
-        engine.sendTouch(phase: phase, x: x, y: y)
+        let frameWidth = CGFloat(S5L_IPHONE_FRAME_WIDTH)
+        let frameHeight = CGFloat(S5L_IPHONE_FRAME_HEIGHT)
+        // The layer uses .resizeAspect, so the 320×480 screen is letterboxed
+        // inside the view. Map the touch inside that fitted rect only.
+        let scale = min(bounds.width / frameWidth, bounds.height / frameHeight)
+        guard scale > 0 else { return }
+        let fittedWidth = frameWidth * scale
+        let fittedHeight = frameHeight * scale
+        let originX = (bounds.width - fittedWidth) / 2
+        let originY = (bounds.height - fittedHeight) / 2
+        let normalizedX = min(max((point.x - originX) / fittedWidth, 0), 1)
+        let normalizedY = min(max((point.y - originY) / fittedHeight, 0), 1)
+        engine.sendTouch(phase: phase,
+                         x: Double(normalizedX) * Double(S5L_IPHONE_FRAME_WIDTH),
+                         y: Double(normalizedY) * Double(S5L_IPHONE_FRAME_HEIGHT))
     }
 
     deinit {

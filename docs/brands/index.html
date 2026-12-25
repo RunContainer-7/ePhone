@@ -58,14 +58,14 @@
     <a href="/ePhone/build/">Build from source</a>
     <a href="/ePhone/credits/">Credits and licenses</a>
     <a href="https://github.com/ePhone-ios/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v2.2.6 · build 71<br>iOS 15.0 or later</div>
+    <div class="side-meta">v2.2.6 · build 72<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
   <main class="content" id="content">
 <nav class="breadcrumb" aria-label="Breadcrumb"><a href="/ePhone/">Docs</a><span class="sep">/</span><span>Choose a phone</span></nav>
     <h1>Choose a phone</h1>
-    <p class="lead">ePhone has 16 tiles, each with its own phone frame and preset. Xubit is the quickest place to start: a 16 MB download that opens into its own small phone system. The rest cover Android and its community builds, classic iPhone, Linux, Windows Phone and more, each with its own phone system or firmware files. The table shows what every tile brings.</p>
+    <p class="lead">ePhone has 16 tiles, each with its own phone frame and preset. Xubit is the quickest place to start: a 16 MB download that opens into its own small phone system. The rest cover Android and its community builds, classic iPhone, Linux, Windows Phone and more, each with its own phone system. The table shows what every tile brings.</p>
 
     <h2 id="matrix">All 16 brands at a glance</h2>
     <div class="table-wrap">
@@ -84,9 +84,9 @@
           <tr><td><strong>Infinix</strong></td><td>XOS 14 GSI</td><td><span class="pill info">GSI preset</span></td></tr>
           <tr><td><strong>Huawei</strong></td><td>OpenHarmony 7.0 (Mate frame)</td><td><span class="pill info">ARM engine</span></td></tr>
           <tr><td><strong>Palm</strong></td><td>webOS (LuneOS x86-64 emulator)</td><td><span class="pill info">x86 engine</span></td></tr>
-          <tr><td><strong>Alcatel</strong></td><td>Firefox OS 1.3 (One Touch Fire)</td><td><span class="pill info">Firmware files</span></td></tr>
+          <tr><td><strong>Alcatel</strong></td><td>Firefox OS 1.3 (One Touch Fire)</td><td><span class="pill info">ARM engine</span></td></tr>
           <tr><td><strong>BlackBerry</strong></td><td>BlackBerry 10.3.1 Device Simulator (x86 VM)</td><td><span class="pill info">x86 engine</span></td></tr>
-          <tr><td><strong>Amazon</strong></td><td>Fire OS 8 update (Fire HD 10, 13th Gen)</td><td><span class="pill info">Firmware files</span></td></tr>
+          <tr><td><strong>Amazon</strong></td><td>Fire OS 8 update (Fire HD 10, 13th Gen)</td><td><span class="pill info">ARM engine</span></td></tr>
           <tr><td><strong>Windows Phone</strong></td><td>Windows 10 Mobile 14393 (x86)</td><td><span class="pill info">x86 engine · Start screen</span></td></tr>
         </tbody>
       </table>
@@ -192,16 +192,16 @@
     <p>One preset: the official LuneOS x86-64 emulator package from webOS-ports (May 2023 build: a 548 MB ZIP holding one 1.6 GB VMware VMDK disk). One tap checks the SHA-256, unpacks <code>luneos.vmdk</code> and sets it up on the x86 core with 2 cores, 1–2 GB of RAM and the virtio-gpu display. Setup needs about 3.0 GB free, with about 2.1 GB staying on your iPhone. LuneOS is free software.</p>
 
     <h2 id="alcatel">Alcatel · Firefox OS 1.3</h2>
-    <p><span class="pill info">Firmware files</span></p>
-    <p>One tap downloads the stock Firefox OS 1.3 firmware for the Alcatel One Touch Fire (114 MB <code>.tar.xz</code>) from a community Internet Archive copy, checks its MD5 and unpacks the firmware files (<code>boot.img</code>, <code>recovery.img</code>, <code>userdata.img</code> and more) under <code>firefoxos/</code>, ready to browse and edit.</p>
+    <p><span class="pill info">ARM engine</span></p>
+    <p>One tap downloads the stock Firefox OS 1.3 firmware for the Alcatel One Touch Fire (114 MB <code>.tar.xz</code>) from a community Internet Archive copy, checks its MD5 and unpacks it under <code>firefoxos/</code>. Setup takes the kernel and ramdisk from <code>boot.img</code>, uses the 188 MB <code>system.img</code> as the main disk and adds a <code>userdata.qcow2</code> data disk. The phone boots on the ARM QEMU engine with 2 cores and a Guest RAM slider from 512 MB to 4 GB (2 GB by default).</p>
 
     <h2 id="blackberry">BlackBerry · BlackBerry 10 Simulator (x86 VM)</h2>
     <p><span class="pill info">x86 engine</span></p>
     <p>One preset: BlackBerry's own BlackBerry 10 Device Simulator for Linux (BB10 10.3.1 build 2576, 2015, a 1.16 GB <code>.bin</code> installer) from a community Internet Archive copy. One tap checks the MD5, pulls the simulator ZIP out of the installer, unpacks the VMware disk under <code>blackberry/</code>, removes the installer and the ZIP, and sets it up on the x86 core with 2 cores and 1–2 GB of RAM. You can also import a simulator ZIP or its <code>.vmdk</code> disk on the tile. The sparse disk starts at about 1.9 GB and can grow to its 8 GB virtual size as BlackBerry 10 writes, so leave room for it. BlackBerry's terms apply.</p>
 
     <h2 id="amazon">Amazon · Fire OS 8</h2>
-    <p><span class="pill info">Firmware files</span></p>
-    <p>One preset: <strong>Fire / Fire OS 8</strong>. One tap downloads the Fire OS 8.3.3.8 update for the Fire HD 10 (13th Gen) from Amazon's own update server (1.4 GB <code>.bin</code>), checks its SHA-256 and stores it under <code>fireos/</code>. The update file stays editable in the phone folder. <a href="/ePhone/images/#real-systems">Why →</a></p>
+    <p><span class="pill info">ARM engine</span></p>
+    <p>One preset: <strong>Fire / Fire OS 8</strong>. One tap downloads the Fire OS 8.3.3.8 update for the Fire HD 10 (13th Gen) from Amazon's own update server (1.4 GB <code>.bin</code>) and checks its SHA-256. Setup unpacks the update, takes the kernel and ramdisk from <code>boot.img</code>, builds <code>system.img</code> from <code>system.transfer.list</code> and <code>system.new.dat.br</code>, and adds a <code>userdata.qcow2</code> data disk. The phone boots on the ARM QEMU engine with 2 cores and a Guest RAM slider from 512 MB to 4 GB (2 GB by default). <a href="/ePhone/images/#real-systems">Why →</a></p>
 
     <h2 id="windows">Windows Phone · Lumia</h2>
     <p><span class="pill info">x86 engine · Start screen</span></p>

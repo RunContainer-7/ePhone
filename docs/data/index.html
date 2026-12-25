@@ -58,7 +58,7 @@
     <a href="/ePhone/build/">Build from source</a>
     <a href="/ePhone/credits/">Credits and licenses</a>
     <a href="https://github.com/ePhone-ios/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v2.2.6 · build 71<br>iOS 15.0 or later</div>
+    <div class="side-meta">v2.2.6 · build 72<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
@@ -83,8 +83,7 @@
 ├── snapshot.png             # library thumbnail
 ├── ubuntu-touch.img         # Ubuntu Touch 5 GB raw disk (x86 core)
 ├── luneos.vmdk              # LuneOS x86-64 emulator disk (x86 core)
-├── blackberry/              # BlackBerry 10 simulator disk (x86 core)
-└── fireos/                  # the Fire OS 8 update file (firmware file)</code></pre>
+└── blackberry/              # BlackBerry 10 simulator disk (x86 core)</code></pre>
     <div class="table-wrap">
       <table>
         <thead><tr><th>File</th><th>What it is</th><th>Can you delete it?</th></tr></thead>
@@ -144,7 +143,7 @@
     <ul>
       <li><strong>GSI phones:</strong> the LineageOS base archive (1.12 GB) is deleted right after it unpacks, before the GSI archive unpacks. The GSI archive is deleted after it unpacks too.</li>
       <li><strong>Windows 10 Mobile 14393:</strong> the 2.2 GB ZIP is deleted after it unpacks the virtual disk.</li>
-      <li><strong>Firmware presets:</strong> each archive is deleted after it unpacks. The Fire OS preset keeps the update file under <code>fireos/</code>, and the BlackBerry 10 preset deletes its 1.16 GB installer after the simulator disk is unpacked.</li>
+      <li><strong>Firmware presets:</strong> each archive is deleted after it unpacks. The Alcatel and Fire OS presets also delete their unpacked <code>firefoxos/</code> and <code>fireos/</code> folders once the kernel, ramdisk and system disk are in place, and the BlackBerry 10 preset deletes its 1.16 GB installer after the simulator disk is unpacked.</li>
       <li><strong>Imported files and links:</strong> the copy and any archive are removed the same way once the disk is in place.</li>
     </ul>
     <p>Older builds kept one archive in <code>Documents/FirmwareCache</code>; ePhone deletes that folder at launch and before each setup. If a download or unpack fails, the partial file and the half-created phone folder are deleted too.</p>
@@ -167,9 +166,9 @@
           <tr><td><strong>Infinix</strong> · XOS 14 GSI</td><td>About 19.2 GB</td><td>About 11.9 GB</td><td>5.4 GB ZIP, streamed from SourceForge.</td></tr>
           <tr><td><strong>Huawei</strong> · OpenHarmony 7.0</td><td>About 4.8 GB</td><td>About 2.9 GB</td><td>1.06 GB archive and six unpacked disks.</td></tr>
           <tr><td><strong>Palm</strong> · LuneOS webOS</td><td>About 3.0 GB</td><td>About 2.1 GB</td><td>548 MB <code>.zip</code> download, unpacked to a 1.6 GB VMware disk (<code>luneos.vmdk</code>) that is set up for the x86 core.</td></tr>
-          <tr><td><strong>Alcatel</strong> · Firefox OS 1.3</td><td>About 1.4 GB</td><td>About 537 MB</td><td>114 MB <code>.tar.xz</code> download, unpacked under <code>firefoxos/</code>.</td></tr>
+          <tr><td><strong>Alcatel</strong> · Firefox OS 1.3</td><td>About 1.0 GB</td><td>About 190 MB</td><td>114 MB <code>.tar.xz</code> download, unpacked under <code>firefoxos/</code>. Setup keeps the kernel and ramdisk from <code>boot.img</code>, the 188 MB <code>system.img</code> and a sparse <code>userdata.qcow2</code>; the <code>firefoxos/</code> folder is deleted.</td></tr>
           <tr><td><strong>BlackBerry</strong> · BlackBerry 10 simulator</td><td>About 5.1 GB</td><td>About 2.5 GB, grows to 8 GB</td><td>1.16 GB installer download and a 1.13 GB temporary simulator ZIP, unpacked to a 1.93 GB sparse VMware disk under <code>blackberry/</code> that can grow to 8 GB as BlackBerry 10 writes. Both archives are deleted, and the disk is set up for the x86 core.</td></tr>
-          <tr><td><strong>Amazon</strong> · Fire OS 8</td><td>About 2.2 GB</td><td>About 1.5 GB</td><td>1.4 GB update file stored under <code>fireos/</code>.</td></tr>
+          <tr><td><strong>Amazon</strong> · Fire OS 8</td><td>About 6.4 GB</td><td>About 2.5 GB</td><td>1.4 GB <code>.bin</code> update, unpacked under <code>fireos/</code>. Setup keeps the kernel and ramdisk from <code>boot.img</code>, rebuilds <code>system.img</code> from <code>system.transfer.list</code> and <code>system.new.dat.br</code>, and adds <code>userdata.qcow2</code>; the <code>fireos/</code> folder is deleted.</td></tr>
           <tr><td><strong>Windows Phone</strong> · Windows 10 Mobile 14393 (x86)</td><td>About 6.2 GB</td><td>About 2.9 GB, grows to 10 GB</td><td>2.2 GB ZIP and a 2.9 GB virtual disk (VHD). The VHD grows as Windows writes to it.</td></tr>
           <tr><td><strong>iPhone 3G</strong> · iPhone OS 3.1.3</td><td>About 1.5 GB</td><td>About 900 MB</td><td>239 MB Apple firmware download, deleted after import, plus a 433 MB root image (<code>rootfs.img</code>) and a 467 MB writable disk (<code>rootfs-work.img</code>). Delete the phone to remove all of it.</td></tr>
         </tbody>

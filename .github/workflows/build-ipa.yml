@@ -9,6 +9,7 @@ on:
     paths:
       - "ePhone/**"
       - "Engine/**"
+      - "Core/**"
       - "scripts/**"
       - "project.yml"
       - ".github/workflows/build-ipa.yml"
@@ -86,13 +87,48 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p CoreArtifact
-          # build-core.yml lives on this feature branch, so list runs by branch
-          # name instead of asking for a workflow that exists only on main.
-          RUN_ID="$(gh run list --repo "$GITHUB_REPOSITORY" --branch "$GITHUB_REF_NAME" --limit 200 --json databaseId,workflowName,conclusion --jq '[.[] | select(.workflowName == "Build QEMU core" and .conclusion == "success")][0].databaseId' 2>/dev/null || true)"
+          # Prefer the Build QEMU core run for this exact commit so the IPA
+          # never pairs a new app with a core from older sources. If no run
+          # exists for this commit, use the newest successful core on this
+          # branch, then on main.
+          RUN_ID=""
+          SHA_RUNS="$(gh run list --repo "$GITHUB_REPOSITORY" --commit "$GITHUB_SHA" --limit 30 --json databaseId,workflowName,status,conclusion --jq '[.[] | select(.workflowName == "Build QEMU core")]' 2>/dev/null || echo '[]')"
+          SHA_COUNT="$(printf '%s' "$SHA_RUNS" | jq 'length' 2>/dev/null || echo 0)"
+          if [ "$SHA_COUNT" != "0" ] && [ -n "$SHA_COUNT" ]; then
+            RUN_ID="$(printf '%s' "$SHA_RUNS" | jq -r '[.[] | select(.conclusion == "success")][0].databaseId // empty')"
+            PENDING_ID="$(printf '%s' "$SHA_RUNS" | jq -r '[.[] | select(.status != "completed")][0].databaseId // empty')"
+            if [ -n "$PENDING_ID" ]; then
+              echo "Waiting for Build QEMU core run $PENDING_ID for this commit..."
+              WAITED=0
+              while [ "$WAITED" -lt 5400 ]; do
+                STATE="$(gh run view "$PENDING_ID" --repo "$GITHUB_REPOSITORY" --json status,conclusion --jq '"\(.status) \(.conclusion)"' 2>/dev/null || echo "unknown unknown")"
+                case "$STATE" in
+                  "completed success") RUN_ID="$PENDING_ID"; break ;;
+                  completed*)
+                    echo "Build QEMU core run $PENDING_ID for this commit ended with: $STATE" >&2
+                    exit 1
+                    ;;
+                esac
+                sleep 20
+                WAITED=$((WAITED + 20))
+              done
+              if [ -z "$RUN_ID" ]; then
+                echo "Timed out waiting for Build QEMU core run $PENDING_ID." >&2
+                exit 1
+              fi
+            fi
+          fi
+          if [ -z "$RUN_ID" ]; then
+            RUN_ID="$(gh run list --repo "$GITHUB_REPOSITORY" --branch "$GITHUB_REF_NAME" --limit 200 --json databaseId,workflowName,conclusion --jq '[.[] | select(.workflowName == "Build QEMU core" and .conclusion == "success")][0].databaseId // empty' 2>/dev/null || true)"
+          fi
           if [ -z "$RUN_ID" ] || [ "$RUN_ID" = "null" ]; then
-            echo "No successful Build QEMU core run on $GITHUB_REF_NAME." >&2
+            RUN_ID="$(gh run list --repo "$GITHUB_REPOSITORY" --branch main --limit 200 --json databaseId,workflowName,conclusion --jq '[.[] | select(.workflowName == "Build QEMU core" and .conclusion == "success")][0].databaseId // empty' 2>/dev/null || true)"
+          fi
+          if [ -z "$RUN_ID" ] || [ "$RUN_ID" = "null" ]; then
+            echo "No successful Build QEMU core run for this commit, $GITHUB_REF_NAME or main." >&2
             exit 1
           fi
+          echo "Using QEMU core artifact from run $RUN_ID."
           gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --name qemu-ios-core --dir CoreArtifact
           test -f CoreArtifact/libqemu-system-aarch64.dylib
           test -f CoreArtifact/libqemu-system-x86_64.dylib

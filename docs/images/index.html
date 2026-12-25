@@ -58,7 +58,7 @@
     <a href="/ePhone/build/">Build from source</a>
     <a href="/ePhone/credits/">Credits and licenses</a>
     <a href="https://github.com/ePhone-ios/ePhone/actions" class="side-external">Build runs</a>
-    <div class="side-meta">v2.2.6 · build 71<br>iOS 15.0 or later</div>
+    <div class="side-meta">v2.2.6 · build 72<br>iOS 15.0 or later</div>
   </aside>
   <div class="nav-overlay"></div>
 
@@ -103,9 +103,9 @@
           <tr><td>HiOS 15 GSI</td><td>NOPSGSI folder on SourceForge</td><td>6.7 GB ZIP, streamed from SourceForge's download host and MD5 checked. Tecno tile. Needs about 22.3 GB free in total.</td></tr>
           <tr><td>XOS 14 GSI</td><td>NOPSGSI folder on SourceForge</td><td>5.4 GB ZIP, streamed from SourceForge's download host and MD5 checked. Infinix tile. Needs about 19.2 GB free in total.</td></tr>
           <tr><td>LuneOS webOS (x86-64 emulator)</td><td>webOS-ports GitHub release</td><td>548 MB <code>.zip</code> with one 1.6 GB VMware disk, SHA-256 checked, unpacked to <code>luneos.vmdk</code>. Palm tile. Sets up on the x86 core with 2 cores, 1–2 GB RAM and the virtio-gpu display.</td></tr>
-          <tr><td>Firefox OS 1.3 stock firmware</td><td>Community Internet Archive copy</td><td>114 MB <code>.tar.xz</code>, MD5 checked, unpacked to firmware files under <code>firefoxos/</code>. Alcatel tile.</td></tr>
+          <tr><td>Firefox OS 1.3 stock firmware</td><td>Community Internet Archive copy</td><td>114 MB <code>.tar.xz</code>, MD5 checked, unpacked under <code>firefoxos/</code>; kernel and ramdisk from <code>boot.img</code>, <code>system.img</code> as the main disk, plus <code>userdata.qcow2</code>. Alcatel tile. Boots on the ARM engine with 2 cores and 512 MB–4 GB RAM.</td></tr>
           <tr><td>BlackBerry 10 Device Simulator</td><td>Community Internet Archive copy</td><td>1.16 GB Linux installer, MD5 checked; the app pulls out the simulator ZIP, unpacks the VMware disk under <code>blackberry/</code> and deletes the installer. BlackBerry tile. Sets up on the x86 engine with 2 cores and 1–2 GB RAM; the sparse disk starts at about 1.9 GB and can grow to 8 GB.</td></tr>
-          <tr><td>Fire OS 8.3.3.8 update (Fire HD 10, 13th Gen)</td><td>Amazon's update server</td><td>1.4 GB <code>.bin</code> update, SHA-256 checked, stored under <code>fireos/</code>. Amazon tile.</td></tr>
+          <tr><td>Fire OS 8.3.3.8 update (Fire HD 10, 13th Gen)</td><td>Amazon's update server</td><td>1.4 GB <code>.bin</code> update, SHA-256 checked, unpacked; kernel and ramdisk from <code>boot.img</code>, <code>system.img</code> built from <code>system.transfer.list</code> and <code>system.new.dat.br</code>, plus <code>userdata.qcow2</code>. Amazon tile. Boots on the ARM engine with 2 cores and 512 MB–4 GB RAM.</td></tr>
           <tr><td>Windows 10 Mobile 14393 (x86)</td><td>Community Internet Archive ZIP</td><td>2.2 GB ZIP with a 2.9 GB VHD, SHA-256 checked. Windows Phone tile. Boots to the Start screen on the x86 engine. Needs about 6.2 GB free in total.</td></tr>
         </tbody>
       </table>
@@ -119,7 +119,7 @@
         <tbody>
           <tr><td>One UI (Samsung)</td><td>GSI preset</td><td>Unofficial One UI 8 port on the Galaxy tile, from a community copy. Attached as the third disk on LineageOS 24.</td></tr>
           <tr><td>HyperOS (Xiaomi)</td><td>GSI preset</td><td>Unofficial HyperOS 2 port on the Redmi tile, attached as the third disk on LineageOS 24.</td></tr>
-          <tr><td>Fire OS (Amazon)</td><td>Firmware files</td><td>Real Fire OS 8.3.3.8 update from Amazon's server, stored under <code>fireos/</code> in the phone folder.</td></tr>
+          <tr><td>Fire OS (Amazon)</td><td>Preset</td><td>Real Fire OS 8.3.3.8 update from Amazon's server, unpacked under <code>fireos/</code> into a raw <code>system.img</code> with kernel and ramdisk from <code>boot.img</code>, on the ARM engine. The update folder is deleted after setup.</td></tr>
           <tr><td>OpenHarmony (Huawei)</td><td>Preset</td><td>Ready ARM64 QEMU phone package from harmony-contrib, with six disks, up to 4 cores and 1–4 GB RAM.</td></tr>
           <tr><td>Windows 10 Mobile 14393 (x86)</td><td>Preset</td><td>Community Internet Archive ZIP disk on the x86 engine, booting to the Start screen.</td></tr>
         </tbody>

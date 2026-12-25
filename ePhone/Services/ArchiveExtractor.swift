@@ -18,6 +18,7 @@ enum ArchiveError: LocalizedError {
     case noSpaceNeeded(requiredBytes: Int64, freeBytes: Int64)
     case noSpace(String)
     case decompressionFailed(String)
+    case cancelled
 
     var errorDescription: String? {
         switch self {
@@ -37,6 +38,8 @@ enum ArchiveError: LocalizedError {
             return detail
         case .decompressionFailed(let detail):
             return "Decompression failed: \(detail)"
+        case .cancelled:
+            return "Setup was cancelled."
         }
     }
 }
@@ -96,32 +99,85 @@ struct ArchiveExtractor {
     @discardableResult
     static func extract(archive: URL,
                         to directory: URL,
-                        progress: @escaping (Double) -> Void) throws -> [URL] {
+                        progress: @escaping (Double) -> Void,
+                        isCancelled: (() -> Bool)? = nil) throws -> [URL] {
         try AppPaths.ensureDirectory(directory)
+        if isCancelled?() == true { throw ArchiveError.cancelled }
 
         switch kind(for: archive) {
         case .raw:
-            progress(0.1)
-            let destination = directory.appendingPathComponent(archive.lastPathComponent)
-            if archive.standardizedFileURL != destination.standardizedFileURL {
-                if FileManager.default.fileExists(atPath: destination.path) {
-                    try FileManager.default.removeItem(at: destination)
-                }
-                try FileManager.default.copyItem(at: archive, to: destination)
-            }
+            return try copyRaw(archive: archive, to: directory, progress: progress, isCancelled: isCancelled)
+        case .zip:
+            return try unzip(archive: archive, to: directory, progress: progress, isCancelled: isCancelled)
+        case .xz:
+            return try unxz(archive: archive, to: directory, progress: progress, isCancelled: isCancelled)
+        case .tarGz:
+            return try untarGz(archive: archive, to: directory, progress: progress, isCancelled: isCancelled)
+        case .tarXz:
+            return try untarXz(archive: archive, to: directory, progress: progress, isCancelled: isCancelled)
+        case .gz:
+            return try gunzip(archive: archive, to: directory, progress: progress, isCancelled: isCancelled)
+        }
+    }
+
+    /// Copies a plain image into the device folder in chunks so the progress
+    /// bar moves, Cancel is honoured and a full disk gives the free-space
+    /// message. A partial copy is always removed.
+    private static func copyRaw(archive: URL,
+                                to directory: URL,
+                                progress: @escaping (Double) -> Void,
+                                isCancelled: (() -> Bool)?) throws -> [URL] {
+        let destination = directory.appendingPathComponent(archive.lastPathComponent)
+        if archive.standardizedFileURL == destination.standardizedFileURL {
             progress(1.0)
             return [destination]
-        case .zip:
-            return try unzip(archive: archive, to: directory, progress: progress)
-        case .xz:
-            return try unxz(archive: archive, to: directory, progress: progress)
-        case .tarGz:
-            return try untarGz(archive: archive, to: directory, progress: progress)
-        case .tarXz:
-            return try untarXz(archive: archive, to: directory, progress: progress)
-        case .gz:
-            return try gunzip(archive: archive, to: directory, progress: progress)
         }
+        if isCancelled?() == true { throw ArchiveError.cancelled }
+        let sourceSize = fileSize(archive)
+        let freeSpace = AppPaths.freeSpaceBytes()
+        if sourceSize > 0, freeSpace > 0, sourceSize > freeSpace {
+            throw ArchiveError.noSpaceNeeded(requiredBytes: sourceSize, freeBytes: freeSpace)
+        }
+        if FileManager.default.fileExists(atPath: destination.path) {
+            try? FileManager.default.removeItem(at: destination)
+        }
+        guard FileManager.default.createFile(atPath: destination.path, contents: nil, attributes: nil) else {
+            throw ArchiveError.noSpace("The image file could not be written. Free some space and try again.")
+        }
+        let input: FileHandle
+        do {
+            input = try FileHandle(forReadingFrom: archive)
+        } catch {
+            try? FileManager.default.removeItem(at: destination)
+            throw ArchiveError.unreadableArchive(error.localizedDescription)
+        }
+        defer { try? input.close() }
+        do {
+            let output = try FileHandle(forWritingTo: destination)
+            defer { try? output.close() }
+            var copied: Int64 = 0
+            let chunkSize = 1_048_576
+            progress(0.05)
+            while true {
+                if isCancelled?() == true { throw ArchiveError.cancelled }
+                guard let chunk = try input.read(upToCount: chunkSize), !chunk.isEmpty else { break }
+                try output.write(contentsOf: chunk)
+                copied += Int64(chunk.count)
+                let fraction = sourceSize > 0
+                    ? min(0.95, 0.05 + 0.9 * Double(copied) / Double(sourceSize))
+                    : 0.95
+                progress(fraction)
+            }
+            try output.synchronize()
+        } catch {
+            try? FileManager.default.removeItem(at: destination)
+            if let archiveError = error as? ArchiveError {
+                throw archiveError
+            }
+            throw mapWriteError(error)
+        }
+        progress(1.0)
+        return [destination]
     }
 
     /// Returns the largest file with one of the expected extensions.
@@ -170,7 +226,9 @@ struct ArchiveExtractor {
 
     private static func unzip(archive: URL,
                               to directory: URL,
-                              progress: @escaping (Double) -> Void) throws -> [URL] {
+                              progress: @escaping (Double) -> Void,
+                              isCancelled: (() -> Bool)?) throws -> [URL] {
+        if isCancelled?() == true { throw ArchiveError.cancelled }
         let handle = try FileHandle(forReadingFrom: archive)
         defer { try? handle.close() }
 
@@ -190,9 +248,14 @@ struct ArchiveExtractor {
         var centralDirectoryOffset = UInt64(readUInt32(tail, eocdIndex + 16))
 
         var zipPrefix: UInt64 = 0
-        let usesZip64 = entryCount == 0xFFFF || centralDirectorySize == 0xFFFFFFFF || centralDirectoryOffset == 0xFFFFFFFF
+        let sentinelSize = centralDirectorySize == 0xFFFFFFFF || centralDirectoryOffset == 0xFFFFFFFF
+        let locatorOffset = eocdIndex - 20
+        let hasZip64Locator = locatorOffset >= 0 && readUInt32(tail, locatorOffset) == 0x07064B50
+        // A classic ZIP can have exactly 65,535 entries. Treat that count as
+        // ZIP64 only when the ZIP64 locator record is really present.
+        let usesZip64 = sentinelSize || (entryCount == 0xFFFF && hasZip64Locator)
         if usesZip64 {
-            guard eocdIndex >= 20, readUInt32(tail, eocdIndex - 20) == 0x07064B50 else {
+            guard hasZip64Locator else {
                 throw ArchiveError.corruptArchive("The ZIP64 locator is missing.")
             }
             let zip64Offset = readUInt64(tail, eocdIndex - 20 + 8)
@@ -234,6 +297,7 @@ struct ArchiveExtractor {
         var cursor = 0
         var index: UInt64 = 0
         while index < entryCount && cursor + 46 <= centralDirectory.count {
+            if isCancelled?() == true { throw ArchiveError.cancelled }
             guard readUInt32(centralDirectory, cursor) == 0x02014B50 else {
                 throw ArchiveError.corruptArchive("The central directory entry \(index) is damaged.")
             }
@@ -322,7 +386,8 @@ struct ArchiveExtractor {
         let totalForProgress = max(totalBytes, 1)
 
         for entry in entries {
-            let relativePath = try safeRelativePath(entry.name)
+            if isCancelled?() == true { throw ArchiveError.cancelled }
+            guard let relativePath = try safeRelativePath(entry.name) else { continue }
             let destination = directory.appendingPathComponent(relativePath)
 
             if entry.isDirectory {
@@ -360,11 +425,15 @@ struct ArchiveExtractor {
 
             switch entry.method {
             case 0:
+                guard entry.compressedSize == entry.uncompressedSize else {
+                    throw ArchiveError.corruptArchive("The stored entry \(entry.name) has a bad size.")
+                }
                 do {
                     try copyRange(from: handle,
                                   offset: Int64(dataOffset),
                                   length: Int64(entry.compressedSize),
-                                  to: destination)
+                                  to: destination,
+                                  isCancelled: isCancelled)
                 } catch {
                     throw mapWriteError(error)
                 }
@@ -394,7 +463,9 @@ struct ArchiveExtractor {
     static func extractEntry(archive: URL,
                              matchingSuffix suffix: String,
                              to destination: URL,
-                             progress: @escaping (Double) -> Void) throws -> URL {
+                             progress: @escaping (Double) -> Void,
+                             isCancelled: (() -> Bool)? = nil) throws -> URL {
+        if isCancelled?() == true { throw ArchiveError.cancelled }
         let handle = try FileHandle(forReadingFrom: archive)
         defer { try? handle.close() }
         let fileSize = ArchiveExtractor.fileSize(archive)
@@ -431,6 +502,7 @@ struct ArchiveExtractor {
         var cursor = 0
         var index: UInt64 = 0
         while index < entryCount && cursor + 46 <= centralDirectory.count {
+            if isCancelled?() == true { throw ArchiveError.cancelled }
             guard readUInt32(centralDirectory, cursor) == 0x02014B50 else {
                 throw ArchiveError.corruptArchive("The central directory entry \(index) is damaged.")
             }
@@ -474,11 +546,15 @@ struct ArchiveExtractor {
                 }
                 switch method {
                 case 0:
+                    guard compressedSize == uncompressedSize else {
+                        throw ArchiveError.corruptArchive("The stored entry \(name) has a bad size.")
+                    }
                     do {
                         try copyRange(from: handle,
                                       offset: Int64(dataOffset),
                                       length: Int64(compressedSize),
-                                      to: destination)
+                                      to: destination,
+                                      isCancelled: isCancelled)
                     } catch {
                         throw mapWriteError(error)
                     }
@@ -554,7 +630,8 @@ struct ArchiveExtractor {
     private static func copyRange(from handle: FileHandle,
                                   offset: Int64,
                                   length: Int64,
-                                  to destination: URL) throws {
+                                  to destination: URL,
+                                  isCancelled: (() -> Bool)? = nil) throws {
         guard offset >= 0, length >= 0 else {
             throw ArchiveError.corruptArchive("The archive entry has a bad size or offset.")
         }
@@ -566,6 +643,7 @@ struct ArchiveExtractor {
         var remaining = length
         let chunkSize = 1_048_576
         while remaining > 0 {
+            if isCancelled?() == true { throw ArchiveError.cancelled }
             let wanted = Int(min(Int64(chunkSize), remaining))
             guard let chunk = try handle.read(upToCount: wanted), !chunk.isEmpty else {
                 throw ArchiveError.corruptArchive("The archive ended early.")
@@ -599,12 +677,17 @@ struct ArchiveExtractor {
 
     // MARK: - XZ
 
+    /// Largest compressed XZ archive accepted by the in-memory decoder.
+    private static let maxXZCompressedBytes: Int64 = 512_000_000
+
     private static func unxz(archive: URL,
                              to directory: URL,
-                             progress: @escaping (Double) -> Void) throws -> [URL] {
+                             progress: @escaping (Double) -> Void,
+                             isCancelled: (() -> Bool)?) throws -> [URL] {
+        if isCancelled?() == true { throw ArchiveError.cancelled }
         let compressedSize = ArchiveExtractor.fileSize(archive)
-        guard compressedSize > 0, compressedSize < 1_500_000_000 else {
-            throw ArchiveError.unsupportedArchive("XZ archives larger than 1.5 GB are not supported in memory. Unpack the file on a computer and import the image.")
+        guard compressedSize > 0, compressedSize < maxXZCompressedBytes else {
+            throw ArchiveError.unsupportedArchive("XZ archives larger than 512 MB are not supported in memory. Unpack the file on a computer and import the image.")
         }
 
         progress(0.1)
@@ -621,6 +704,8 @@ struct ArchiveExtractor {
         } catch {
             throw ArchiveError.decompressionFailed("\(error)")
         }
+        if isCancelled?() == true { throw ArchiveError.cancelled }
+        progress(0.5)
 
         var name = archive.deletingPathExtension().lastPathComponent
         if name.isEmpty || name == archive.lastPathComponent {
@@ -641,7 +726,9 @@ struct ArchiveExtractor {
 
     private static func untarGz(archive: URL,
                                 to directory: URL,
-                                progress: @escaping (Double) -> Void) throws -> [URL] {
+                                progress: @escaping (Double) -> Void,
+                                isCancelled: (() -> Bool)?) throws -> [URL] {
+        if isCancelled?() == true { throw ArchiveError.cancelled }
         progress(0.05)
         var errorBuffer = [CChar](repeating: 0, count: 512)
         let count = archive.path.withCString { source in
@@ -653,6 +740,7 @@ struct ArchiveExtractor {
             let message = String(cString: errorBuffer)
             throw mapDecoderError(message.isEmpty ? "The tar.gz archive could not be unpacked." : message)
         }
+        if isCancelled?() == true { throw ArchiveError.cancelled }
         progress(1.0)
         let archiveURL = archive.standardizedFileURL
         return files(in: directory).filter { $0.standardizedFileURL != archiveURL }
@@ -666,7 +754,9 @@ struct ArchiveExtractor {
     /// memory (the old in-memory path needed about 4 GB of RAM for LuneOS).
     private static func gunzip(archive: URL,
                                to directory: URL,
-                               progress: @escaping (Double) -> Void) throws -> [URL] {
+                               progress: @escaping (Double) -> Void,
+                               isCancelled: (() -> Bool)?) throws -> [URL] {
+        if isCancelled?() == true { throw ArchiveError.cancelled }
         progress(0.05)
         let name = archive.lastPathComponent.lowercased().hasSuffix(".gz")
             ? String(archive.lastPathComponent.dropLast(3))
@@ -682,6 +772,7 @@ struct ArchiveExtractor {
             let message = String(cString: errorBuffer)
             throw mapDecoderError(message.isEmpty ? "The gzip file is damaged." : message)
         }
+        if isCancelled?() == true { throw ArchiveError.cancelled }
         progress(1.0)
         return [destination]
     }
@@ -694,10 +785,12 @@ struct ArchiveExtractor {
     /// result stays plain files that the user can edit.
     private static func untarXz(archive: URL,
                                 to directory: URL,
-                                progress: @escaping (Double) -> Void) throws -> [URL] {
+                                progress: @escaping (Double) -> Void,
+                                isCancelled: (() -> Bool)?) throws -> [URL] {
+        if isCancelled?() == true { throw ArchiveError.cancelled }
         let compressedSize = ArchiveExtractor.fileSize(archive)
-        guard compressedSize > 0, compressedSize < 1_500_000_000 else {
-            throw ArchiveError.unsupportedArchive("tar.xz archives larger than 1.5 GB are not supported in memory. Unpack the file on a computer and import the files.")
+        guard compressedSize > 0, compressedSize < maxXZCompressedBytes else {
+            throw ArchiveError.unsupportedArchive("tar.xz archives larger than 512 MB are not supported in memory. Unpack the file on a computer and import the files.")
         }
         progress(0.1)
         let data: Data
@@ -712,6 +805,7 @@ struct ArchiveExtractor {
         } catch {
             throw ArchiveError.decompressionFailed("\(error)")
         }
+        if isCancelled?() == true { throw ArchiveError.cancelled }
         let entries: [TarEntry]
         do {
             entries = try TarContainer.open(container: tarData)
@@ -721,7 +815,8 @@ struct ArchiveExtractor {
         progress(0.4)
         var result: [URL] = []
         for entry in entries {
-            let path = try safeRelativePath(entry.info.name)
+            if isCancelled?() == true { throw ArchiveError.cancelled }
+            guard let path = try safeRelativePath(entry.info.name) else { continue }
             let destination = directory.appendingPathComponent(path)
             if entry.info.type == .directory {
                 try AppPaths.ensureDirectory(destination)
@@ -748,7 +843,10 @@ struct ArchiveExtractor {
 
     // MARK: - Helpers
 
-    private static func safeRelativePath(_ name: String) throws -> String {
+    /// Normalises an archive entry path. Returns nil for an entry that names
+    /// only the current folder ("." or "./"), so callers skip it. Throws for
+    /// parent-folder traversal.
+    private static func safeRelativePath(_ name: String) throws -> String? {
         let normalized = name.replacingOccurrences(of: "\\", with: "/")
         var components: [String] = []
         for component in normalized.split(separator: "/", omittingEmptySubsequences: true) {
@@ -762,7 +860,7 @@ struct ArchiveExtractor {
             components.append(part)
         }
         guard !components.isEmpty else {
-            throw ArchiveError.unsafePath(name)
+            return nil
         }
         return components.joined(separator: "/")
     }

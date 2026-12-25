@@ -102,7 +102,7 @@ struct SettingsView: View {
         } header: {
             Text("RAM tuning")
         } footer: {
-            Text("The recommended RAM comes from this iPhone's memory headroom. Firmware-file phones are skipped because they do not start QEMU, and the iPhone 3G is skipped because its RAM is fixed.")
+            Text("The recommended RAM comes from this iPhone's memory headroom. Optimise all phones sets every QEMU phone to the value recommended for this iPhone. The fixed-RAM iPhone 3G is skipped.")
         }
     }
 
@@ -117,7 +117,7 @@ struct SettingsView: View {
         let detail: String
         let color: Color
         if plainFiles {
-            detail = "Firmware files · QEMU is not started"
+            detail = "Plain files · no QEMU boot disk"
             color = .secondary
         } else if fixedIPhone {
             detail = "Fixed \(SystemMetrics.ramText(limits.maximumMB)) · S5LBox engine"
@@ -153,7 +153,7 @@ struct SettingsView: View {
         }
         .buttonStyle(.plain)
         .disabled(plainFiles || fixedIPhone)
-        .accessibilityLabel(plainFiles ? "\(instance.name), firmware files, RAM not used" : (fixedIPhone ? "\(instance.name), fixed RAM" : "Change RAM for \(instance.name)"))
+        .accessibilityLabel(plainFiles ? "\(instance.name), plain files, RAM not used" : (fixedIPhone ? "\(instance.name), fixed RAM" : "Change RAM for \(instance.name)"))
     }
 
     private func optimiseAll() {
@@ -168,7 +168,7 @@ struct SettingsView: View {
             parts.append("\(summary.unchanged) already at the recommended RAM")
         }
         if summary.skipped > 0 {
-            parts.append("skipped \(summary.skipped) phone\(summary.skipped == 1 ? "" : "s") with fixed RAM or firmware files")
+            parts.append("skipped \(summary.skipped) phone\(summary.skipped == 1 ? "" : "s") with fixed RAM")
         }
         if summary.failed > 0 {
             parts.append("\(summary.failed) could not be saved")
@@ -249,6 +249,8 @@ struct SettingsView: View {
     }
 
     private func refresh() {
+        // Pick up a JIT core copied into the app's folder in Files.
+        ephone_qemu_reset_jit_probe()
         jitStatus = JITDetector.current()
         profile = DeviceProfile.current()
         coreTarget = QEMUCoreSupport.setupTarget(for: store.instances)
@@ -341,7 +343,7 @@ private enum SettingsSheet: Identifiable {
 // MARK: - Credits
 
 struct CreditsView: View {
-    private let creditsURL = URL(string: "https://ephone-ios.github.io/ePhone/credits.html")!
+    private let creditsURL = URL(string: "https://ephone-ios.github.io/ePhone/credits/")!
 
     var body: some View {
         List {

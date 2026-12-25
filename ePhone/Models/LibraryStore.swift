@@ -52,9 +52,13 @@ final class LibraryStore: ObservableObject {
                                                               includingPropertiesForKeys: [.isDirectoryKey],
                                                               options: [.skipsHiddenFiles])
             var loaded: [VirtualPhoneInstance] = []
+            var seenIDs = Set<UUID>()
             for folder in folders {
                 let values = try? folder.resourceValues(forKeys: [.isDirectoryKey])
                 guard values?.isDirectory == true else { continue }
+                if cleanupOrphans {
+                    removeInterruptedWork(in: folder)
+                }
                 let instanceURL = folder.appendingPathComponent("instance.json")
                 let hasManifest = fileManager.fileExists(atPath: instanceURL.path)
                 let decoded = (try? Data(contentsOf: instanceURL)).flatMap {
@@ -76,9 +80,13 @@ final class LibraryStore: ObservableObject {
                 if fileManager.fileExists(atPath: marker.path) {
                     try? fileManager.removeItem(at: marker)
                 }
+                // A copied folder can carry the same id as another phone.
+                // Keep the first match so two rows never delete each other.
+                guard seenIDs.insert(instance.id).inserted else { continue }
                 loaded.append(instance)
             }
             if cleanupOrphans {
+                sweepCloneStaging()
                 sweepDownloadTemps()
                 ArchiveCacheCleanup.removeLegacyFolder()
             }
@@ -89,31 +97,53 @@ final class LibraryStore: ObservableObject {
         }
     }
 
-    /// Removes leftover URLSession download files (CFNetworkDownload_*) that
-    /// an interrupted download left in the temp folder. Files newer than one
-    /// hour are kept because a download that is still running may use them.
-    private func sweepDownloadTemps() {
-        let tmp = fileManager.temporaryDirectory
-        guard let entries = try? fileManager.contentsOfDirectory(at: tmp,
-                                                                 includingPropertiesForKeys: [.contentModificationDateKey],
-                                                                 options: []) else {
-            return
-        }
-        let cutoff = Date().addingTimeInterval(-3600)
-        for entry in entries {
-            let name = entry.lastPathComponent
-            guard name.hasPrefix("CFNetworkDownload_") || entry.pathExtension.lowercased() == "download" else {
-                continue
-            }
-            let values = try? entry.resourceValues(forKeys: [.contentModificationDateKey])
-            if let modified = values?.contentModificationDate, modified < cutoff {
-                try? fileManager.removeItem(at: entry)
+    /// Removes files an interrupted GSI add or download left in a phone
+    /// folder. Called only at launch, when no import can be running.
+    private func removeInterruptedWork(in folder: URL) {
+        for name in ["gsi-staging", "gsi-new.img", "gsi-old.img", "gsi-download.bin"] {
+            let url = folder.appendingPathComponent(name)
+            if fileManager.fileExists(atPath: url.path) {
+                try? fileManager.removeItem(at: url)
             }
         }
     }
 
-    /// Adds or replaces an instance and writes instance.json.
-    func save(_ instance: VirtualPhoneInstance) {
+    /// Removes hidden clone staging folders left by an interrupted clone.
+    private func sweepCloneStaging() {
+        guard let entries = try? fileManager.contentsOfDirectory(at: AppPaths.ephonesRoot,
+                                                                 includingPropertiesForKeys: nil,
+                                                                 options: []) else {
+            return
+        }
+        for entry in entries where entry.lastPathComponent.hasPrefix(".clone-") {
+            try? fileManager.removeItem(at: entry)
+        }
+    }
+
+    /// Removes leftover download files in the temp folder at launch: URLSession
+    /// partial downloads, old .download files and interrupted iPhone IPSW
+    /// downloads. Nothing is downloading when the store is created.
+    private func sweepDownloadTemps() {
+        let tmp = fileManager.temporaryDirectory
+        guard let entries = try? fileManager.contentsOfDirectory(at: tmp,
+                                                                 includingPropertiesForKeys: nil,
+                                                                 options: []) else {
+            return
+        }
+        for entry in entries {
+            let name = entry.lastPathComponent
+            guard name.hasPrefix("CFNetworkDownload_") || entry.pathExtension.lowercased() == "download"
+                || (name.hasPrefix("ephone-iphone3g-") && entry.pathExtension.lowercased() == "ipsw") else {
+                continue
+            }
+            try? fileManager.removeItem(at: entry)
+        }
+    }
+
+    /// Adds or replaces an instance and writes instance.json. Returns false
+    /// when the manifest could not be written; `lastError` says why.
+    @discardableResult
+    func save(_ instance: VirtualPhoneInstance) -> Bool {
         do {
             try AppPaths.ensureDirectory(instance.directoryURL)
             let data = try JSONEncoder().encode(instance)
@@ -124,8 +154,10 @@ final class LibraryStore: ObservableObject {
                 instances.insert(instance, at: 0)
             }
             lastError = nil
+            return true
         } catch {
             lastError = error.localizedDescription
+            return false
         }
     }
 
@@ -150,48 +182,74 @@ final class LibraryStore: ObservableObject {
         }
     }
 
-    /// Copies the device folder into a new UUID and renames it. When the copy
-    /// or the manifest write fails, the partial folder is removed and the
-    /// error is thrown so the UI never shows a clone that does not exist.
-    func clone(_ instance: VirtualPhoneInstance) throws -> VirtualPhoneInstance {
+    /// Copies the device folder under a new UUID in the background and adds
+    /// the clone when it is complete. Big phones (6 GB or more) never block
+    /// the main thread, and a failed or interrupted clone leaves no folder:
+    /// the copy is staged in a hidden folder and renamed into place last.
+    func clone(_ instance: VirtualPhoneInstance) {
+        let source = instance.directoryURL
+        guard fileManager.fileExists(atPath: source.path) else {
+            lastError = "The phone folder is missing."
+            return
+        }
         let newID = UUID()
-        let destination = AppPaths.directory(for: newID)
-        do {
-            try AppPaths.ensureDirectory(AppPaths.ephonesRoot)
-            try fileManager.copyItem(at: instance.directoryURL, to: destination)
-        } catch {
-            // copyItem can fail partway (for example when the disk is full),
-            // so remove anything it created before reporting the error.
-            try? fileManager.removeItem(at: destination)
-            throw LibraryStoreError.cannotClone(error.localizedDescription)
+        let cloneName = uniqueName(for: "\(instance.name) Copy")
+        let staging = AppPaths.ephonesRoot.appendingPathComponent(".clone-\(newID.uuidString)")
+        let bytes = directorySize(source)
+        let free = AppPaths.freeSpaceBytes()
+        if free > 0, free < bytes + 256 * 1_048_576 {
+            lastError = LibraryStoreError.cannotClone("not enough free space. Free some space and try again.").localizedDescription
+            return
         }
-        // A clone is complete, so it must not carry the source's in-progress
-        // marker. Remove it before the manifest exists, so a launch sweep can
-        // still clean up a clone that was interrupted.
-        try? fileManager.removeItem(at: destination.appendingPathComponent(".inprogress"))
-
-        let newDiskRelative = instance.diskImagePath.replacingOccurrences(of: instance.id.uuidString,
-                                                                          with: newID.uuidString)
-        let newSnapshotRelative = instance.snapshotPath.replacingOccurrences(of: instance.id.uuidString,
-                                                                            with: newID.uuidString)
-
-        var clone = instance
-        clone.id = newID
-        clone.name = uniqueName(for: "\(instance.name) Copy")
-        clone.diskImagePath = newDiskRelative
-        clone.snapshotPath = newSnapshotRelative
-        clone.createdAt = Date()
-
-        do {
-            let data = try JSONEncoder().encode(clone)
-            try data.write(to: destination.appendingPathComponent("instance.json"), options: .atomic)
-        } catch {
-            try? fileManager.removeItem(at: destination)
-            throw LibraryStoreError.cannotClone(error.localizedDescription)
-        }
-        instances.insert(clone, at: 0)
         lastError = nil
-        return clone
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            guard let self = self else { return }
+            do {
+                try AppPaths.ensureDirectory(AppPaths.ephonesRoot)
+                try? self.fileManager.removeItem(at: staging)
+                try self.fileManager.copyItem(at: source, to: staging)
+                try? self.fileManager.removeItem(at: staging.appendingPathComponent(".inprogress"))
+                var copy = instance
+                copy.id = newID
+                copy.name = cloneName
+                copy.diskImagePath = instance.diskImagePath.replacingOccurrences(of: instance.id.uuidString,
+                                                                                with: newID.uuidString)
+                copy.snapshotPath = instance.snapshotPath.replacingOccurrences(of: instance.id.uuidString,
+                                                                              with: newID.uuidString)
+                copy.createdAt = Date()
+                let data = try JSONEncoder().encode(copy)
+                try data.write(to: staging.appendingPathComponent("instance.json"), options: .atomic)
+                let destination = AppPaths.directory(for: newID)
+                try self.fileManager.moveItem(at: staging, to: destination)
+                DispatchQueue.main.async {
+                    self.instances.insert(copy, at: 0)
+                    self.lastError = nil
+                }
+            } catch {
+                try? self.fileManager.removeItem(at: staging)
+                let message = LibraryStoreError.cannotClone(error.localizedDescription).localizedDescription
+                DispatchQueue.main.async {
+                    self.lastError = message
+                }
+            }
+        }
+    }
+
+    /// Total size of all files in a folder, in bytes.
+    private func directorySize(_ url: URL) -> Int64 {
+        guard let enumerator = fileManager.enumerator(at: url,
+                                                      includingPropertiesForKeys: [.fileSizeKey, .isRegularFileKey],
+                                                      options: []) else {
+            return 0
+        }
+        var total: Int64 = 0
+        for case let file as URL in enumerator {
+            let values = try? file.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
+            if values?.isRegularFile == true {
+                total += Int64(values?.fileSize ?? 0)
+            }
+        }
+        return total
     }
 
     /// Renames an instance and persists it.
@@ -203,10 +261,11 @@ final class LibraryStore: ObservableObject {
     }
 
     /// Marks the instance as provisioned after the pipeline finishes.
-    func markProvisioned(_ instance: VirtualPhoneInstance) {
+    @discardableResult
+    func markProvisioned(_ instance: VirtualPhoneInstance) -> Bool {
         var updated = instance
         updated.isProvisioned = true
-        save(updated)
+        return save(updated)
     }
 
     /// Changes the guest RAM of an existing phone and writes instance.json.
@@ -220,8 +279,8 @@ final class LibraryStore: ObservableObject {
         return lastError == nil
     }
 
-    /// Sets every QEMU phone to the RAM recommended for this iPhone. Plain
-    /// files presets and the fixed-RAM iPhone 3G are skipped.
+    /// Sets every QEMU phone to the RAM recommended for this iPhone. Only the
+    /// fixed-RAM iPhone 3G is skipped.
     @discardableResult
     func optimiseRAM(using profile: DeviceProfile) -> RAMOptimisationSummary {
         var summary = RAMOptimisationSummary()
@@ -231,10 +290,6 @@ final class LibraryStore: ObservableObject {
                 continue
             }
             let manifest = DeviceManifest.load(from: instance.directoryURL)
-            if manifest?.guestProfile == "plainfiles" {
-                summary.skipped += 1
-                continue
-            }
             let limits = GuestResources.ramLimits(brand: instance.brand,
                                                   manifest: manifest,
                                                   gsiAttached: GSIImporter.isGSIPhone(instance))
@@ -260,9 +315,15 @@ final class LibraryStore: ObservableObject {
         let build = (Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String) ?? "0"
         let defaults = UserDefaults.standard
         guard defaults.string(forKey: Self.ramAutotuneKey) != build else { return }
-        // No phones loaded (for example a failed first reload): try again
-        // next launch instead of marking this build as done.
-        guard !instances.isEmpty else { return }
+        // A clean first reload has no phones. Mark the build done so the RAM
+        // chosen for the first phone is never overwritten on the next launch;
+        // a failed reload keeps the key unset and retries next launch.
+        guard !instances.isEmpty else {
+            if lastError == nil {
+                defaults.set(build, forKey: Self.ramAutotuneKey)
+            }
+            return
+        }
 
         let summary = optimiseRAM(using: DeviceProfile.current())
         // A failed save is retried on the next launch.
@@ -277,7 +338,7 @@ final class LibraryStore: ObservableObject {
             parts.append("\(summary.unchanged) already at the recommended RAM")
         }
         if summary.skipped > 0 {
-            parts.append("skipped \(summary.skipped) phone\(summary.skipped == 1 ? "" : "s") with fixed RAM or firmware files")
+            parts.append("skipped \(summary.skipped) phone\(summary.skipped == 1 ? "" : "s") with fixed RAM")
         }
         if summary.failed > 0 {
             parts.append("\(summary.failed) could not be saved")

@@ -18,7 +18,7 @@ enum GSIImportError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .notAndroidVM:
-            return "This phone has no LineageOS VM. Create a Pixel, Galaxy, Redmi, Mate or Fire phone first."
+            return "This phone has no LineageOS VM. Create a Pixel, Galaxy, Redmi, OnePlus, OPPO, Tecno or Infinix phone first."
         case .noImageFound:
             return "No .img system image was found. Unzip the GSI and pick the raw system image."
         case .imageTooSmall(let bytes):
@@ -53,9 +53,16 @@ enum GSIImporter {
         guard sourceBytes > 0 else {
             throw GSIImportError.copyFailed("the file is empty or unreadable.")
         }
-        // Peak use is the staging copy plus the unpacked image plus the final
-        // disk. A ZIP is the worst case, so ask for three times the file size.
-        if let message = freeSpaceMessage(needed: sourceBytes * 3, at: directory) {
+        // A compressed archive needs room for the staged copy, the unpacked
+        // image and the final disk: ask for three times the file size. A raw
+        // .img is already the image, so the copy plus a small margin is enough.
+        let needed: Int64
+        if ArchiveExtractor.kind(for: source) == .raw {
+            needed = sourceBytes + 64 * 1_048_576
+        } else {
+            needed = sourceBytes * 3
+        }
+        if let message = freeSpaceMessage(needed: needed, at: directory) {
             throw GSIImportError.notEnoughSpace(message)
         }
 
@@ -180,15 +187,11 @@ enum GSIImporter {
             instance.directoryURL.appendingPathComponent(name).path)
     }
 
-    /// True for a vendor GSI preset phone, even when its image file is not on
-    /// disk yet, or when a GSI image is already attached.
+    /// True when a GSI image is really attached to the phone. The GSI file
+    /// must exist on disk, so the RAM editor, Optimise and
+    /// GuestResources.resolve all agree when gsi.img was removed.
     static func isGSIPhone(_ instance: VirtualPhoneInstance) -> Bool {
-        if hasImage(in: instance) { return true }
-        if let manifest = DeviceManifest.load(from: instance.directoryURL),
-           let name = manifest.gsiDisk, !name.isEmpty {
-            return true
-        }
-        return instance.presetName.contains("GSI")
+        return hasImage(in: instance)
     }
 
     /// Returns a user message when the volume has less free space than

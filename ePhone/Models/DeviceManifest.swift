@@ -218,7 +218,8 @@ struct GuestResources: Equatable {
             }
         } else if brand == .windowsPhone {
             rawMin = 1024
-            rawMax = gsiMaxMemoryMB
+            rawMax = windowsX86MaxMemoryMB
+            preferred = 1536
         } else {
             rawMin = 512
             rawMax = gsiMaxMemoryMB
@@ -257,6 +258,8 @@ struct GuestResources: Equatable {
         } else if usesAndroidVM {
             return gsiAttached ? gsiCPUCount : 2
         } else if brand == .windowsPhone || brand == .linux {
+            return 2
+        } else if brand == .alcatel || brand == .amazon {
             return 2
         }
         return brand.architecture == .aarch64 ? 4 : 1

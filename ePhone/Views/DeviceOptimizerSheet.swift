@@ -44,7 +44,11 @@ struct DeviceOptimizerSheet: View {
         Recommendation(id: "luneos", name: "Palm · LuneOS", detail: "x86-64 emulator disk",
                        brand: .palm, presetID: FirmwareCatalog.palmLuneOSID, guestProfile: "x86-vm", gsiAttached: false),
         Recommendation(id: "blackberry10", name: "BlackBerry · 10 Simulator", detail: "x86 VM disk",
-                       brand: .blackberry, presetID: FirmwareCatalog.blackberry10ID, guestProfile: "x86-vm", gsiAttached: false)
+                       brand: .blackberry, presetID: FirmwareCatalog.blackberry10ID, guestProfile: "x86-vm", gsiAttached: false),
+        Recommendation(id: "alcatel", name: "Alcatel · Firefox OS 1.3", detail: "Stock firmware, QEMU ARM",
+                       brand: .alcatel, presetID: FirmwareCatalog.alcatelFirefoxOSID, guestProfile: nil, gsiAttached: false),
+        Recommendation(id: "amazon", name: "Amazon · Fire OS 8", detail: "Fire HD 10 update, QEMU ARM",
+                       brand: .amazon, presetID: FirmwareCatalog.amazonFireOSID, guestProfile: nil, gsiAttached: false)
     ]
 
     var body: some View {
@@ -107,7 +111,7 @@ struct DeviceOptimizerSheet: View {
             factRow("CPU", "\(profile.cpuCores) cores")
             factRow("iPhone memory", SystemMetrics.memoryText(profile.deviceMemoryMB))
             factRow("Free for ePhone now", profile.availableToAppMB > 0 ? SystemMetrics.memoryText(profile.availableToAppMB) : "Not reported by iOS")
-            factRow("Safe guest memory now", "\(max(0, profile.safeGuestHeadroomMB)) MB")
+            factRow("Safe guest memory now", "\(max(256, GuestResources.headroomAvailableMB())) MB")
             factRow("iOS version", profile.systemVersion)
         }
         .padding(14)
@@ -215,7 +219,7 @@ struct DeviceOptimizerSheet: View {
                 .font(.system(size: 11.5, weight: .bold, design: .rounded))
                 .foregroundColor(.white.opacity(0.9))
             if plainFiles {
-                Text("Firmware files · QEMU not started · Optimise skips it")
+                Text("Plain files · no QEMU boot disk · RAM not used")
                     .font(.system(size: 10, weight: .semibold, design: .rounded))
                     .foregroundColor(.white.opacity(0.45))
             } else if fixedIPhone {
@@ -258,7 +262,7 @@ struct DeviceOptimizerSheet: View {
                     .background(Capsule().fill(accent))
                 }
                 .buttonStyle(PlainButtonStyle())
-                Text("Sets the recommended RAM on every QEMU phone in your library. Firmware-file phones and the fixed-RAM iPhone 3G are skipped.")
+                Text("Sets the recommended RAM on every QEMU phone in your library. Only the fixed-RAM iPhone 3G is skipped.")
                     .font(.system(size: 9.5, weight: .medium, design: .rounded))
                     .foregroundColor(.white.opacity(0.45))
                     .fixedSize(horizontal: false, vertical: true)
@@ -293,7 +297,7 @@ struct DeviceOptimizerSheet: View {
             parts.append("\(summary.unchanged) already at the recommended RAM")
         }
         if summary.skipped > 0 {
-            parts.append("skipped \(summary.skipped) phone\(summary.skipped == 1 ? "" : "s") with fixed RAM or firmware files")
+            parts.append("skipped \(summary.skipped) phone\(summary.skipped == 1 ? "" : "s") with fixed RAM")
         }
         if summary.failed > 0 {
             parts.append("\(summary.failed) could not be saved")

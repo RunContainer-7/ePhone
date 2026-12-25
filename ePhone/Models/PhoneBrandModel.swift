@@ -486,7 +486,7 @@ struct VirtualPhoneInstance: Identifiable, Codable, Equatable {
     var resourceSummary: String {
         let manifest = DeviceManifest.load(from: directoryURL)
         if manifest?.guestProfile == "plainfiles" {
-            return "firmware files · no guest RAM"
+            return "plain files · no guest RAM"
         }
         let effective = GuestResources.resolve(for: self, manifest: manifest).ramMB
         let ram: String
@@ -497,7 +497,7 @@ struct VirtualPhoneInstance: Identifiable, Codable, Equatable {
             ram = "\(effective) MB"
         }
         let storage: String
-        if manifest?.guestProfile == "quantumos" {
+        if manifest?.guestProfile == "quantumos" || brand == .quantumOS {
             storage = "512 MB disk"
         } else if manifest?.guestProfile == "openharmony" {
             storage = "6 disks"
@@ -1001,7 +1001,7 @@ enum FirmwareCatalog {
         sizeMB: alcatelFirefoxOSSizeMB,
         qemuArgs: [],
         availability: .outsideDownload,
-        availabilityNote: "The real Firefox OS 1.3 stock firmware for the Alcatel One Touch Fire (hamachi), from a community Internet Archive copy of the 2015 Venezuela stock ROM. ePhone checks the archive MD5 and unpacks the system images and files under firefoxos/ in the device folder, ready to browse and edit. Mozilla discontinued Firefox OS and the vendor's firmware terms apply.",
+        availabilityNote: "The real Firefox OS 1.3 stock firmware for the Alcatel One Touch Fire (hamachi), from a community Internet Archive copy of the 2015 Venezuela stock ROM. ePhone checks the archive MD5, unpacks boot.img and system.img under firefoxos/, keeps the kernel and ramdisk from boot.img, the 188 MB system.img as the primary disk and a userdata.qcow2 data disk, and boots Firefox OS on the ARM engine (cortex-a15, 2 cores). The Guest RAM slider covers 512 MB to 4 GB (2 GB default). Mozilla discontinued Firefox OS and the vendor's firmware terms apply.",
         expandedSizeMB: 512,
         md5: alcatelFirefoxOSMD5,
         plainFolder: "firefoxos"
@@ -1063,14 +1063,19 @@ enum FirmwareCatalog {
     )
 
     // Fire OS is Amazon's proprietary Android-based system for Fire tablets.
-    // Amazon publishes block update files, not a disk image. The Fire HD 10
-    // (13th Gen) Fire OS 8.3.3.8 update comes from Amazon's own update bucket;
-    // the SHA-256 is from the fireos-archive list. ePhone checks it and stores
-    // the update under fireos/ in the phone folder.
+    // Amazon publishes block update files. The Fire HD 10 (13th Gen) Fire OS
+    // 8.3.3.8 update comes from Amazon's own update bucket; the SHA-256 is
+    // from the fireos-archive list. ePhone checks it, unpacks the update under
+    // fireos/, rebuilds the raw system.img from system.transfer.list and the
+    // Brotli system data, and boots it with the kernel and ramdisk from
+    // boot.img.
     static let amazonFireOSID = "amazon-fire-os"
     static let amazonFireOSURL = "https://fireos-tablet-src.s3.us-west-2.amazonaws.com/4amHNOvwW4KDYd5xDz75MnJ9nn/update-Fire_HD10_13th_Gen-RS8338_user_3339_0030132734852.bin"
     static let amazonFireOSSHA256 = "4de7898ce718a11e924f33eb9ba504e59c26d79d86515c457d3ac45c44e79e0e"
     static let amazonFireOSSizeMB = 1396
+    /// Peak beside the archive: the unpacked OTA files (about 1.5 GB) plus the
+    /// rebuilt raw system.img (about 2.5 GB) while the transfer list is read.
+    static let amazonFireOSExpandedMB = 4300
 
     static let amazonFireOS = FirmwareCatalogItem(
         id: amazonFireOSID,
@@ -1083,7 +1088,9 @@ enum FirmwareCatalog {
         qemuArgs: [],
         sha256: amazonFireOSSHA256,
         availability: .ownerDownload,
-        availabilityNote: "Amazon's own Fire OS 8.3.3.8 update for the Fire HD 10 (13th Gen), the real Fire OS block update (1.4 GB) from Amazon's update server. ePhone checks the SHA-256 and stores it under fireos/ in the phone folder. Amazon's terms apply; ePhone does not host the file.",
+        availabilityNote: "Amazon's own Fire OS 8.3.3.8 update for the Fire HD 10 (13th Gen), the real Fire OS block update (1.4 GB) from Amazon's update server. ePhone checks the SHA-256, unpacks boot.img, system.transfer.list and system.new.dat.br under fireos/, rebuilds the raw system.img on the phone, keeps the kernel and ramdisk from boot.img and boots Fire OS on the ARM engine (cortex-a15, 2 cores). The Guest RAM slider covers 512 MB to 4 GB (2 GB default). Setup needs about 6 GB free. Amazon's terms apply; ePhone does not host the file.",
+        shipsOwnDisks: true,
+        expandedSizeMB: amazonFireOSExpandedMB,
         guestSystem: "Fire OS 8.3.3.8",
         plainFolder: "fireos"
     )

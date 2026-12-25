@@ -15,6 +15,7 @@ enum AndroidImageError: LocalizedError {
     case sparseBadHeader
     case sparseBadChunk(String)
     case cannotWrite(String)
+    case cancelled
 
     var errorDescription: String? {
         switch self {
@@ -30,6 +31,8 @@ enum AndroidImageError: LocalizedError {
             return "The Android sparse chunk is not valid: \(detail)"
         case .cannotWrite(let detail):
             return "Cannot write the converted image: \(detail)"
+        case .cancelled:
+            return "Setup was cancelled."
         }
     }
 }
@@ -50,12 +53,23 @@ struct AndroidBootImage {
         let magic = data.prefix(8)
         guard magic == Data("ANDROID!".utf8) else { return nil }
 
-        // Offset 40 is header_version on modern images. Some older v0 images
-        // store a device-tree size there instead, so any value above 4 uses
-        // the v0 layout.
+        // Offset 40 is header_version on modern images. Some old v0 images
+        // store a device-tree size there instead (values 1 to 4). Try the
+        // layout the value names first, then fall back to the v0 layout when
+        // that header does not fit the file.
         let rawHeaderVersion = Int(readUInt32(data, 40))
-        let headerVersion = rawHeaderVersion <= 4 ? rawHeaderVersion : 0
+        let preferredVersion = rawHeaderVersion <= 4 ? rawHeaderVersion : 0
+        if preferredVersion >= 1 {
+            if let image = try? parseLayout(data, headerVersion: preferredVersion) {
+                return image
+            }
+        }
+        return try parseLayout(data, headerVersion: 0)
+    }
 
+    /// Parses one boot header layout. Throws when the header geometry does
+    /// not fit the file.
+    private static func parseLayout(_ data: Data, headerVersion: Int) throws -> AndroidBootImage {
         let kernelSize: Int
         let ramdiskSize: Int
         let secondSize: Int
@@ -176,7 +190,13 @@ enum AndroidSparseImage {
     }
 
     /// Converts a sparse image into a raw image at `destination`.
-    static func convert(_ url: URL, to destination: URL) throws {
+    /// Reports fraction progress, honours cancellation and removes the
+    /// partial output when it fails.
+    static func convert(_ url: URL,
+                        to destination: URL,
+                        progress: ((Double) -> Void)? = nil,
+                        isCancelled: (() -> Bool)? = nil) throws {
+        if isCancelled?() == true { throw AndroidImageError.cancelled }
         let handle = try FileHandle(forReadingFrom: url)
         defer { try? handle.close() }
 
@@ -218,13 +238,16 @@ enum AndroidSparseImage {
             throw AndroidImageError.cannotWrite("the file was not created")
         }
 
+        do {
         let output = try FileHandle(forWritingTo: destination)
         defer { try? output.close() }
 
         try handle.seek(toOffset: UInt64(fileHeaderSize))
         var written: Int64 = 0
+        progress?(0)
 
         for chunkIndex in 0..<totalChunks {
+            if isCancelled?() == true { throw AndroidImageError.cancelled }
             guard let chunkHeader = try handle.read(upToCount: chunkHeaderSize),
                   chunkHeader.count == chunkHeaderSize else {
                 throw AndroidImageError.sparseBadChunk("chunk \(chunkIndex) is truncated")
@@ -248,6 +271,7 @@ enum AndroidSparseImage {
                 }
                 var remaining = payloadSize
                 while remaining > 0 {
+                    if isCancelled?() == true { throw AndroidImageError.cancelled }
                     let wanted = min(remaining, 1_048_576)
                     guard let data = try handle.read(upToCount: wanted), !data.isEmpty else {
                         throw AndroidImageError.sparseBadChunk("raw chunk \(chunkIndex) is truncated")
@@ -268,6 +292,7 @@ enum AndroidSparseImage {
                 }
                 var remainingBytes = chunkBytes
                 while remainingBytes > 0 {
+                    if isCancelled?() == true { throw AndroidImageError.cancelled }
                     let part = Int(min(Int64(fillBlock.count), remainingBytes))
                     try output.write(contentsOf: fillBlock.prefix(part))
                     remainingBytes -= Int64(part)
@@ -289,10 +314,16 @@ enum AndroidSparseImage {
             default:
                 throw AndroidImageError.sparseBadChunk("unknown chunk type \(type)")
             }
+            progress?(min(1.0, Double(written) / Double(expectedSize)))
         }
 
         // Pad to the declared size so trailing holes read as zeros.
         try output.truncate(atOffset: UInt64(expectedSize))
+        } catch {
+            try? FileManager.default.removeItem(at: destination)
+            throw error
+        }
+        progress?(1.0)
     }
 
     private static func readU16(_ data: Data, _ offset: Int) -> UInt16 {

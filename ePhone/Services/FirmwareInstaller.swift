@@ -7,6 +7,7 @@
 //
 
 import Foundation
+import Compression
 
 enum InstallerError: LocalizedError {
     case noPayloadFound(String)
@@ -36,7 +37,9 @@ struct FirmwareInstaller {
                         catalogItem: FirmwareCatalogItem?,
                         directory: URL,
                         extracted: [URL],
-                        log: @escaping (String) -> Void) throws -> DeviceManifest {
+                        log: @escaping (String) -> Void,
+                        progress: ((Double, String) -> Void)? = nil,
+                        isCancelled: (() -> Bool)? = nil) throws -> DeviceManifest {
         try AppPaths.ensureDirectory(directory)
 
         var allFiles = extracted
@@ -126,11 +129,21 @@ struct FirmwareInstaller {
                                          catalogItem: catalogItem,
                                          directory: directory,
                                          log: log)
-        case .alcatel, .amazon:
-            return try installPlainFiles(instance: instance,
-                                         catalogItem: catalogItem,
-                                         directory: directory,
-                                         log: log)
+        case .alcatel:
+            return try installAlcatel(instance: instance,
+                                      catalogItem: catalogItem,
+                                      directory: directory,
+                                      files: allFiles,
+                                      log: log,
+                                      progress: progress)
+        case .amazon:
+            return try installAmazon(instance: instance,
+                                     catalogItem: catalogItem,
+                                     directory: directory,
+                                     files: allFiles,
+                                     log: log,
+                                     progress: progress,
+                                     isCancelled: isCancelled)
         case .android, .xiaomi, .samsung, .oneplus, .oppo, .tecno, .infinix:
             return try installAndroid(instance: instance,
                                       catalogItem: catalogItem,
@@ -709,6 +722,342 @@ struct FirmwareInstaller {
                               installedAt: Date())
     }
 
+    // MARK: - Direct boot (Firefox OS, Fire OS)
+
+    /// Finds and parses the main boot.img. An exact "boot.img" name wins, so
+    /// vendor_boot.img or recovery images are never mistaken for it.
+    private static func parseBootImage(files: [URL]) -> (url: URL, image: AndroidBootImage)? {
+        let images = files.filter { $0.pathExtension.lowercased() == "img" && !$0.hasDirectoryPath }
+        func priority(_ url: URL) -> Int {
+            let name = url.lastPathComponent.lowercased()
+            if name == "boot.img" { return 0 }
+            if name.contains("boot") && !name.contains("vendor") && !name.contains("recovery") { return 1 }
+            return 2
+        }
+        let ordered = images.enumerated().sorted { first, second in
+            let a = priority(first.element), b = priority(second.element)
+            if a != b { return a < b }
+            return first.offset < second.offset
+        }.map { $0.element }
+        for candidate in ordered {
+            if let image = try? AndroidBootImage.parse(contentsOf: candidate), !image.kernel.isEmpty {
+                return (candidate, image)
+            }
+        }
+        return nil
+    }
+
+    /// Moves `source` to `destination` when possible (both live on the phone
+    /// volume), so a multi-GB image is not copied twice.
+    private static func adoptDisk(_ source: URL,
+                                  to destination: URL,
+                                  log: (String) -> Void) throws {
+        if source.standardizedFileURL == destination.standardizedFileURL { return }
+        if FileManager.default.fileExists(atPath: destination.path) {
+            try FileManager.default.removeItem(at: destination)
+        }
+        do {
+            try FileManager.default.moveItem(at: source, to: destination)
+        } catch {
+            try FileManager.default.copyItem(at: source, to: destination)
+            try? FileManager.default.removeItem(at: source)
+        }
+        log("Moved \(source.lastPathComponent) to \(destination.lastPathComponent).")
+    }
+
+    /// Builds the manifest for a guest that boots the kernel and ramdisk from a
+    /// boot.img with a raw system.img as the primary disk and a qcow2 data disk.
+    private static func directBootManifest(instance: VirtualPhoneInstance,
+                                           bootImage: AndroidBootImage,
+                                           bootImageName: String,
+                                           systemDiskName: String,
+                                           directory: URL,
+                                           catalogItem: FirmwareCatalogItem?,
+                                           cpu: String,
+                                           displayWidth: Int,
+                                           displayHeight: Int,
+                                           notes: [String],
+                                           log: (String) -> Void) throws -> DeviceManifest {
+        let kernelURL = directory.appendingPathComponent("kernel")
+        let ramdiskURL = directory.appendingPathComponent("ramdisk.img")
+        try bootImage.kernel.write(to: kernelURL, options: .atomic)
+        var ramdiskName: String?
+        if !bootImage.ramdisk.isEmpty {
+            try bootImage.ramdisk.write(to: ramdiskURL, options: .atomic)
+            ramdiskName = "ramdisk.img"
+        }
+        log("Extracted kernel and ramdisk from \(bootImageName).")
+        let userDataURL = directory.appendingPathComponent("userdata.qcow2")
+        let userDataSize = Int64(max(instance.storageGB, 2)) * gigabyte
+        try DiskImageFactory.createQCOW2Disk(at: userDataURL, virtualSizeBytes: userDataSize)
+        log("Created userdata.qcow2 (\(instance.storageGB) GB virtual).")
+        var bootArguments = bootImage.commandLine.trimmingCharacters(in: .whitespacesAndNewlines)
+        if bootArguments.isEmpty {
+            bootArguments = "console=ttyAMA0 androidboot.hardware=ranchu androidboot.selinux=permissive"
+        }
+        return DeviceManifest(primaryDisk: systemDiskName,
+                              userDataDisk: "userdata.qcow2",
+                              snapshotDisk: "userdata.qcow2",
+                              kernel: "kernel",
+                              ramdisk: ramdiskName,
+                              bios: nil,
+                              bootArguments: bootArguments,
+                              machine: instance.brand.qemuMachine,
+                              cpu: cpu,
+                              extraQEMUArgs: catalogItem?.qemuArgs ?? [],
+                              displayWidth: displayWidth,
+                              displayHeight: displayHeight,
+                              notes: notes,
+                              installedAt: Date())
+    }
+
+    /// Installs the Alcatel One Touch Fire (hamachi) Firefox OS 1.3 stock
+    /// firmware: kernel and ramdisk from boot.img, the 188 MB system.img as
+    /// the primary disk and a qcow2 data disk. The 32-bit ARM kernel runs on
+    /// the ARM engine with the cortex-a15 CPU.
+    private static func installAlcatel(instance: VirtualPhoneInstance,
+                                       catalogItem: FirmwareCatalogItem?,
+                                       directory: URL,
+                                       files: [URL],
+                                       log: (String) -> Void,
+                                       progress: ((Double, String) -> Void)?) throws -> DeviceManifest {
+        let folder = directory.appendingPathComponent(FirmwareCatalog.alcatelFirefoxOS.plainFolder)
+        let candidates = files + ArchiveExtractor.files(in: folder)
+        guard let boot = parseBootImage(files: candidates) else {
+            throw InstallerError.noPayloadFound("The Firefox OS firmware does not contain a readable boot.img.")
+        }
+        guard let systemSource = candidates.first(where: { $0.lastPathComponent.lowercased() == "system.img" && !$0.hasDirectoryPath })
+            ?? largest(candidates, extensions: ["img"], excludingNames: ["boot.img", "recovery.img", "userdata.img"]) else {
+            throw InstallerError.noPayloadFound("The Firefox OS firmware does not contain system.img.")
+        }
+        let systemDestination = directory.appendingPathComponent("system.img")
+        progress?(0.1, "Reading boot.img and system.img")
+        try adoptDisk(systemSource, to: systemDestination, log: log)
+        if AndroidSparseImage.isSparse(systemDestination) {
+            log("The system image is sparse. Converting it to raw...")
+            let raw = directory.appendingPathComponent("system-raw.img")
+            try? FileManager.default.removeItem(at: raw)
+            try AndroidSparseImage.convert(systemDestination, to: raw)
+            try FileManager.default.removeItem(at: systemDestination)
+            try FileManager.default.moveItem(at: raw, to: systemDestination)
+            log("Sparse image converted to raw.")
+        }
+        // Only the boot files stay. recovery.img, the flash tools and the
+        // unpacked folder are not needed after the boot files are adopted.
+        if FileManager.default.fileExists(atPath: folder.path) {
+            try? FileManager.default.removeItem(at: folder)
+        }
+        let notes = [
+            "Firefox OS 1.3 stock firmware for the Alcatel One Touch Fire (hamachi), from a community Internet Archive copy of the 2015 Venezuela stock ROM. ePhone checks the archive MD5 and is not the vendor. Mozilla discontinued Firefox OS and the vendor's firmware terms apply.",
+            "The kernel and ramdisk come from boot.img. The 188 MB system.img is the primary disk and userdata.qcow2 holds app data. The phone boots on the ARM engine with the cortex-a15 CPU and 2 cores.",
+            "Guest RAM comes from the Guest RAM slider (512 MB to 4 GB, limited by the memory headroom iOS gives ePhone). The first boot takes extra time under the interpreter; StikDebug JIT speeds it up."
+        ]
+        progress?(0.9, "Writing the boot manifest")
+        return try directBootManifest(instance: instance,
+                                      bootImage: boot.image,
+                                      bootImageName: boot.url.lastPathComponent,
+                                      systemDiskName: "system.img",
+                                      directory: directory,
+                                      catalogItem: catalogItem,
+                                      cpu: "cortex-a15",
+                                      displayWidth: 320,
+                                      displayHeight: 480,
+                                      notes: notes,
+                                      log: log)
+    }
+
+    /// Installs the Amazon Fire OS 8.3.3.8 update for the Fire HD 10 (13th
+    /// Gen). The update is a block OTA: the kernel and ramdisk come from
+    /// boot.img and the raw system.img is rebuilt on the phone from
+    /// system.transfer.list and the Brotli-compressed system.new.dat.br.
+    private static func installAmazon(instance: VirtualPhoneInstance,
+                                      catalogItem: FirmwareCatalogItem?,
+                                      directory: URL,
+                                      files: [URL],
+                                      log: (String) -> Void,
+                                      progress: ((Double, String) -> Void)?,
+                                      isCancelled: (() -> Bool)?) throws -> DeviceManifest {
+        let folder = directory.appendingPathComponent(FirmwareCatalog.amazonFireOS.plainFolder)
+        let candidates = files + ArchiveExtractor.files(in: folder)
+        guard let boot = parseBootImage(files: candidates) else {
+            throw InstallerError.noPayloadFound("The Fire OS update does not contain a readable boot.img.")
+        }
+        guard let transferList = candidates.first(where: { $0.lastPathComponent.lowercased() == "system.transfer.list" && !$0.hasDirectoryPath }) else {
+            throw InstallerError.noPayloadFound("The Fire OS update does not contain system.transfer.list.")
+        }
+        guard let brotli = candidates.first(where: { $0.lastPathComponent.lowercased() == "system.new.dat.br" && !$0.hasDirectoryPath }) else {
+            throw InstallerError.noPayloadFound("The Fire OS update does not contain system.new.dat.br.")
+        }
+        let systemDestination = directory.appendingPathComponent("system.img")
+        log("Amazon: rebuilding system.img from system.transfer.list and system.new.dat.br...")
+        try buildSystemImage(transferList: transferList,
+                             brotliData: brotli,
+                             destination: systemDestination,
+                             log: log,
+                             progress: progress,
+                             isCancelled: isCancelled)
+        // The update payload (1.4 GB of OTA files) is not needed after the
+        // raw system image and the boot files are ready.
+        if FileManager.default.fileExists(atPath: folder.path) {
+            try? FileManager.default.removeItem(at: folder)
+        }
+        let notes = [
+            "Fire OS 8.3.3.8 for the Fire HD 10 (13th Gen), the real block update (1.4 GB) from Amazon's update server. ePhone checks the SHA-256 and is not the vendor. Amazon's terms apply.",
+            "ePhone unpacks the update on the phone: the kernel and ramdisk come from boot.img, and system.img is rebuilt from system.transfer.list and the Brotli system data. userdata.qcow2 holds app data. The phone boots on the ARM engine with the cortex-a57 CPU and 2 cores.",
+            "Guest RAM comes from the Guest RAM slider (512 MB to 4 GB, limited by the memory headroom iOS gives ePhone). The first boot takes extra time under the interpreter; StikDebug JIT speeds it up."
+        ]
+        progress?(0.9, "Writing the boot manifest")
+        return try directBootManifest(instance: instance,
+                                      bootImage: boot.image,
+                                      bootImageName: boot.url.lastPathComponent,
+                                      systemDiskName: "system.img",
+                                      directory: directory,
+                                      catalogItem: catalogItem,
+                                      cpu: "cortex-a57",
+                                      displayWidth: 1920,
+                                      displayHeight: 1200,
+                                      notes: notes,
+                                      log: log)
+    }
+
+    /// One parsed transfer command: [begin, end) block ranges.
+    private struct TransferCommand {
+        let name: String
+        let ranges: [(UInt64, UInt64)]
+    }
+
+    private static func parseTransferList(_ text: String) throws -> (version: Int, totalBlocks: UInt64, commands: [TransferCommand]) {
+        let lines = text.split(whereSeparator: { $0 == "\n" || $0 == "\r" }).map { $0.trimmingCharacters(in: .whitespaces) }
+        guard lines.count >= 2, let version = Int(lines[0]), let totalBlocks = UInt64(lines[1]),
+              version >= 1, version <= 4, totalBlocks > 0 else {
+            throw InstallerError.diskCreationFailed("system.transfer.list has an unsupported header.")
+        }
+        var index = version >= 2 ? 4 : 2
+        guard index <= lines.count else {
+            throw InstallerError.diskCreationFailed("system.transfer.list is too short.")
+        }
+        var commands: [TransferCommand] = []
+        while index < lines.count {
+            let line = lines[index]
+            index += 1
+            if line.isEmpty { continue }
+            let parts = line.split(separator: " ", omittingEmptySubsequences: true).map(String.init)
+            let name = parts[0]
+            // Range continuation lines start with a digit and belong to the
+            // previous command in blockimg v1 lists; this parser reads the
+            // single-token range set used by v1 to v4 full updates.
+            if name.first?.isNumber == true { continue }
+            guard ["new", "zero", "erase"].contains(name), parts.count >= 2 else {
+                throw InstallerError.diskCreationFailed("system.transfer.list uses the unsupported command \"\(name)\".")
+            }
+            let numbers = parts[1].split(separator: ",").compactMap { UInt64($0) }
+            guard numbers.count >= 1, numbers.count == Int(numbers[0]) + 1, numbers.count % 2 == 1 else {
+                throw InstallerError.diskCreationFailed("system.transfer.list has a damaged block range.")
+            }
+            var ranges: [(UInt64, UInt64)] = []
+            var cursor = 1
+            while cursor + 1 < numbers.count {
+                let begin = numbers[cursor], end = numbers[cursor + 1]
+                if end > begin { ranges.append((begin, end)) }
+                cursor += 2
+            }
+            commands.append(TransferCommand(name: name, ranges: ranges))
+        }
+        return (version, totalBlocks, commands)
+    }
+
+    private static func buildSystemImage(transferList: URL,
+                                         brotliData: URL,
+                                         destination: URL,
+                                         log: (String) -> Void,
+                                         progress: ((Double, String) -> Void)?,
+                                         isCancelled: (() -> Bool)?) throws {
+        let text: String
+        do {
+            text = try String(contentsOf: transferList, encoding: .utf8)
+        } catch {
+            throw InstallerError.diskCreationFailed("system.transfer.list could not be read: \(error.localizedDescription)")
+        }
+        let parsed = try parseTransferList(text)
+        let blockSize: UInt64 = 4096
+        var maxEnd: UInt64 = parsed.totalBlocks
+        var newBlocks: UInt64 = 0
+        for command in parsed.commands {
+            for (begin, end) in command.ranges {
+                maxEnd = max(maxEnd, end)
+                if command.name == "new" { newBlocks += end - begin }
+            }
+        }
+        guard newBlocks > 0, maxEnd <= 64 * 1024 * 64 else {
+            throw InstallerError.diskCreationFailed("system.transfer.list describes an empty or oversized system image.")
+        }
+        let outputSize = maxEnd * blockSize
+        let free = AppPaths.freeSpaceBytes()
+        if free > 0, free < Int64(outputSize) {
+            throw ArchiveError.noSpaceNeeded(requiredBytes: Int64(outputSize), freeBytes: free)
+        }
+        log("Fire OS system image: \(parsed.commands.count) block commands, \(maxEnd) blocks (\(ByteCountFormatter.string(fromByteCount: Int64(outputSize), countStyle: .file))).")
+
+        let manager = FileManager.default
+        if manager.fileExists(atPath: destination.path) {
+            try manager.removeItem(at: destination)
+        }
+        guard manager.createFile(atPath: destination.path, contents: nil, attributes: nil) else {
+            throw InstallerError.diskCreationFailed("system.img could not be created.")
+        }
+        let output: FileHandle
+        do {
+            output = try FileHandle(forWritingTo: destination)
+        } catch {
+            throw InstallerError.diskCreationFailed(error.localizedDescription)
+        }
+        var finished = false
+        defer {
+            try? output.close()
+            if !finished { try? manager.removeItem(at: destination) }
+        }
+
+        let reader = try BrotliReader(source: brotliData)
+        defer { reader.close() }
+
+        var copiedBlocks: UInt64 = 0
+        var lastReported = Date.distantPast
+        do {
+            for command in parsed.commands {
+                if isCancelled?() == true { throw ArchiveError.cancelled }
+                guard command.name == "new" else { continue }
+                for (begin, end) in command.ranges {
+                    if isCancelled?() == true { throw ArchiveError.cancelled }
+                    try output.seek(toOffset: begin * blockSize)
+                    var remaining = (end - begin) * blockSize
+                    while remaining > 0 {
+                        if isCancelled?() == true { throw ArchiveError.cancelled }
+                        let wanted = Int(min(remaining, 1_048_576))
+                        guard let chunk = try reader.readUpTo(wanted) else {
+                            throw InstallerError.diskCreationFailed("system.new.dat.br ended before the transfer list was complete.")
+                        }
+                        try output.write(contentsOf: chunk)
+                        remaining -= UInt64(chunk.count)
+                    }
+                    copiedBlocks += end - begin
+                    let now = Date()
+                    if now.timeIntervalSince(lastReported) >= 0.25 {
+                        lastReported = now
+                        let fraction = Double(copiedBlocks) / Double(newBlocks)
+                        progress?(min(0.85, 0.1 + fraction * 0.75), "Rebuilding system.img · \(Int(fraction * 100))%")
+                    }
+                }
+            }
+        } catch let error as ArchiveError {
+            throw error
+        } catch {
+            throw InstallerError.diskCreationFailed("system.img could not be written: \(error.localizedDescription)")
+        }
+        try output.truncate(atOffset: outputSize)
+        finished = true
+        log("Fire OS system image rebuilt.")
+    }
+
     // MARK: - Firmware files (Firefox OS, Fire OS)
 
     /// Installs a preset whose download is kept as editable firmware files
@@ -1071,5 +1420,114 @@ struct FirmwareInstaller {
             relative.removeFirst()
         }
         return relative
+    }
+}
+
+// MARK: - Brotli reader
+
+/// Streaming Brotli decoder for the Fire OS `system.new.dat.br` data. It reads
+/// the compressed file in 1 MB chunks and hands out decompressed bytes on
+/// demand, so the multi-GB system image never sits in memory.
+private final class BrotliReader {
+    private let handle: FileHandle
+    private var stream = compression_stream()
+    private var initialized = false
+    private let outputBufferSize = 1_048_576
+    private var outputBuffer: [UInt8]
+    private var pending = Data()
+    private var pendingOffset = 0
+    private var finished = false
+
+    init(source: URL) throws {
+        handle = try FileHandle(forReadingFrom: source)
+        outputBuffer = [UInt8](repeating: 0, count: outputBufferSize)
+        let status = compression_stream_init(&stream, COMPRESSION_STREAM_DECODE, COMPRESSION_BROTLI)
+        guard status == COMPRESSION_STATUS_OK else {
+            try? handle.close()
+            throw InstallerError.diskCreationFailed("The Brotli decoder could not start.")
+        }
+        initialized = true
+    }
+
+    deinit {
+        close()
+    }
+
+    func close() {
+        if initialized {
+            compression_stream_destroy(&stream)
+            initialized = false
+        }
+        try? handle.close()
+    }
+
+    /// Returns up to `maxBytes` decompressed bytes, or nil at the end.
+    func readUpTo(_ maxBytes: Int) throws -> Data? {
+        guard maxBytes > 0 else { return nil }
+        while true {
+            if pendingOffset < pending.count {
+                let take = min(pending.count - pendingOffset, maxBytes)
+                let result = pending.subdata(in: pendingOffset..<(pendingOffset + take))
+                pendingOffset += take
+                if pendingOffset >= pending.count {
+                    pending = Data()
+                    pendingOffset = 0
+                }
+                return result
+            }
+            if finished { return nil }
+            _ = try pump()
+        }
+    }
+
+    /// Decodes one input chunk into `pending`.
+    private func pump() throws -> Int {
+        if finished { return 0 }
+        let chunk: Data
+        do {
+            chunk = try handle.read(upToCount: 1_048_576) ?? Data()
+        } catch {
+            throw InstallerError.diskCreationFailed("system.new.dat.br could not be read: \(error.localizedDescription)")
+        }
+        let isEOF = chunk.isEmpty
+        let flags: Int32 = isEOF ? Int32(COMPRESSION_STREAM_FINALIZE.rawValue) : 0
+        var producedTotal = 0
+        var streamEnded = false
+
+        try chunk.withUnsafeBytes { raw in
+            try withUnsafePointer(to: UInt8(0)) { dummy in
+                stream.src_ptr = chunk.isEmpty ? dummy : raw.bindMemory(to: UInt8.self).baseAddress!
+                stream.src_size = chunk.count
+                while true {
+                    let (status, produced): (compression_status, Int) = try outputBuffer.withUnsafeMutableBytes { dst in
+                        stream.dst_ptr = dst.bindMemory(to: UInt8.self).baseAddress!
+                        stream.dst_size = outputBuffer.count
+                        let result = compression_stream_process(&stream, flags)
+                        let count = outputBuffer.count - stream.dst_size
+                        if count > 0 {
+                            pending.append(contentsOf: outputBuffer[0..<count])
+                        }
+                        return (result, count)
+                    }
+                    producedTotal += produced
+                    if status == COMPRESSION_STATUS_END {
+                        streamEnded = true
+                        finished = true
+                        return
+                    }
+                    if status == COMPRESSION_STATUS_ERROR {
+                        throw InstallerError.diskCreationFailed("system.new.dat.br is damaged or not Brotli data.")
+                    }
+                    if stream.src_size == 0 { break }
+                }
+            }
+        }
+        if streamEnded { return producedTotal }
+        if isEOF {
+            // No more input. Stop when the final flush produced nothing, so a
+            // truncated file never loops forever.
+            if producedTotal == 0 { finished = true }
+        }
+        return producedTotal
     }
 }
