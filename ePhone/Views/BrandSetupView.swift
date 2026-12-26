@@ -116,7 +116,7 @@ struct BrandSetupView: View {
                     Text(resourcesFooter)
                 }
 
-                if !coreInstalled {
+                if !coreInstalled && !ScreenshotMode.isActive {
                     coreSection
                 }
 

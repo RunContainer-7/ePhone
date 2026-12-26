@@ -22,16 +22,24 @@ struct SettingsView: View {
     @AppStorage(AppPreferences.fullScreenEmulationKey) private var fullScreenEmulation = false
     @AppStorage(AppPreferences.soundEnabledKey) private var guestSound = true
 
+    /// True for the CI screenshots. The rows that read this iPhone (or, in
+    /// the Simulator, the Mac it runs on) and the code-signing rows are left
+    /// out then, so the picture shows the normal Settings sections.
+    private let isScreenshotRun = ScreenshotMode.isActive
     private let docsURL = URL(string: "https://ephone-ios.github.io/ePhone/")!
     private let discordURL = URL(string: "https://discord.gg/W5KYmvntRf")!
 
     var body: some View {
         NavigationView {
             List {
-                myIPhoneSection
+                if !isScreenshotRun {
+                    myIPhoneSection
+                }
                 ramSection
                 emulationSection
-                jitSection
+                if !isScreenshotRun {
+                    jitSection
+                }
                 storageSection
                 communitySection
                 aboutSection

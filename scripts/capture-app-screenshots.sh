@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Builds ePhone for the iOS Simulator, seeds sample phones into the app's
-# Documents folder and saves a real screenshot of the Library screen.
+# Documents folder and saves real screenshots of the Library, the 16
+# brand tiles, the Xubit setup screen and Settings.
 # Runs on a macOS GitHub Actions runner (the Screenshots workflow); it does
 # not run on Windows or Linux.
 set -euo pipefail
@@ -163,19 +164,34 @@ for index, phone in enumerate(phones):
 print("Seeded", len(phones), "sample phones in", root)
 PY
 
-echo "== Launch ePhone and take the screenshot =="
-xcrun simctl terminate "$UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
-xcrun simctl launch "$UDID" "$BUNDLE_ID" -ephone-screenshot YES 2>&1 | tee -a "$BUILD_LOG"
-sleep 6
-xcrun simctl io "$UDID" screenshot "$OUT/app-library.png" 2>&1 | tee -a "$BUILD_LOG"
+# Takes one screenshot of the app. -ephone-screenshot-screen tells the
+# app which screen to show: library, tiles, setup or settings.
+capture_screen() {
+  local screen="$1"
+  local file="$2"
+  local delay="$3"
+  echo "== Screenshot: $screen -> $file =="
+  xcrun simctl terminate "$UDID" "$BUNDLE_ID" >/dev/null 2>&1 || true
+  xcrun simctl launch "$UDID" "$BUNDLE_ID" \
+    -ephone-screenshot YES \
+    -ephone-screenshot-screen "$screen" 2>&1 | tee -a "$BUILD_LOG"
+  sleep "$delay"
+  xcrun simctl io "$UDID" screenshot "$OUT/$file" 2>&1 | tee -a "$BUILD_LOG"
+  if [ ! -s "$OUT/$file" ]; then
+    echo "The screenshot $file was not written." >&2
+    exit 1
+  fi
+}
 
-# Keep a short simulator log next to the screenshot for build failures.
-xcrun simctl spawn "$UDID" log show --last 2m --style compact \
+echo "== Launch ePhone and take the screenshots =="
+capture_screen library app-library.png 6
+capture_screen tiles app-tiles.png 8
+capture_screen setup app-setup.png 9
+capture_screen settings app-settings.png 6
+
+# Keep a short simulator log next to the screenshots for failures.
+xcrun simctl spawn "$UDID" log show --last 3m --style compact \
   --predicate 'process == "ePhone"' > "$OUT/simulator.log" 2>&1 || true
 
 echo "== Done =="
 ls -lh "$OUT" | tee -a "$BUILD_LOG"
-if [ ! -s "$OUT/app-library.png" ]; then
-  echo "The screenshot was not written." >&2
-  exit 1
-fi

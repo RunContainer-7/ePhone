@@ -27,17 +27,22 @@ struct EPhoneApp: App {
 struct RootTabView: View {
     @ObservedObject var store: LibraryStore
     @StateObject private var updateChecker = UpdateChecker()
+    /// 0 is Library, 1 is Settings. The screenshot job can open Settings
+    /// straight away with -ephone-screenshot-screen settings.
+    @State private var selectedTab = ScreenshotMode.screen == "settings" ? 1 : 0
 
     var body: some View {
-        TabView {
+        TabView(selection: $selectedTab) {
             HomeLibraryView(store: store)
                 .tabItem {
                     Label("Library", systemImage: "iphone")
                 }
+                .tag(0)
             SettingsView(store: store)
                 .tabItem {
                     Label("Settings", systemImage: "gear")
                 }
+                .tag(1)
         }
         .onAppear {
             updateChecker.checkForUpdates()

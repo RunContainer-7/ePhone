@@ -52,7 +52,7 @@ final class UpdateChecker: ObservableObject {
             return
         }
         // The CI screenshot job passes this argument and must not get a popup.
-        guard !ProcessInfo.processInfo.arguments.contains("-ephone-screenshot") else { return }
+        guard !ScreenshotMode.isActive else { return }
         if !force, let last = lastCheck, Date().timeIntervalSince(last) < Self.minimumCheckInterval {
             return
         }

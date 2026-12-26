@@ -49,7 +49,16 @@ struct CreatePhoneSheetView: View {
         }
         .navigationViewStyle(StackNavigationViewStyle())
         .preferredColorScheme(.dark)
-        .onAppear { freeBytes = AppPaths.freeSpaceBytes() }
+        .onAppear {
+            freeBytes = AppPaths.freeSpaceBytes()
+            // The screenshot job can open one tile's setup screen (Xubit,
+            // the first tile) after the chooser has finished sliding in.
+            if ScreenshotMode.screen == "setup" {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                    setupBrand = .quantumOS
+                }
+            }
+        }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             freeBytes = AppPaths.freeSpaceBytes()
         }

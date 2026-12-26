@@ -23,11 +23,11 @@ struct HomeLibraryView: View {
     @State private var coreSetupBrand: PhoneBrand = .android
     @State private var coreSetupArchitecture: PhoneArchitecture = .aarch64
 
-    /// True for the CI Library screenshot (scripts/capture-app-screenshots.sh).
+    /// True for the CI screenshots (scripts/capture-app-screenshots.sh).
     /// Rows that only reflect the Simulator (no bundled engine, Mac CPU and
-    /// RAM values) are hidden so the picture shows the same Library screen
-    /// as on an iPhone.
-    private let isScreenshotRun = ProcessInfo.processInfo.arguments.contains("-ephone-screenshot")
+    /// RAM values) are hidden so the pictures show the same screens as on
+    /// an iPhone.
+    private let isScreenshotRun = ScreenshotMode.isActive
     private let docsURL = URL(string: "https://ephone-ios.github.io/ePhone/")!
     private let discordURL = URL(string: "https://discord.gg/W5KYmvntRf")!
 
@@ -121,6 +121,14 @@ struct HomeLibraryView: View {
             store.reload()
             store.applyRecommendedRAMOnce()
             refreshRuntimeState()
+            // The screenshot job can open the brand tiles or one tile's
+            // setup screen by itself. The short delay lets the Library
+            // appear first so the sheet presents cleanly.
+            if isScreenshotRun && (ScreenshotMode.screen == "tiles" || ScreenshotMode.screen == "setup") {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                    activeSheet = .create
+                }
+            }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             refreshRuntimeState()
