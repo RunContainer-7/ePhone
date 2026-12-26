@@ -25,6 +25,24 @@ enum AppPaths {
         ephonesRoot.appendingPathComponent(id.uuidString, isDirectory: true)
     }
 
+    /// Shared folder for phone backups and files the user wants to reach from
+    /// the Files app (On My iPhone → ePhone → Shared).
+    static var sharedFolder: URL {
+        documents.appendingPathComponent("Shared", isDirectory: true)
+    }
+
+    /// Creates the Shared folder when it does not exist and returns its URL.
+    /// Returns nil when a file with the same name is in the way.
+    @discardableResult
+    static func ensureSharedFolder() -> URL? {
+        do {
+            try ensureDirectory(sharedFolder)
+            return sharedFolder
+        } catch {
+            return nil
+        }
+    }
+
     /// Converts a relative path into an absolute URL.
     static func absoluteURL(for relativePath: String) -> URL {
         if relativePath.hasPrefix("/") {

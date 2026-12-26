@@ -141,6 +141,17 @@ final class QEMUEngineManager: ObservableObject {
     /// Input events go to QEMU on their own serial queue. Touch and key calls
     /// take QEMU's big lock, so they must never block the main thread.
     private let inputQueue = DispatchQueue(label: "ephone.qemu.input")
+    /// Streams QEMU's WAV audio output file to the iPhone speakers.
+    private let audioStream = QEMUAudioStream()
+    /// WAV file QEMU writes sound to for the current boot. Set on the control
+    /// queue while the arguments are built.
+    private var audioWavPath: String?
+    /// UNIX socket for QEMU's monitor (HMP). The Paste iPhone clipboard
+    /// tool sends sendkey commands through it. Nil when the temp path is too
+    /// long for a UNIX socket (for example on the iOS Simulator).
+    private let monitorPath: String? = QEMUEngineManager.makeMonitorPath()
+    /// Path of the phone's monitor socket, or nil when it has none.
+    var monitorSocketPath: String? { monitorPath }
     /// Serialises core preparation and stop, so a stop can never pass a
     /// start that is still in progress.
     private let controlQueue = DispatchQueue(label: "ephone.qemu.control")
@@ -206,6 +217,7 @@ final class QEMUEngineManager: ObservableObject {
     deinit {
         statsTimer?.invalidate()
         bootWatchdog?.cancel()
+        audioStream.stop()
     }
 
     // MARK: - Boot control
@@ -317,6 +329,9 @@ final class QEMUEngineManager: ObservableObject {
 
     private func prepareAndStart(generation: Int) {
         let directory = instance.directoryURL
+        // A new boot never keeps sound from an earlier machine.
+        audioStream.stop()
+        audioWavPath = nil
 
         do {
             try AppPaths.ensureDirectory(directory)
@@ -360,9 +375,17 @@ final class QEMUEngineManager: ObservableObject {
 
             let result = startCore(with: arguments)
             guard result == 0 else {
+                audioWavPath = nil
                 throw EngineError.startFailed(result, String(cString: ephone_qemu_last_error()))
             }
             appendLog("QEMU core started.")
+            // Sound is on when the arguments point QEMU at a WAV file.
+            if let wavPath = audioWavPath {
+                audioStream.start(wavPath: wavPath)
+                appendLog("Sound is on.")
+            } else {
+                appendLog("Sound is off.")
+            }
 
             DispatchQueue.main.async { [weak self] in
                 guard let self = self else { return }
@@ -401,9 +424,11 @@ final class QEMUEngineManager: ObservableObject {
                     self.appendLog("Guest is running.")
                 }
             } else if self.state == .stopping {
+                self.audioStream.stop()
                 self.fps = 0
                 self.state = .stopped
             } else if self.state.isActive {
+                self.audioStream.stop()
                 self.saveThumbnail()
                 if ephone_qemu_last_exit_clean() == 1 {
                     self.fps = 0
@@ -428,6 +453,8 @@ final class QEMUEngineManager: ObservableObject {
         bootWatchdog = nil
         _ = bumpGeneration()
         bootRequestToken += 1
+        // Stop the speakers at once; the stream is safe to stop from here.
+        audioStream.stop()
         let coreRunning = ephone_qemu_is_running() == 1
         if coreRunning {
             // Keep the last real screen for the Library row before stopping.
@@ -473,6 +500,8 @@ final class QEMUEngineManager: ObservableObject {
     private func checkCoreLiveness() {
         guard state == .running || state == .booting || state == .stopping else { return }
         if ephone_qemu_is_running() == 1 { return }
+        // The core is gone: stop the sound stream before the state changes.
+        audioStream.stop()
         if state == .stopping {
             state = .stopped
             fps = 0
@@ -558,7 +587,29 @@ final class QEMUEngineManager: ObservableObject {
         } else {
             arguments += ["-rtc", "base=utc"]
         }
-        arguments += ["-audiodev", "none,id=audio0"]
+        // The bundled QEMU core has no iPhone audio output driver. With sound
+        // on, QEMU writes PCM to a WAV file in the temp folder and
+        // QEMUAudioStream plays that file live on the iPhone speakers. The
+        // iPhone tile never uses QEMU. A comma in the path would break QEMU's
+        // option parser, so makeAudioWavPath() rejects it.
+        let soundEnabled = (UserDefaults.standard.object(forKey: AppPreferences.soundEnabledKey) as? Bool ?? true)
+            && instance.brand != .iphone
+        let audioWav = soundEnabled ? makeAudioWavPath() : nil
+        audioWavPath = audioWav
+        if let audioWav = audioWav {
+            arguments += ["-audiodev", "wav,id=audio0,path=\(audioWav)"]
+        } else {
+            arguments += ["-audiodev", "none,id=audio0"]
+        }
+        // The bundled core exports no monitor hook, so the QEMU monitor (HMP)
+        // listens on a UNIX socket instead. Only Paste iPhone clipboard uses
+        // it: it sends sendkey commands. QEMU does not wait for a client and
+        // a stale socket file from an earlier boot is removed first.
+        if instance.brand != .iphone, let monitorPath = monitorPath {
+            try? FileManager.default.removeItem(atPath: monitorPath)
+            arguments += ["-chardev", "socket,id=ephonemon,path=\(monitorPath),server=on,wait=off"]
+            arguments += ["-mon", "chardev=ephonemon,mode=readline"]
+        }
 
         if instance.brand != .iphone {
             let serialLog = directory.appendingPathComponent("serial.log").path
@@ -756,7 +807,68 @@ final class QEMUEngineManager: ObservableObject {
             }
         }
 
+        // Sound card for the WAV output. Only devices that exist in the
+        // bundled QEMU core are added: virtio-snd on ARM virt machines and
+        // Intel HDA on the x86 PC machines. A guest system without a driver
+        // for the card simply stays silent; it is never a boot error.
+        // The legacy ARM32 Windows Phone path is skipped: its 32-bit guest
+        // has no virtio driver and highmem is off.
+        let isLegacyARMWindowsPhone = instance.brand == .windowsPhone && !isWindowsX86
+        if audioWav != nil {
+            if isWindowsX86 {
+                // q35 machine: the ICH9 HDA controller.
+                arguments += ["-device", "ich9-intel-hda"]
+                arguments += ["-device", "hda-duplex"]
+            } else if isX86VM {
+                // Generic x86 PC machine (LuneOS, BlackBerry 10, Ubuntu Touch).
+                arguments += ["-device", "intel-hda"]
+                arguments += ["-device", "hda-duplex"]
+            } else if !isLegacyARMWindowsPhone, machine.contains("virt") {
+                arguments += ["-device", "virtio-sound-pci"]
+            }
+        }
+
         return arguments
+    }
+
+    /// Creates a fresh WAV file path for QEMU's sound output and removes
+    /// files left by an earlier boot. Returns nil when the folder cannot be
+    /// made or the path would confuse QEMU's option parser.
+    private func makeAudioWavPath() -> String? {
+        let manager = FileManager.default
+        let folder = URL(fileURLWithPath: NSTemporaryDirectory(), isDirectory: true)
+            .appendingPathComponent("ephone-audio", isDirectory: true)
+        do {
+            try manager.createDirectory(at: folder, withIntermediateDirectories: true, attributes: nil)
+            if let old = try? manager.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil) {
+                for file in old where file.lastPathComponent.hasPrefix("audio-") {
+                    try? manager.removeItem(at: file)
+                }
+            }
+        } catch {
+            return nil
+        }
+        let path = folder.appendingPathComponent("audio-\(UUID().uuidString).wav").path
+        guard !path.contains(",") && !path.contains("\n") else { return nil }
+        return path
+    }
+
+    /// Creates a UNIX socket path for QEMU's monitor in the temp folder.
+    /// sockaddr_un limits a socket path to 104 bytes on iOS, so the name is
+    /// short and the path is checked. Old monitor sockets are removed.
+    /// Returns nil when the temp path is too long or has a comma.
+    private static func makeMonitorPath() -> String? {
+        let manager = FileManager.default
+        let tmp = NSTemporaryDirectory()
+        if let names = try? manager.contentsOfDirectory(atPath: tmp) {
+            for name in names where name.hasPrefix("em") && name.hasSuffix(".sock") {
+                try? manager.removeItem(atPath: (tmp as NSString).appendingPathComponent(name))
+            }
+        }
+        let suffix = String(UUID().uuidString.prefix(6)).lowercased()
+        let path = (tmp as NSString).appendingPathComponent("em\(suffix).sock")
+        guard path.utf8.count <= 100, !path.contains(","), !path.contains("\n") else { return nil }
+        return path
     }
 
     /// Makes a device name safe for QEMU's comma-separated option parser and

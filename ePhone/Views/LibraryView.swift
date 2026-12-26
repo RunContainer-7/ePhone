@@ -9,6 +9,7 @@
 import SwiftUI
 import UIKit
 import ImageIO
+import UniformTypeIdentifiers
 
 struct HomeLibraryView: View {
     @ObservedObject var store: LibraryStore
@@ -16,6 +17,7 @@ struct HomeLibraryView: View {
     @State private var activeSheet: LibrarySheet?
     @State private var bootTarget: VirtualPhoneInstance?
     @State private var activeAlert: LibraryAlert?
+    @State private var showImporter = false
     @State private var jitStatus = JITDetector.current()
     @State private var coreInstalled = QEMUCoreSupport.hasAnyCore()
     @State private var coreSetupBrand: PhoneBrand = .android
@@ -27,6 +29,10 @@ struct HomeLibraryView: View {
     var body: some View {
         NavigationView {
             List {
+                if let activity = store.backupActivity {
+                    backupActivitySection(activity)
+                }
+
                 if !coreInstalled {
                     Section {
                         Button(action: {
@@ -65,6 +71,8 @@ struct HomeLibraryView: View {
 
                 phonesSection
 
+                backupSection
+
                 Section {
                     Link(destination: docsURL) {
                         Label("Docs and phone notes", systemImage: "book")
@@ -84,6 +92,20 @@ struct HomeLibraryView: View {
                         Label("New ePhone", systemImage: "plus")
                     }
                     .accessibilityLabel("New ePhone")
+                }
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Menu {
+                        Button(action: { showImporter = true }) {
+                            Label("Import phone backup…", systemImage: "square.and.arrow.down")
+                        }
+                        .disabled(store.backupActivity != nil)
+                        Button(action: { openSharedFolder() }) {
+                            Label("Open Shared folder", systemImage: "folder")
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
+                    }
+                    .accessibilityLabel("Backup and shared folder")
                 }
             }
         }
@@ -114,6 +136,20 @@ struct HomeLibraryView: View {
                 PhoneResourcesSheet(instance: instance, store: store)
             case .device:
                 DeviceOptimizerSheet(store: store)
+            }
+        }
+        .fileImporter(isPresented: $showImporter,
+                      allowedContentTypes: [.zip],
+                      allowsMultipleSelection: false) { result in
+            switch result {
+            case .success(let urls):
+                if let url = urls.first { startImport(url) }
+            case .failure(let error):
+                let nsError = error as NSError
+                if nsError.code != NSUserCancelledError {
+                    activeAlert = .message(title: "Could not import the backup",
+                                           message: error.localizedDescription)
+                }
             }
         }
         .fullScreenCover(item: $bootTarget, onDismiss: { store.reload(); refreshRuntimeState() }) { instance in
@@ -203,6 +239,7 @@ struct HomeLibraryView: View {
                                      onBoot: { bootTarget = instance },
                                      onRAM: { activeSheet = .ram(instance) },
                                      onClone: { clone(instance) },
+                                     onExport: { exportBackup(instance) },
                                      onDelete: { requestDelete(instance) })
                 }
             }
@@ -217,6 +254,110 @@ struct HomeLibraryView: View {
         } footer: {
             if !store.instances.isEmpty {
                 Text("Tap Boot to start a phone. Swipe a row or long press it for RAM, clone and delete.")
+            }
+        }
+    }
+
+    // MARK: - Backup and Shared folder
+
+    /// Banner shown at the top of the Library while a phone is exported or a
+    /// backup is imported. Cancel stops the work at its next chunk.
+    private func backupActivitySection(_ activity: BackupActivity) -> some View {
+        Section {
+            HStack(alignment: .center, spacing: 12) {
+                ProgressView(value: min(max(activity.progress, 0), 1))
+                    .frame(width: 64)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(activity.title)
+                        .font(.subheadline.weight(.semibold))
+                        .lineLimit(1)
+                    Text(activity.detail)
+                        .font(.caption)
+                        .foregroundColor(.secondary)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: 4)
+                Button("Cancel") { store.cancelBackup() }
+                    .font(.subheadline.weight(.semibold))
+                    .buttonStyle(.plain)
+                    .foregroundColor(.orange)
+            }
+        } header: {
+            Text(activity.kind == .export ? "Exporting a backup" : "Importing a backup")
+        }
+    }
+
+    private var backupSection: some View {
+        Section {
+            Button(action: { showImporter = true }) {
+                Label("Import phone backup…", systemImage: "square.and.arrow.down")
+            }
+            .disabled(store.backupActivity != nil)
+            Button(action: { openSharedFolder() }) {
+                Label("Open Shared folder", systemImage: "folder")
+            }
+        } header: {
+            Text("Backup and shared folder")
+        } footer: {
+            Text("Export backup saves a phone as a zip in the Shared folder. Long press a phone and choose Export backup. Shared shows in the Files app under On My iPhone → ePhone → Shared, so you can copy backups to a computer or another phone. Import phone backup restores a phone from a zip as a new phone, so the original stays.")
+        }
+    }
+
+    /// Opens the Files app at the Shared folder. When Files cannot be opened
+    /// from a link, shows where to find the folder instead.
+    private func openSharedFolder() {
+        guard AppPaths.ensureSharedFolder() != nil else {
+            activeAlert = .message(title: "Shared folder",
+                                   message: "The Shared folder could not be created. A file named Shared blocks its place in the ePhone folder.")
+            return
+        }
+        let path = AppPaths.sharedFolder.path
+        let encoded = path.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? path
+        guard let url = URL(string: "shareddocuments://" + encoded) else {
+            showSharedFolderHelp()
+            return
+        }
+        UIApplication.shared.open(url, options: [:]) { success in
+            if !success {
+                DispatchQueue.main.async { showSharedFolderHelp() }
+            }
+        }
+    }
+
+    private func showSharedFolderHelp() {
+        activeAlert = .message(title: "Shared folder",
+                               message: "Open the Files app, then go to On My iPhone → ePhone → Shared.")
+    }
+
+    /// Exports one phone to a zip in the Shared folder.
+    private func exportBackup(_ instance: VirtualPhoneInstance) {
+        guard store.backupActivity == nil else { return }
+        store.exportBackup(instance) { result in
+            switch result {
+            case .success(let url):
+                activeAlert = .message(title: "Backup saved",
+                                       message: "\(url.lastPathComponent) is in the Shared folder. Open Shared in the Files app (On My iPhone → ePhone → Shared) to share it or copy it to a computer.")
+            case .failure(let error):
+                if PhoneBackup.isCancellation(error) { return }
+                activeAlert = .message(title: "Could not export \(instance.name)",
+                                       message: error.localizedDescription)
+            }
+        }
+    }
+
+    /// Starts an import of a zip the picker returned.
+    private func startImport(_ url: URL) {
+        guard store.backupActivity == nil else { return }
+        store.importBackup(from: url) { result in
+            switch result {
+            case .success(let instance):
+                refreshRuntimeState()
+                activeAlert = .message(title: "Imported \(instance.name)",
+                                       message: "The phone is in your Library with its own copy of the files. The original phone was not changed.")
+            case .failure(let error):
+                if PhoneBackup.isCancellation(error) { return }
+                activeAlert = .message(title: "Could not import the backup",
+                                       message: error.localizedDescription)
             }
         }
     }
@@ -341,6 +482,7 @@ struct DeviceLibraryRow: View {
     let onBoot: () -> Void
     let onRAM: () -> Void
     let onClone: () -> Void
+    let onExport: () -> Void
     let onDelete: () -> Void
 
     @State private var thumbnail: UIImage?
@@ -396,6 +538,9 @@ struct DeviceLibraryRow: View {
                 Label(isCloning ? "Cloning…" : "Clone", systemImage: "plus.square.on.square")
             }
             .disabled(isCloning)
+            Button(action: { afterMenuDismiss(onExport) }) {
+                Label("Export backup", systemImage: "square.and.arrow.up")
+            }
             Button(role: .destructive, action: onDelete) {
                 Label("Delete", systemImage: "trash")
             }
@@ -411,6 +556,10 @@ struct DeviceLibraryRow: View {
             Button(action: onRAM) {
                 Label("RAM", systemImage: "memorychip")
             }
+            Button(action: onExport) {
+                Label("Export", systemImage: "square.and.arrow.up")
+            }
+            .tint(.blue)
         }
         .onAppear { loadThumbnail() }
         .onReceive(NotificationCenter.default.publisher(for: .ePhoneThumbnailUpdated)) { _ in

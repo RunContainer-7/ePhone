@@ -27,6 +27,39 @@ struct RAMOptimisationSummary {
     var firstError: String?
 }
 
+/// One phone backup export or import running in the background. The Library
+/// shows it as a banner with a progress bar and a Cancel button.
+struct BackupActivity: Equatable {
+    enum Kind: Equatable {
+        case export
+        case importing
+    }
+
+    var kind: Kind
+    var title: String
+    var detail: String
+    var progress: Double
+}
+
+/// Thread-safe cancel flag shared by the store and the background backup
+/// work. PhoneBackup and the ZIP extractor poll it while they stream.
+private final class BackupCancelFlag {
+    private let lock = NSLock()
+    private var cancelled = false
+
+    func cancel() {
+        lock.lock()
+        cancelled = true
+        lock.unlock()
+    }
+
+    var isCancelled: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return cancelled
+    }
+}
+
 final class LibraryStore: ObservableObject {
     @Published private(set) var instances: [VirtualPhoneInstance] = []
     @Published private(set) var lastError: String?
@@ -35,8 +68,13 @@ final class LibraryStore: ObservableObject {
     @Published private(set) var cloningSourceIDs: Set<UUID> = []
     /// Message for the one-time RAM tuning banner shown after an update.
     @Published var autotuneNotice: String?
+    /// Export or import running in the background, shown as a Library banner.
+    @Published private(set) var backupActivity: BackupActivity?
 
     private let fileManager = FileManager.default
+    /// Runs backup exports and imports off the main thread, one at a time.
+    private let backupQueue = DispatchQueue(label: "ephone.backup", qos: .userInitiated)
+    private var backupCancelFlag: BackupCancelFlag?
     private static let ramAutotuneKey = "ephone.ramAutotuneBuild"
     /// Clone names reserved by copies still in progress.
     private var pendingCloneNames: Set<String> = []
@@ -54,6 +92,9 @@ final class LibraryStore: ObservableObject {
         do {
             try AppPaths.ensureDirectory(AppPaths.ephonesRoot)
             AppPaths.excludeFromBackup(AppPaths.ephonesRoot)
+            // The Shared folder holds phone backups and files the user wants
+            // to reach from the Files app. It is created on every launch.
+            try? AppPaths.ensureDirectory(AppPaths.sharedFolder)
             // Cores imported before this build (or copied in by hand) get the
             // same backup exclusion as phone folders.
             let cores = AppPaths.documents.appendingPathComponent("cores", isDirectory: true)
@@ -158,7 +199,8 @@ final class LibraryStore: ObservableObject {
                                                                  options: []) else {
             return
         }
-        for entry in entries where entry.lastPathComponent.hasPrefix(".clone-") {
+        for entry in entries where entry.lastPathComponent.hasPrefix(".clone-")
+            || entry.lastPathComponent.hasPrefix(".import-") {
             try? fileManager.removeItem(at: entry)
         }
     }
@@ -439,5 +481,132 @@ final class LibraryStore: ObservableObject {
             index += 1
         }
         return "\(base) \(index)"
+    }
+
+    // MARK: - Phone backups
+
+    /// Saves the phone folder as a zip in the Shared folder, off the main
+    /// thread. `completion` runs on the main thread with the new zip URL or an
+    /// error. Does nothing while another backup runs.
+    func exportBackup(_ instance: VirtualPhoneInstance, completion: @escaping (Result<URL, Error>) -> Void) {
+        guard backupActivity == nil else { return }
+        let version = (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "2.2.6"
+        let build = (Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String) ?? "0"
+        let flag = BackupCancelFlag()
+        backupCancelFlag = flag
+        backupActivity = BackupActivity(kind: .export,
+                                        title: "Exporting \(instance.name)",
+                                        detail: "Preparing the backup…",
+                                        progress: 0)
+        backupQueue.async { [weak self] in
+            var lastReport = Date.distantPast
+            let report: (Double) -> Void = { value in
+                let clamped = min(max(value, 0), 1)
+                let now = Date()
+                guard clamped >= 1 || now.timeIntervalSince(lastReport) >= 0.05 else { return }
+                lastReport = now
+                DispatchQueue.main.async {
+                    guard let self = self, self.backupCancelFlag === flag else { return }
+                    self.backupActivity?.progress = clamped
+                    self.backupActivity?.detail = "\(Int((clamped * 100).rounded()))%"
+                }
+            }
+            do {
+                let folder = AppPaths.sharedFolder
+                try AppPaths.ensureDirectory(folder)
+                let url = try PhoneBackup.export(instance: instance,
+                                                 toFolder: folder,
+                                                 version: version,
+                                                 build: build,
+                                                 progress: report,
+                                                 isCancelled: { flag.isCancelled })
+                DispatchQueue.main.async {
+                    guard let self = self, self.backupCancelFlag === flag else { return }
+                    self.backupCancelFlag = nil
+                    self.backupActivity = nil
+                    completion(.success(url))
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    guard let self = self, self.backupCancelFlag === flag else { return }
+                    self.backupCancelFlag = nil
+                    self.backupActivity = nil
+                    completion(.failure(error))
+                }
+            }
+        }
+    }
+
+    /// Restores a phone from a backup zip as a new phone, off the main thread.
+    /// The zip keeps its security-scoped access if one is needed.
+    /// `completion` runs on the main thread with the new phone or an error.
+    /// The original phone stays unchanged; the new phone gets a free name.
+    func importBackup(from url: URL, completion: @escaping (Result<VirtualPhoneInstance, Error>) -> Void) {
+        guard backupActivity == nil else { return }
+        let flag = BackupCancelFlag()
+        backupCancelFlag = flag
+        let scoped = url.startAccessingSecurityScopedResource()
+        let newID = UUID()
+        backupActivity = BackupActivity(kind: .importing,
+                                        title: "Importing \(url.lastPathComponent)",
+                                        detail: "Reading the backup…",
+                                        progress: 0)
+        backupQueue.async { [weak self] in
+            defer {
+                if scoped {
+                    url.stopAccessingSecurityScopedResource()
+                }
+            }
+            var lastReport = Date.distantPast
+            let report: (Double) -> Void = { value in
+                let clamped = min(max(value, 0), 1)
+                let now = Date()
+                guard clamped >= 1 || now.timeIntervalSince(lastReport) >= 0.05 else { return }
+                lastReport = now
+                DispatchQueue.main.async {
+                    guard let self = self, self.backupCancelFlag === flag else { return }
+                    self.backupActivity?.progress = clamped
+                    self.backupActivity?.detail = "\(Int((clamped * 100).rounded()))%"
+                }
+            }
+            do {
+                let imported = try PhoneBackup.importBackup(from: url,
+                                                           newID: newID,
+                                                           progress: report,
+                                                           isCancelled: { flag.isCancelled })
+                DispatchQueue.main.async {
+                    guard let self = self, self.backupCancelFlag === flag else { return }
+                    self.backupCancelFlag = nil
+                    self.backupActivity = nil
+                    var finished = imported
+                    // The imported phone is not in the list yet, so a name
+                    // that is free now stays free even when it equals the
+                    // original phone's name.
+                    let name = self.uniqueName(for: imported.name)
+                    if name != imported.name {
+                        finished.name = name
+                        try? JSONEncoder().encode(finished).write(to: finished.directoryURL.appendingPathComponent("instance.json"),
+                                                                 options: .atomic)
+                    }
+                    self.reload()
+                    completion(.success(finished))
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    guard let self = self, self.backupCancelFlag === flag else { return }
+                    self.backupCancelFlag = nil
+                    self.backupActivity = nil
+                    completion(.failure(error))
+                }
+            }
+        }
+    }
+
+    /// Stops the running export or import at its next chunk boundary. The
+    /// partial zip or the staging folder is removed, and the activity banner
+    /// closes when the work ends.
+    func cancelBackup() {
+        backupCancelFlag?.cancel()
+        backupActivity?.detail = "Cancelling…"
     }
 }

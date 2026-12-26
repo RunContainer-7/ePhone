@@ -241,6 +241,8 @@ struct IPhoneScreenView: View {
     @State private var showLog = false
     @AppStorage(AppPreferences.fullScreenEmulationKey) private var fullScreenEmulation = false
     @State private var fullScreenControlsVisible = false
+    @State private var activeAlert: IPhoneNotice?
+    @State private var isCopyingText = false
 
     init(instance: VirtualPhoneInstance) {
         self.instance = instance
@@ -260,6 +262,11 @@ struct IPhoneScreenView: View {
         .onAppear { engine.boot() }
         .onDisappear { engine.powerOff() }
         .sheet(isPresented: $showLog) { logSheet }
+        .alert(item: $activeAlert) { notice in
+            Alert(title: Text(notice.title),
+                  message: Text(notice.message),
+                  dismissButton: .default(Text("OK")))
+        }
     }
 
     /// The normal layout: the screen inside a rounded phone body, with the
@@ -386,9 +393,57 @@ struct IPhoneScreenView: View {
             }
             .buttonStyle(PlainButtonStyle())
             .accessibilityLabel("Console log")
+
+            Menu {
+                Button(action: { copyScreenText() }) {
+                    Label(isCopyingText ? "Copying…" : "Copy text from phone screen", systemImage: "text.viewfinder")
+                }
+                .disabled(engine.state != .running || !engine.hasFrame || isCopyingText)
+            } label: {
+                Image(systemName: "ellipsis")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundColor(.white.opacity(0.8))
+                    .frame(width: 34, height: 34)
+                    .background(Circle().fill(Color.white.opacity(0.08)))
+            }
+            .accessibilityLabel("More actions")
         }
         .padding(.horizontal, 4)
         .padding(.top, 4)
+    }
+
+    // MARK: - Clipboard
+
+    /// Reads the text on the iPhone screen with on-device text recognition
+    /// and puts it on the iPhone clipboard.
+    private func copyScreenText() {
+        guard !isCopyingText else { return }
+        guard engine.state == .running, let image = engine.latestFrame() else {
+            activeAlert = IPhoneNotice(title: "Copy text",
+                                       message: "The phone screen is not ready yet.")
+            return
+        }
+        isCopyingText = true
+        ScreenTextRecognizer.recognize(cgImage: image) { result in
+            isCopyingText = false
+            switch result {
+            case .success(let text):
+                guard !text.isEmpty else {
+                    activeAlert = IPhoneNotice(title: "Copy text",
+                                               message: "No text was found on the screen.")
+                    return
+                }
+                UIPasteboard.general.string = text
+                let lines = text.split(separator: "\n")
+                    .filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+                    .count
+                activeAlert = IPhoneNotice(title: "Copy text",
+                                           message: "Copied \(lines) line\(lines == 1 ? "" : "s") of text to the iPhone clipboard.")
+            case .failure:
+                activeAlert = IPhoneNotice(title: "Copy text",
+                                           message: "The text on the phone screen could not be read.")
+            }
+        }
     }
 
     private var stateColor: Color {
@@ -521,6 +576,13 @@ struct IPhoneScreenView: View {
         .navigationViewStyle(StackNavigationViewStyle())
         .preferredColorScheme(.dark)
     }
+}
+
+/// Notice shown by the iPhone screen once copy-text finishes.
+private struct IPhoneNotice: Identifiable {
+    let id = UUID()
+    let title: String
+    let message: String
 }
 
 // MARK: - Framebuffer view

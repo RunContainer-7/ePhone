@@ -20,6 +20,7 @@ struct SettingsView: View {
     @State private var storage = StorageSummary()
     @State private var activeSheet: SettingsSheet?
     @AppStorage(AppPreferences.fullScreenEmulationKey) private var fullScreenEmulation = false
+    @AppStorage(AppPreferences.soundEnabledKey) private var guestSound = true
 
     private let docsURL = URL(string: "https://ephone-ios.github.io/ePhone/")!
     private let discordURL = URL(string: "https://discord.gg/W5KYmvntRf")!
@@ -192,10 +193,13 @@ struct SettingsView: View {
             Toggle(isOn: $fullScreenEmulation) {
                 Label("Full-screen emulation", systemImage: "arrow.up.left.and.arrow.down.right")
             }
+            Toggle(isOn: $guestSound) {
+                Label("Sound", systemImage: "speaker.wave.2.fill")
+            }
         } header: {
             Text("Emulation")
         } footer: {
-            Text("Shows only the phone screen when a phone runs, without the phone frame. A Controls button at the top of the screen brings up the emulator controls. Applies at the next boot.")
+            Text("Full-screen emulation shows only the phone screen when a phone runs, without the phone frame. A Controls button at the top of the screen brings up the emulator controls. Applies at the next boot.\n\nSound plays audio from QEMU phones on the iPhone speakers when the phone system uses its sound card. Applies at the next boot. The iPhone OS 3.1.3 tile has no sound. The ring/silent switch mutes it.")
         }
     }
 

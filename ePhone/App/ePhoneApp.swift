@@ -7,6 +7,7 @@
 //
 
 import SwiftUI
+import UIKit
 
 @main
 struct EPhoneApp: App {
@@ -25,6 +26,7 @@ struct EPhoneApp: App {
 
 struct RootTabView: View {
     @ObservedObject var store: LibraryStore
+    @StateObject private var updateChecker = UpdateChecker()
 
     var body: some View {
         TabView {
@@ -36,6 +38,24 @@ struct RootTabView: View {
                 .tabItem {
                     Label("Settings", systemImage: "gear")
                 }
+        }
+        .onAppear {
+            updateChecker.checkForUpdates()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            updateChecker.checkForUpdates()
+        }
+        // The single new-build notice: a popup with Download and Later.
+        .alert(item: $updateChecker.notice) { notice in
+            Alert(title: Text("New build available"),
+                  message: Text(notice.message),
+                  primaryButton: .default(Text("Download")) {
+                      UIApplication.shared.open(notice.downloadURL)
+                      updateChecker.notice = nil
+                  },
+                  secondaryButton: .cancel(Text("Later")) {
+                      updateChecker.notice = nil
+                  })
         }
     }
 }

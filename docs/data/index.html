@@ -105,7 +105,7 @@
     <ol class="steps">
       <li>
         <h3>Open the ePhone folder</h3>
-        <p>Open <strong>Files → Browse → On My iPhone → ePhone</strong>. You see the <code>ePhones</code> folder.</p>
+        <p>Open <strong>Files → Browse → On My iPhone → ePhone</strong>. You see the <code>ePhones</code> folder and the <code>Shared</code> folder.</p>
       </li>
       <li>
         <h3>Find the phone</h3>
@@ -122,12 +122,30 @@
     </ol>
 
     <h2 id="backup">Back up a phone</h2>
-    <p>Copy the whole folder, not one disk file: a phone only works when <code>instance.json</code>, <code>manifest.json</code> and its disks stay together.</p>
+    <h3>Export and import a phone</h3>
+    <ol class="steps">
+      <li>
+        <h3>Export the phone</h3>
+        <p>Long press the phone in the Library and choose <strong>Export backup</strong> (or swipe left and tap <strong>Export</strong>). ePhone writes a zip of the whole phone folder to <code>Documents/Shared/</code>. A progress bar shows the work, with a Cancel button. A phone of any size works, including backups over 4 GB.</p>
+      </li>
+      <li>
+        <h3>Find the zip in Files</h3>
+        <p>Open <strong>Files → Browse → On My iPhone → ePhone → Shared</strong>. Copy the zip to iCloud Drive or a computer, or share it. The Library menu also has <strong>Open Shared folder</strong>.</p>
+      </li>
+      <li>
+        <h3>Import the phone</h3>
+        <p>Tap the menu in the Library and choose <strong>Import phone backup…</strong>, then pick a zip. ePhone unpacks the zip into a new folder, gives the phone a new ID and a new name, and adds it to the Library. The original phone is not changed. A zip that is not an ePhone backup is refused with a message.</p>
+      </li>
+    </ol>
+    <p>You can also copy the whole folder by hand, not one disk file: a phone only works when <code>instance.json</code>, <code>manifest.json</code> and its disks stay together.</p>
     <ul>
-      <li><strong>Before an app update</strong> or a risky boot, copy the folder. Installing over the old app usually keeps your phones, and a guest crash can damage a disk; snapshots are not supported.</li>
-      <li><strong>Before deleting ePhone,</strong> copy the folder first. Deleting the app deletes all its documents, and the phones go with them.</li>
+      <li><strong>Before an app update</strong> or a risky boot, export a backup. Installing over the old app usually keeps your phones, and a guest crash can damage a disk; snapshots are not supported.</li>
+      <li><strong>Before deleting ePhone,</strong> export a backup or copy the folder first. Deleting the app deletes all its documents, and the phones go with them.</li>
     </ul>
-    <p>Phone folders and imported cores are excluded from iCloud backup, so an iCloud backup does not keep them. Copy a phone folder by hand to keep a copy of your phones. <a href="/ePhone/faq/#snapshots">Why snapshots do not work</a>.</p>
+    <p>Phone folders and imported cores are excluded from iCloud backup, so an iCloud backup does not keep them. Export a backup or copy a phone folder by hand to keep a copy of your phones. <a href="/ePhone/faq/#snapshots">Why snapshots do not work</a>.</p>
+
+    <h3 id="shared">The Shared folder</h3>
+    <p><code>Documents/Shared</code> shows in the Files app as <strong>Shared</strong>. Export backup writes zips there, and any file you put in Shared shows in the Files app. Guest phones do not see the Shared folder inside the guest system.</p>
 
     <h2 id="clone">Clone a phone</h2>
     <p><strong>Clone</strong> in the library copies the whole folder to a new ID and gives the copy a new name. Each phone then has its own disks, so changes in one do not reach the other. A clone takes about as much space as the original.</p>
@@ -135,7 +153,7 @@
     <h2 id="delete">Delete a phone</h2>
     <div class="callout warn">
       <strong>Delete is permanent.</strong>
-      <p>ePhone removes the whole phone folder, including its settings and every disk. There is no trash and no undo. Copy the folder first if you may want the phone again.</p>
+      <p>ePhone removes the whole phone folder, including its settings and every disk. There is no trash and no undo. Export a backup first if you may want the phone again.</p>
     </div>
     <p>Close the phone if it is running. Swipe left on the phone row in the Library and tap <strong>Delete</strong>, or long-press the row and choose <strong>Delete</strong>. Confirm the alert. If iOS cannot remove a file, ePhone shows the reason. You can also delete the folder in the Files app while ePhone is closed.</p>
 

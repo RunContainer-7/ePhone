@@ -15,8 +15,8 @@ struct EmulatorScreenView: View {
 
     @State private var activeSheet: EmulatorSheet?
     @State private var hasGSI: Bool
-    @State private var showGSIAlert = false
-    @State private var gsiAlertText = ""
+    @State private var activeAlert: EmulatorNotice?
+    @State private var isPasting = false
     @State private var isImportingGSI = false
     @State private var isDownloadingGSI = false
     @State private var isOnScreen = false
@@ -88,10 +88,17 @@ struct EmulatorScreenView: View {
                 }
             }
         }
-        .alert("System image", isPresented: $showGSIAlert) {
-            Button("OK", role: .cancel) { }
-        } message: {
-            Text(gsiAlertText)
+        .alert(item: $activeAlert) { notice in
+            switch notice {
+            case .systemImage(let text):
+                return Alert(title: Text("System image"),
+                             message: Text(text),
+                             dismissButton: .default(Text("OK")))
+            case .notice(let title, let message):
+                return Alert(title: Text(title),
+                             message: Text(message),
+                             dismissButton: .default(Text("OK")))
+            }
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             engine.refreshJITStatus()
@@ -185,6 +192,15 @@ struct EmulatorScreenView: View {
                 Button(action: { activeSheet = .jit }) {
                     Label("JIT Details", systemImage: "bolt.horizontal")
                 }
+                Divider()
+                Button(action: { pasteClipboard() }) {
+                    Label(isPasting ? "Typing…" : "Paste iPhone clipboard", systemImage: "doc.on.clipboard")
+                }
+                .disabled(!canUseClipboard || isPasting)
+                Button(action: { copyScreenText() }) {
+                    Label("Copy text from phone screen", systemImage: "text.viewfinder")
+                }
+                .disabled(!canUseClipboard)
                 Divider()
                 Button(action: { restart() }) {
                     Label("Restart", systemImage: "arrow.triangle.2.circlepath")
@@ -464,8 +480,7 @@ struct EmulatorScreenView: View {
     private func importGSI(_ url: URL) {
         guard !isImportingGSI else { return }
         guard !engine.state.isActive, ephone_qemu_is_running() != 1 else {
-            gsiAlertText = "Power off the phone first. Then add the system image."
-            showGSIAlert = true
+            activeAlert = .systemImage("Power off the phone first. Then add the system image.")
             return
         }
         isImportingGSI = true
@@ -509,24 +524,21 @@ struct EmulatorScreenView: View {
         // A cancelled import can finish after the screen closed; do not show
         // an alert over the library.
         guard isOnScreen else { return }
-        gsiAlertText = error ?? gsiReadyMessage
-        showGSIAlert = true
+        activeAlert = .systemImage(error ?? gsiReadyMessage)
     }
 
     /// Downloads a GSI from a direct link, then attaches it like a local file.
     private func downloadAndImportGSI(_ link: String) {
         guard !isImportingGSI else { return }
         guard !engine.state.isActive, ephone_qemu_is_running() != 1 else {
-            gsiAlertText = "Power off the phone first. Then add the system image."
-            showGSIAlert = true
+            activeAlert = .systemImage("Power off the phone first. Then add the system image.")
             return
         }
         let trimmed = link.trimmingCharacters(in: .whitespacesAndNewlines)
         // App Transport Security blocks plain http, so only https links work.
         guard let url = URL(string: trimmed),
               let scheme = url.scheme?.lowercased(), scheme == "https" else {
-            gsiAlertText = "Paste a full https link to a GSI file."
-            showGSIAlert = true
+            activeAlert = .systemImage("Paste a full https link to a GSI file.")
             return
         }
         let instance = engine.instance
@@ -601,6 +613,94 @@ struct EmulatorScreenView: View {
 
             DispatchQueue.main.async { finishGSI(failure) }
         }
+    }
+
+    // MARK: - Clipboard
+
+    /// True while the QEMU machine can take key input or draw a screen.
+    private var canUseClipboard: Bool {
+        engine.state == .running || ephone_qemu_is_running() == 1
+    }
+
+    /// Types the iPhone clipboard text into the guest as key presses. The
+    /// guest needs a focused text box. QEMU sends the keys with its monitor
+    /// sendkey command, which uses a US keyboard layout.
+    private func pasteClipboard() {
+        guard !isPasting, canUseClipboard else { return }
+        let text = UIPasteboard.general.string ?? ""
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            activeAlert = .notice(title: "Paste text",
+                                  message: "Copy some text on this iPhone first, then tap Paste again.")
+            return
+        }
+        guard let socketPath = engine.monitorSocketPath else {
+            activeAlert = .notice(title: "Paste text",
+                                  message: "Paste is not available for this phone.")
+            return
+        }
+        isPasting = true
+        PasteKeyboard.type(text: text, socketPath: socketPath) { typed, skipped, stopped, connected in
+            isPasting = false
+            if !connected {
+                activeAlert = .notice(title: "Paste text",
+                                      message: "The phone did not answer. Wait until the phone has finished starting, then try again.")
+            } else if stopped {
+                let prefix = typed > 0 ? "Typed \(typed) characters into the phone. " : ""
+                activeAlert = .notice(title: "Paste text",
+                                      message: prefix + "Typing stopped because the phone stopped.")
+            } else if typed == 0 {
+                activeAlert = .notice(title: "Paste text",
+                                      message: "No text could be typed. The clipboard has only unsupported characters.")
+            } else {
+                var message = "Typed \(typed) characters into the phone."
+                if skipped > 0 {
+                    message += " \(skipped) unsupported characters were skipped."
+                }
+                if text.count > PasteKeyboard.maximumCharacters {
+                    message += " Only the first \(PasteKeyboard.maximumCharacters) characters were typed."
+                }
+                activeAlert = .notice(title: "Paste text", message: message)
+            }
+        }
+    }
+
+    /// Reads the text on the guest screen with on-device text recognition and
+    /// puts it on the iPhone clipboard.
+    private func copyScreenText() {
+        guard canUseClipboard else { return }
+        guard let frame = engine.copyCurrentFrame() else {
+            activeAlert = .notice(title: "Copy text",
+                                  message: "The phone has not drawn a screen yet.")
+            return
+        }
+        ScreenTextRecognizer.recognize(pixels: frame.pixels,
+                                       width: frame.width,
+                                       height: frame.height,
+                                       bytesPerRow: frame.bytesPerRow,
+                                       pixelFormat: frame.pixelFormat) { result in
+            switch result {
+            case .success(let text):
+                deliverCopiedText(text)
+            case .failure:
+                activeAlert = .notice(title: "Copy text",
+                                      message: "The text on the phone screen could not be read.")
+            }
+        }
+    }
+
+    /// Copies recognised screen text to the iPhone clipboard and says how
+    /// much went to the clipboard.
+    private func deliverCopiedText(_ text: String) {
+        guard !text.isEmpty else {
+            activeAlert = .notice(title: "Copy text", message: "No text was found on the screen.")
+            return
+        }
+        UIPasteboard.general.string = text
+        let lines = text.split(separator: "\n")
+            .filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+            .count
+        activeAlert = .notice(title: "Copy text",
+                              message: "Copied \(lines) line\(lines == 1 ? "" : "s") of text to the iPhone clipboard.")
     }
 
     private var gsiReadyMessage: String {
@@ -702,7 +802,24 @@ private struct GSIURLSheet: View {
     }
 }
 
-// MARK: - Boot log
+// MARK: - Notices and sheets
+
+/// One alert presenter for the emulator screen. A single `.alert(item:)`
+/// serves both the system image notices and the clipboard notices, so one
+/// alert can never shadow the other.
+private enum EmulatorNotice: Identifiable {
+    case systemImage(String)
+    case notice(title: String, message: String)
+
+    var id: String {
+        switch self {
+        case .systemImage(let text):
+            return "system-image-\(text)"
+        case .notice(let title, let message):
+            return "notice-\(title)-\(message)"
+        }
+    }
+}
 
 private enum EmulatorSheet: String, Identifiable {
     case bootLog

@@ -26,6 +26,16 @@ There are 16 tiles: Xubit, iPhone, Android, Linux, Xiaomi, Samsung, OnePlus, OPP
 | Alcatel | Firefox OS 1.3 (stock firmware, Alcatel One Touch Fire) | Boots Firefox OS on the ARM engine. The 114 MB download unpacks to the phone's boot image and system disk, with a Guest RAM slider from 512 MB to 4 GB (2 GB by default). |
 | Amazon | Fire OS 8.3.3.8 (Fire HD 10, 13th Gen) | Boots Fire OS on the ARM engine. The 1.4 GB update unpacks to the phone's boot image and system disk, with a Guest RAM slider from 512 MB to 4 GB (2 GB by default). |
 
+## Screenshots
+
+| ePhone Library | Xubit home | Windows 10 Mobile Start | Ubuntu Touch |
+| --- | --- | --- | --- |
+| <img src="docs/assets/app-library.png" alt="ePhone Library screen with four phones" width="230"> | <img src="docs/assets/quantumos-home.png" alt="Xubit home screen" width="230"> | <img src="docs/assets/windows-10-mobile-start.png" alt="Windows 10 Mobile Start screen" width="230"> | <img src="docs/assets/ubuntu-touch.png" alt="Ubuntu Touch app list" width="230"> |
+
+The ePhone Library picture is a real screenshot of the app, taken from an iOS Simulator run in CI. The Xubit picture is a real capture of the QuantumOS home screen running in QEMU. The Windows 10 Mobile Start screen picture is a real screenshot from a Lumia phone on Windows 10 Mobile (credit: Microsoft, from Wikipedia). The Ubuntu Touch picture is a real screenshot of the Ubuntu Touch 24.04 app list (credit: UltrasonicMadness, Wikimedia Commons, GPL-3.0).
+
+There is also a short [demo animation](https://ephone-ios.github.io/ePhone/#demo) in the docs. It is a drawing (a simulation), not a recording of the app.
+
 ## How it works
 
 ePhone does not carry any phone system inside the app. When you create a phone, it downloads the system from its public home, checks the file and unpacks it into a folder on your iPhone. The archive is deleted as soon as it is unpacked, so only the unpacked phone stays.
@@ -35,6 +45,10 @@ ePhone does not carry any phone system inside the app. When you create a phone, 
 - **RAM:** every QEMU tile has a Guest RAM slider in its setup screen and in Settings → RAM tuning. Alcatel and Amazon take 512 MB to 4 GB (2 GB by default); the iPhone 3G keeps a fixed 128 MB.
 - **JIT is optional:** a helper app called StikDebug can prepare faster JIT memory on supported iPhones. Without it, phones run in a slower interpreter and still work.
 - **Memory:** ePhone reads your iPhone model and recommends safe RAM values, so iOS is less likely to stop the app when a phone starts.
+- **Sound:** QEMU phones get a sound card, and ePhone plays the phone's audio on the iPhone speakers while it runs. Sound works when the phone system uses that sound card. Turn it off in Settings → Emulation → Sound. The ring/silent switch mutes it. The iPhone OS 3.1.3 tile has no sound.
+- **Clipboard:** the emulator menu has two tools. Paste iPhone clipboard types your iPhone clipboard text into the phone as key presses (QEMU phones, US keyboard, with a text box open in the phone). Copy text from phone screen reads the text on the phone screen with on-device text recognition and copies it to the iPhone clipboard. It works on every phone.
+- **Backups and Shared folder:** long press a phone and choose Export backup to save the whole phone as a zip in the Shared folder. Shared shows in the Files app under On My iPhone → ePhone → Shared. Import phone backup… in the Library restores a phone from a zip as a new phone, so the original stays. Backups over 4 GB work.
+- **New build notice:** ePhone checks the ePhone source file for a newer build and shows one popup for each new build, with Download and Later buttons. It stays quiet when you are offline.
 
 ## Get ePhone
 
