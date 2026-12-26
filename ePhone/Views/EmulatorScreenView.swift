@@ -20,6 +20,9 @@ struct EmulatorScreenView: View {
     @State private var isImportingGSI = false
     @State private var isDownloadingGSI = false
     @State private var isOnScreen = false
+    @AppStorage(AppPreferences.fullScreenEmulationKey) private var fullScreenEmulation = false
+    @State private var fullScreenNavCollapsed = false
+    @State private var fullScreenControlsVisible = false
 
     init(instance: VirtualPhoneInstance) {
         _engine = StateObject(wrappedValue: QEMUEngineManager(instance: instance))
@@ -31,10 +34,14 @@ struct EmulatorScreenView: View {
     var body: some View {
         ZStack {
             background
-            VStack(spacing: 0) {
-                topBar
-                emulatorStage
-                bottomBar
+            if fullScreenEmulation {
+                fullScreenStage
+            } else {
+                VStack(spacing: 0) {
+                    topBar
+                    emulatorStage
+                    bottomBar
+                }
             }
         }
         .onAppear {
@@ -219,23 +226,87 @@ struct EmulatorScreenView: View {
             }
 
             if isImportingGSI {
-                HStack(spacing: 10) {
-                    Text("Adding the system image. Keep ePhone open.")
-                        .font(.system(size: 10, weight: .bold, design: .rounded))
-                        .foregroundColor(.white)
-                    Button("Cancel") { gsiDownload.cancel() }
-                        .font(.system(size: 10, weight: .bold, design: .rounded))
-                        .foregroundColor(.orange)
-                        .buttonStyle(PlainButtonStyle())
-                }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 8)
-                .background(Capsule().fill(Color.black.opacity(0.78)))
-                .frame(maxHeight: .infinity, alignment: .bottom)
-                .padding(.bottom, 14)
+                gsiImportBanner
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+                    .padding(.bottom, 14)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    /// Full-screen emulation: the guest screen fills the display with no bezel.
+    /// The controls start hidden behind a small Controls handle and float over
+    /// the screen when shown; a tap on the screen hides them again.
+    private var fullScreenStage: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+
+            EmulatorDisplayView(engine: engine)
+                .ignoresSafeArea()
+
+            if fullScreenControlsVisible {
+                FullScreenScrims()
+                Color.clear
+                    .contentShape(Rectangle())
+                    .ignoresSafeArea()
+                    .onTapGesture { hideFullScreenControls() }
+
+                VStack(spacing: 0) {
+                    topBar
+                    Spacer(minLength: 0)
+                    if brand.usesAndroidNavigationBar {
+                        AndroidNavigationBar(brand: brand,
+                                             collapsed: $fullScreenNavCollapsed,
+                                             onButton: { button, isDown in
+                                                 engine.send(button: button, isDown: isDown)
+                                             })
+                            .padding(.bottom, 4)
+                    }
+                    bottomBar
+                }
+            } else {
+                FullScreenControlsHandle { showFullScreenControls() }
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .padding(.top, 4)
+            }
+
+            if let message = engine.state.errorText {
+                bootFailureCard(message)
+                    .padding(.horizontal, 22)
+                    .frame(maxHeight: .infinity, alignment: .center)
+            }
+
+            if isImportingGSI {
+                gsiImportBanner
+                    .frame(maxHeight: .infinity, alignment: .bottom)
+                    .padding(.bottom, fullScreenControlsVisible ? 92 : 24)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func showFullScreenControls() {
+        withAnimation(.easeInOut(duration: 0.2)) { fullScreenControlsVisible = true }
+    }
+
+    private func hideFullScreenControls() {
+        withAnimation(.easeInOut(duration: 0.2)) { fullScreenControlsVisible = false }
+    }
+
+    /// Shown while a GSI import runs; Cancel stops the download and the copy.
+    private var gsiImportBanner: some View {
+        HStack(spacing: 10) {
+            Text("Adding the system image. Keep ePhone open.")
+                .font(.system(size: 10, weight: .bold, design: .rounded))
+                .foregroundColor(.white)
+            Button("Cancel") { gsiDownload.cancel() }
+                .font(.system(size: 10, weight: .bold, design: .rounded))
+                .foregroundColor(.orange)
+                .buttonStyle(PlainButtonStyle())
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(Capsule().fill(Color.black.opacity(0.78)))
     }
 
     private var bottomBar: some View {

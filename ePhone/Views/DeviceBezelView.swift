@@ -494,3 +494,49 @@ struct EmulatorHUDPill: View {
         .accessibilityLabel(help)
     }
 }
+
+// MARK: - Full-screen emulation
+
+/// Dark gradients behind the floating full-screen controls so they stay
+/// readable on a bright guest screen. Touches pass through to the screen.
+struct FullScreenScrims: View {
+    var topHeight: CGFloat = 130
+    var bottomHeight: CGFloat = 160
+
+    var body: some View {
+        VStack(spacing: 0) {
+            LinearGradient(colors: [Color.black.opacity(0.7), Color.black.opacity(0)],
+                           startPoint: .top, endPoint: .bottom)
+                .frame(height: topHeight)
+            Spacer(minLength: 0)
+            LinearGradient(colors: [Color.black.opacity(0), Color.black.opacity(0.78)],
+                           startPoint: .top, endPoint: .bottom)
+                .frame(height: bottomHeight)
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+    }
+}
+
+/// Small pill shown in full-screen emulation while the controls are hidden.
+struct FullScreenControlsHandle: View {
+    let onShow: () -> Void
+
+    var body: some View {
+        Button(action: onShow) {
+            HStack(spacing: 4) {
+                Image(systemName: "chevron.down")
+                    .font(.system(size: 9, weight: .bold))
+                Text("Controls")
+                    .font(.system(size: 9, weight: .bold, design: .rounded))
+            }
+            .foregroundColor(.white.opacity(0.85))
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .background(Capsule().fill(Color.black.opacity(0.55)))
+            .overlay(Capsule().stroke(Color.white.opacity(0.18), lineWidth: 0.5))
+        }
+        .buttonStyle(PlainButtonStyle())
+        .accessibilityLabel("Show emulator controls")
+    }
+}

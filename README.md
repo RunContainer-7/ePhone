@@ -56,6 +56,7 @@ Join the [ePhone Discord server](https://discord.gg/W5KYmvntRf) for support, bug
 - **One phone at a time.** Phones stop when you leave the emulator screen, because iOS does not let them run in the background.
 - **iPhone 3G:** tap the iPhone tile, then **Download iPhone OS** to fetch Apple's 239 MB firmware or **Import IPSW** to pick your own. Setup needs about 1.5 GB free and keeps about 900 MB. The first boot takes a few minutes; the Home, Power, volume and Silent buttons sit below the screen.
 - **Storage trouble:** if ePhone is using far more space than expected or a partial download was left behind, delete the phone from the Library first. If the space does not return, delete ePhone, install it again and remove its old data folder. You can also report bugs on [GitHub](https://github.com/ePhone-ios/ePhone/issues) or in the [Discord server](https://discord.gg/W5KYmvntRf).
+- **Full-screen emulation:** turn on **Settings → Emulation → Full-screen emulation** to hide the phone frame and show only the screen, like UTM. A small **Controls** button at the top brings up the emulator controls when you need them. It works for every phone, including the iPhone tile.
 - **JIT:** JIT makes emulated phones much faster, roughly 10 to 20 times faster than the interpreter. You can turn it on with AltServer, StikDebug, SideStore or another JIT enabler on a supported iOS version. Without JIT, ePhone uses the interpreter, so give the first boot a little time.
 
 ## Build from source

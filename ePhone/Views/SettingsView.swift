@@ -19,6 +19,7 @@ struct SettingsView: View {
     @State private var coreTarget = CoreSetupTarget(brand: .linux, architecture: .aarch64, installed: QEMUCoreSupport.hasAnyCore())
     @State private var storage = StorageSummary()
     @State private var activeSheet: SettingsSheet?
+    @AppStorage(AppPreferences.fullScreenEmulationKey) private var fullScreenEmulation = false
 
     private let docsURL = URL(string: "https://ephone-ios.github.io/ePhone/")!
     private let discordURL = URL(string: "https://discord.gg/W5KYmvntRf")!
@@ -28,6 +29,7 @@ struct SettingsView: View {
             List {
                 myIPhoneSection
                 ramSection
+                emulationSection
                 jitSection
                 storageSection
                 communitySection
@@ -181,6 +183,20 @@ struct SettingsView: View {
         }
         optimizeFailed = summary.failed > 0
         optimizeMessage = text
+    }
+
+    // MARK: - Emulation
+
+    private var emulationSection: some View {
+        Section {
+            Toggle(isOn: $fullScreenEmulation) {
+                Label("Full-screen emulation", systemImage: "arrow.up.left.and.arrow.down.right")
+            }
+        } header: {
+            Text("Emulation")
+        } footer: {
+            Text("Shows only the phone screen when a phone runs, without the phone frame. A Controls button at the top of the screen brings up the emulator controls. Applies at the next boot.")
+        }
     }
 
     // MARK: - JIT and signing

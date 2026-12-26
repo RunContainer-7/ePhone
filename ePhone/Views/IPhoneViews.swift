@@ -239,6 +239,8 @@ struct IPhoneScreenView: View {
     @StateObject private var engine: IPhoneEngineManager
     @Environment(\.presentationMode) private var presentationMode
     @State private var showLog = false
+    @AppStorage(AppPreferences.fullScreenEmulationKey) private var fullScreenEmulation = false
+    @State private var fullScreenControlsVisible = false
 
     init(instance: VirtualPhoneInstance) {
         self.instance = instance
@@ -248,44 +250,101 @@ struct IPhoneScreenView: View {
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
-            VStack(spacing: 8) {
-                topBar
-
-                GeometryReader { geometry in
-                    let width = min(geometry.size.width - 46, (geometry.size.height - 24) * 2.0 / 3.0)
-                    let height = max(120, width * 3.0 / 2.0)
-                    ZStack {
-                        RoundedRectangle(cornerRadius: 26, style: .continuous)
-                            .fill(Color(hex: "121216"))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 26, style: .continuous)
-                                    .stroke(Color.white.opacity(0.14), lineWidth: 1)
-                            )
-                            .shadow(color: Color.black.opacity(0.7), radius: 18, x: 0, y: 8)
-                        IPhoneScreenRepresentable(engine: engine)
-                            .frame(width: max(80, width - 24), height: max(120, height - 24))
-                            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                    .stroke(Color.white.opacity(0.08), lineWidth: 0.6)
-                            )
-                    }
-                    .frame(width: width, height: height)
-                    .position(x: geometry.size.width / 2, y: geometry.size.height / 2)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-                statusArea
-                hardwareButtons
-                powerRow
+            if fullScreenEmulation {
+                fullScreenBody
+            } else {
+                framedBody
             }
-            .padding(.horizontal, 12)
-            .padding(.bottom, 8)
         }
         .preferredColorScheme(.dark)
         .onAppear { engine.boot() }
         .onDisappear { engine.powerOff() }
         .sheet(isPresented: $showLog) { logSheet }
+    }
+
+    /// The normal layout: the screen inside a rounded phone body, with the
+    /// status line, hardware buttons and Boot below it.
+    private var framedBody: some View {
+        VStack(spacing: 8) {
+            topBar
+
+            GeometryReader { geometry in
+                let width = min(geometry.size.width - 46, (geometry.size.height - 24) * 2.0 / 3.0)
+                let height = max(120, width * 3.0 / 2.0)
+                ZStack {
+                    RoundedRectangle(cornerRadius: 26, style: .continuous)
+                        .fill(Color(hex: "121216"))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 26, style: .continuous)
+                                .stroke(Color.white.opacity(0.14), lineWidth: 1)
+                        )
+                        .shadow(color: Color.black.opacity(0.7), radius: 18, x: 0, y: 8)
+                    IPhoneScreenRepresentable(engine: engine)
+                        .frame(width: max(80, width - 24), height: max(120, height - 24))
+                        .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                .stroke(Color.white.opacity(0.08), lineWidth: 0.6)
+                        )
+                }
+                .frame(width: width, height: height)
+                .position(x: geometry.size.width / 2, y: geometry.size.height / 2)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+            statusArea
+            hardwareButtons
+            powerRow
+        }
+        .padding(.horizontal, 12)
+        .padding(.bottom, 8)
+    }
+
+    /// Full-screen emulation: the 2:3 screen fills the display with no phone
+    /// body. The controls start hidden behind a small Controls handle.
+    private var fullScreenBody: some View {
+        ZStack {
+            GeometryReader { geometry in
+                let width = max(80, min(geometry.size.width, geometry.size.height * 2.0 / 3.0))
+                let height = max(120, width * 3.0 / 2.0)
+                IPhoneScreenRepresentable(engine: engine)
+                    .frame(width: width, height: height)
+                    .background(Color.black)
+                    .position(x: geometry.size.width / 2, y: geometry.size.height / 2)
+            }
+            .ignoresSafeArea()
+
+            if fullScreenControlsVisible {
+                FullScreenScrims(topHeight: 120, bottomHeight: 200)
+                Color.clear
+                    .contentShape(Rectangle())
+                    .ignoresSafeArea()
+                    .onTapGesture { hideFullScreenControls() }
+
+                VStack(spacing: 6) {
+                    topBar
+                    Spacer(minLength: 0)
+                    statusArea
+                    hardwareButtons
+                    powerRow
+                }
+                .padding(.horizontal, 12)
+                .padding(.bottom, 8)
+            } else {
+                FullScreenControlsHandle { showFullScreenControls() }
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .padding(.top, 4)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func showFullScreenControls() {
+        withAnimation(.easeInOut(duration: 0.2)) { fullScreenControlsVisible = true }
+    }
+
+    private func hideFullScreenControls() {
+        withAnimation(.easeInOut(duration: 0.2)) { fullScreenControlsVisible = false }
     }
 
     private var topBar: some View {
