@@ -244,6 +244,84 @@ def resolve_local_target(value: str) -> tuple[Path | None, str]:
     return None, anchor
 
 
+def check_source() -> list[str]:
+    path = DOCS / "source.json"
+    if not path.exists():
+        return ["missing source.json"]
+    try:
+        source = json.loads(path.read_text(encoding="utf-8"))
+    except ValueError as error:
+        return [f"source.json is not valid JSON: {error}"]
+    if not isinstance(source, dict):
+        return ["source.json must be an object"]
+    problems: list[str] = []
+    for key in ("name", "identifier", "apps", "news"):
+        if key not in source:
+            problems.append(f"source.json is missing {key}")
+    if source.get("version") != 2:
+        problems.append("source.json must have version 2")
+    app = None
+    for item in source.get("apps") or []:
+        if isinstance(item, dict) and item.get("bundleIdentifier") == "com.ephone.app":
+            app = item
+            break
+    if app is None:
+        problems.append("source.json does not list com.ephone.app")
+        return problems
+    for key in (
+        "name",
+        "developerName",
+        "subtitle",
+        "localizedDescription",
+        "iconURL",
+        "category",
+        "appPermissions",
+        "versions",
+    ):
+        if not app.get(key):
+            problems.append(f"source.json app is missing {key}")
+    versions = app.get("versions")
+    if not isinstance(versions, list) or not versions:
+        problems.append("source.json app has no versions")
+    else:
+        latest = versions[0]
+        for key in (
+            "version",
+            "buildVersion",
+            "date",
+            "downloadURL",
+            "size",
+            "sha256",
+            "localizedDescription",
+            "minOSVersion",
+        ):
+            if not latest.get(key):
+                problems.append(f"source.json latest version is missing {key}")
+        url = str(latest.get("downloadURL") or "")
+        if not url.startswith("https://github.com/ePhone-ios/ePhone/releases/download/"):
+            problems.append("source.json latest downloadURL is not a GitHub Release asset")
+        if not isinstance(latest.get("size"), int) or latest.get("size", 0) <= 0:
+            problems.append("source.json latest size is not a byte count")
+        sha = str(latest.get("sha256") or "")
+        if len(sha) != 64 or any(char not in "0123456789abcdef" for char in sha):
+            problems.append("source.json latest sha256 is not a SHA-256 hex digest")
+    permissions = app.get("appPermissions")
+    if isinstance(permissions, dict):
+        entitlements = permissions.get("entitlements")
+        privacy = permissions.get("privacy")
+        if not isinstance(entitlements, list) or "get-task-allow" not in entitlements:
+            problems.append("source.json appPermissions must list get-task-allow")
+        if (
+            not isinstance(privacy, dict)
+            or "NSMicrophoneUsageDescription" not in privacy
+            or "NSLocalNetworkUsageDescription" not in privacy
+        ):
+            problems.append(
+                "source.json appPermissions.privacy must list the microphone and local network keys"
+            )
+    return problems
+
+
 def check_links() -> int:
     problems: list[str] = []
     page_files = [page_path(name) for name in PAGES]
@@ -340,6 +418,8 @@ def check_links() -> int:
 
     if not (DOCS / "assets" / "search-index.json").exists():
         problems.append("missing assets/search-index.json")
+
+    problems.extend(check_source())
 
     if problems:
         print("docs check failed:")

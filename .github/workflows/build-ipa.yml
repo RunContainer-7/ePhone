@@ -317,7 +317,7 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: write
-      actions: read
+      actions: write
 
     steps:
       - name: Checkout
@@ -367,6 +367,61 @@ jobs:
           gh release edit "$TAG" --draft=false --latest
           gh release view "$TAG" --json tagName,name,isDraft,isPrerelease,url,assets \
             --jq '{tag: .tagName, name: .name, draft: .isDraft, prerelease: .isPrerelease, url: .url, assets: [.assets[] | {name, size}]}'
+
+      - name: Update the app source JSON
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ steps.notes.outputs.tag }}
+          ASSET: ${{ steps.notes.outputs.asset }}
+          BUILD: ${{ steps.notes.outputs.build }}
+          DOWNLOAD_URL: "https://github.com/${{ github.repository }}/releases/download/${{ steps.notes.outputs.tag }}/${{ steps.notes.outputs.asset }}"
+        run: |
+          set -euo pipefail
+          PUBLISHED="$(gh release view "$TAG" --json publishedAt --jq '.publishedAt')"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          PUSHED=""
+          for try in 1 2 3; do
+            # Start from the newest main so the version list keeps older entries.
+            git fetch --depth=1 origin main
+            git checkout -q -B main FETCH_HEAD
+            python3 scripts/app_source.py \
+              --ipa dist/ePhone-adhoc.ipa \
+              --download-url "$DOWNLOAD_URL" \
+              --date "$PUBLISHED" \
+              --out docs/source.json
+            if git diff --quiet -- docs/source.json; then
+              echo "docs/source.json is already current."
+              PUSHED=current
+              break
+            fi
+            git add docs/source.json
+            git commit -q -m "Update the app source for build $BUILD"
+            if git push -q origin HEAD:main; then
+              PUSHED=yes
+              break
+            fi
+            echo "Push rejected; retrying on the newest main."
+            sleep 5
+          done
+          if [ "$PUSHED" = "current" ]; then
+            exit 0
+          fi
+          if [ "$PUSHED" != "yes" ]; then
+            echo "Could not push docs/source.json to main." >&2
+            exit 1
+          fi
+          # A push made with GITHUB_TOKEN does not start other workflows, so
+          # ask Deploy docs to publish the new source file.
+          for try in 1 2 3; do
+            if gh workflow run pages.yml --ref main; then
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "docs/source.json is on main, but Deploy docs did not start." >&2
+          exit 1
 
       - name: Job summary
         if: success()

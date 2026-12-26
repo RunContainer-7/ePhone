@@ -94,6 +94,11 @@
       </table>
     </div>
 
+    <h2 id="source">Add the ePhone source in AltStore or SideStore</h2>
+    <p>AltStore and SideStore can install ePhone and offer new builds for you. Copy this address, open the Sources tab, tap <strong>+</strong>, paste the address and add it:</p>
+    <pre><code>https://ephone-ios.github.io/ePhone/source.json</code></pre>
+    <p>The file is <a href="/ePhone/source.json">source.json</a>. It lists the latest <a href="https://github.com/ePhone-ios/ePhone/releases">GitHub Release</a>, so a new build shows up as an update in AltStore or SideStore. ePhone is ad-hoc signed, so your tool signs it with your Apple ID as usual.</p>
+
     <h2 id="certificate">Which certificate should you use?</h2>
     <p>ePhone comes as an ad-hoc IPA, which means you sign it yourself. A <strong>development certificate</strong> is the best choice: it includes a permission called <code>get-task-allow</code> that the optional JIT mode needs. Without it, ePhone still works, just in the slower interpreter mode.</p>
     <div class="table-wrap">

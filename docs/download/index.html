@@ -87,6 +87,8 @@
       <p>Apple does not let an ad-hoc IPA install from a browser. Sign it with your own certificate, or install it with TrollStore on a supported iOS version. Tools, certificate rules and steps are on the <a href="/ePhone/installation/">Install ePhone</a> page.</p>
     </div>
 
+    <p>Using AltStore or SideStore? Add the <a href="/ePhone/installation/#source">ePhone source</a> in your tool to install ePhone and get new builds without the manual download.</p>
+
     <h2 id="new">What is new in build 73</h2>
     <p>Build 73 fixes bugs found in a full review of the app. It makes phone data safer, makes Cancel work during unpacking, fixes Clone, the phone bezel and the setup screens, and adds a link to the ePhone Discord server.</p>
     <ul>
@@ -97,6 +99,7 @@
       <li><strong>Library and screens.</strong> Clone disables its button while a copy runs, keeps names unique, adds the copy once and reports errors. A failed iPhone save can be retried. The phone bezel matches the guest screen shape, so Alcatel, Amazon and x86 screens fit. RAM and memory labels use the same format. The JIT check refreshes when you open it. A library with only iPhone phones no longer shows a missing core banner.</li>
       <li><strong>Setup and build checks.</strong> Local firmware imports check space for the unpacked data and no longer offer <code>.tar</code> files. The docs deploy now checks local links, the IPA hash and the file size on the download page. The IPA workflow waits for a core build of the same commit and fails if that build failed.</li>
       <li><strong>GitHub Releases.</strong> Every build from main is also published as a <a href="https://github.com/ePhone-ios/ePhone/releases">GitHub Release</a>, with the IPA and its SHA-256 attached. Rebuilding the same build replaces its files in place.</li>
+      <li><strong>App source.</strong> AltStore and SideStore users can add the ePhone source to install ePhone and get new builds. The <a href="/ePhone/installation/#source">install page</a> shows how, and the source file is <a href="/ePhone/source.json">source.json</a>.</li>
     </ul>
 
     <h2 id="inside">What is in this download</h2>
