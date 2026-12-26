@@ -97,4 +97,6 @@ ePhone stands on free software from other people: QEMU, UTM, Husk, EDK2, SeaBIOS
 
 ## License
 
-The QEMU engines and the ePhone adapter are GPL-2.0-or-later. This repository has no separate LICENSE file for the Swift app code yet, so do not assume it is MIT or public domain. See the [credits page](https://ephone-ios.github.io/ePhone/credits/#app-license).
+ePhone's own code is free software under **GPL-3.0-or-later**: you can use, share and change it under the GNU General Public License, version 3 or any later version. The full text is in [LICENSE](LICENSE). This covers the Swift app, the ARMv6 engine in `Engine/src/`, the build scripts and the docs.
+
+The QEMU engines and the ePhone adapter are GPL-2.0-or-later. Parts from other projects keep their own licenses: `Engine/s5lbox`, SWCompression and BitByteData are MIT. See the [credits page](https://ephone-ios.github.io/ePhone/credits/#app-license).

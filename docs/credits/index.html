@@ -74,11 +74,11 @@
         <thead><tr><th>Project</th><th>Used for</th><th>License</th></tr></thead>
         <tbody>
           <tr><td><a href="https://www.qemu.org/">QEMU</a></td><td>The virtual CPU, memory, devices and disk emulation inside the engines.</td><td>GPL-2.0-or-later</td></tr>
-          <tr><td><a href="https://github.com/utmapp/UTM">UTM</a></td><td>The QEMU 10.0.12 source and the shared-library patch the build applies.</td><td>GPL-2.0-or-later</td></tr>
+          <tr><td><a href="https://github.com/utmapp/UTM">UTM</a></td><td>The QEMU 10.0.12 source and the shared-library patch the build applies.</td><td>Apache-2.0 for UTM; GPL-2.0-or-later for the QEMU parts</td></tr>
           <tr><td><a href="https://github.com/Leviidev/Husk">Husk</a></td><td>The iOS cross-compile recipe for QEMU and its dependencies.</td><td>See the Husk repository</td></tr>
           <tr><td>ePhone adapter (<code>Core/ephone-adapter.c</code>)</td><td>Entry point, framebuffer, touch, keys, quit and the JIT memory hooks.</td><td>GPL-2.0-or-later</td></tr>
           <tr><td>S5LBox (<code>Engine/s5lbox/</code>)</td><td>S5L8900 emulator core, ARMv6 CPU with VFPv2, devices, iPhone OS 3.1.3 import and boot path, kernel patches and root filesystem work-image builder for the iPhone tile.</td><td>MIT, by j0shua-SYSON. <a href="https://github.com/j0shua-SYSON/S5LBox">Source on GitHub</a></td></tr>
-          <tr><td>ePhone ARMv6 engine (<code>Engine/src/</code>)</td><td>Original ARMv6 CPU, S5L8900-style devices, test ROM and tests kept for host checks.</td><td>ePhone project code; no separate open-source licence is claimed</td></tr>
+          <tr><td>ePhone ARMv6 engine (<code>Engine/src/</code>)</td><td>Original ARMv6 CPU, S5L8900-style devices, test ROM and tests kept for host checks.</td><td>GPL-3.0-or-later (ePhone project code)</td></tr>
         </tbody>
       </table>
     </div>
@@ -122,10 +122,8 @@
     <p>The docs are plain HTML, CSS and JavaScript in the repository's <code>docs</code> folder. There are no tracking scripts, external fonts or analytics. The type uses system fonts, and the logo is the app icon.</p>
 
     <h2 id="app-license">The app's own license</h2>
-    <div class="callout note">
-      <strong>No separate app license file is present.</strong>
-      <p>The QEMU engines and the adapter are GPL-2.0-or-later. There is no separate LICENSE file for the Swift app code, so do not assume it is MIT or public domain. If you need a licence for the app code, ask the repository owner. The absence of a licence is not a grant.</p>
-    </div>
+    <p>ePhone's own code is free software under <strong>GPL-3.0-or-later</strong>: you can use, share and change it under the GNU General Public License, version 3 or any later version. The full text is in <a href="https://github.com/ePhone-ios/ePhone/blob/main/LICENSE">LICENSE</a> in the repository.</p>
+    <p>That covers the Swift app, the ARMv6 engine in <code>Engine/src/</code>, the build scripts and the docs. The QEMU engines and the ePhone adapter are GPL-2.0-or-later, and QuantumOS is GPL-3.0-or-later; GPL-2.0-or-later code can be used under GPL-3.0-or-later. Parts from other projects keep their own licenses: S5LBox, SWCompression and BitByteData are MIT, UTM is Apache-2.0, EDK2 is BSD-2-Clause-Patent, and SeaBIOS is LGPL-3.0-or-later.</p>
 
     <h2 id="thanks">Thanks</h2>
     <p>Thanks to the QEMU maintainers, the UTM team, the Husk authors, Debian's package maintainers, the UBports and Ubuntu Touch contributors, the EDK2 contributors, the LineageOS for QEMU and harmony-contrib projects, and everyone who tests emulators on real devices.</p>
