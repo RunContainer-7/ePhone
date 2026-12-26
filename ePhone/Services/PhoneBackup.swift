@@ -244,7 +244,7 @@ enum PhoneBackup {
     static func importBackup(from archive: URL,
                              newID: UUID,
                              progress: @escaping (Double) -> Void,
-                             isCancelled: () -> Bool) throws -> VirtualPhoneInstance {
+                             isCancelled: @escaping () -> Bool) throws -> VirtualPhoneInstance {
         let fileManager = FileManager.default
         try AppPaths.ensureDirectory(AppPaths.ephonesRoot)
         let staging = AppPaths.ephonesRoot.appendingPathComponent(".import-\(newID.uuidString)")
