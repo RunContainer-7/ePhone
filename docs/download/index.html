@@ -96,6 +96,7 @@
       <li><strong>Checks and Cancel during unpacking.</strong> ZIP entries are checked against their CRC-32 checksum, so a damaged archive stops with an error. Cancel now stops ZIP, gzip and tar.gz unpacking as they stream, stops a tar.xz import before it writes files, and stops a local system image import and sparse image conversion. An XZ file that would unpack to more than about 1.5 GB is refused with a clear message. A plain <code>.xz</code> or <code>.gz</code> image without another file extension gets a normal <code>.img</code> or <code>.qcow2</code> name.</li>
       <li><strong>Library and screens.</strong> Clone disables its button while a copy runs, keeps names unique, adds the copy once and reports errors. A failed iPhone save can be retried. The phone bezel matches the guest screen shape, so Alcatel, Amazon and x86 screens fit. RAM and memory labels use the same format. The JIT check refreshes when you open it. A library with only iPhone phones no longer shows a missing core banner.</li>
       <li><strong>Setup and build checks.</strong> Local firmware imports check space for the unpacked data and no longer offer <code>.tar</code> files. The docs deploy now checks local links, the IPA hash and the file size on the download page. The IPA workflow waits for a core build of the same commit and fails if that build failed.</li>
+      <li><strong>GitHub Releases.</strong> Every build from main is also published as a <a href="https://github.com/ePhone-ios/ePhone/releases">GitHub Release</a>, with the IPA and its SHA-256 attached. Rebuilding the same build replaces its files in place.</li>
     </ul>
 
     <h2 id="inside">What is in this download</h2>
@@ -140,7 +141,7 @@
     <p>The file is 63,024,255 bytes. On Windows you can use <code>certutil -hashfile ePhone-2.2.6-adhoc.ipa SHA256</code>.</p>
 
     <h2 id="record">Earlier versions</h2>
-    <p>Main changes from older builds. Full history: <a href="https://github.com/ePhone-ios/ePhone/commits/main">GitHub</a>.</p>
+    <p>Main changes from older builds. Full history: <a href="https://github.com/ePhone-ios/ePhone/commits/main">GitHub</a>. Every build with its IPA is on <a href="https://github.com/ePhone-ios/ePhone/releases">GitHub Releases</a>.</p>
     <ul>
       <li><strong>Build 72:</strong> Alcatel and Amazon boot on the ARM engine, every tile has a Guest RAM slider, Cancel stops setup checks and copies, Clone runs in the background, and library, emulator, iPhone and GSI fixes from a full review.</li>
       <li><strong>Build 71:</strong> setup cancel returns to the ready screen, local imports remove their temporary copy, reopening a phone waits for the previous engine to stop, Restart works from every state, closed screens no longer boot or download later, phone rows show a real last-screen thumbnail, core import checks the architecture and refreshes JIT detection, archive and boot image parsing handle edge cases, and Optimise all phones skips the iPhone 3G.</li>

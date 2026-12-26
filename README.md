@@ -38,7 +38,7 @@ ePhone does not carry any phone system inside the app. When you create a phone, 
 
 ## Get ePhone
 
-Download the free IPA from the [download page](https://ephone-ios.github.io/ePhone/download/). The current version is 2.2.6, build 73 (63.0 MB), and it needs iOS 15.0 or later.
+Download the free IPA from the [download page](https://ephone-ios.github.io/ePhone/download/). The current version is 2.2.6, build 73 (63.0 MB), and it needs iOS 15.0 or later. Every build is also on [GitHub Releases](https://github.com/ePhone-ios/ePhone/releases), with the IPA and its SHA-256 attached.
 
 The IPA is ad-hoc signed, so sign it again with your own Apple ID before you install it. AltStore, SideStore, Sideloadly, Feather or Scarlet all work, or you can use Xcode. TrollStore and LiveContainer also work on supported iOS versions. If you want to try JIT, pick a **development certificate**.
 
@@ -75,7 +75,7 @@ bash scripts/test-engine.sh
 python3 scripts/test_tar_gz.py
 ```
 
-A build you make yourself has no QEMU engine inside until you add the engine files. The IPA from the download page already includes them, and GitHub Actions rebuilds it when the app changes. To add the engines yourself, see [how the engine loads](https://ephone-ios.github.io/ePhone/core/#loader) and the [build guide](https://ephone-ios.github.io/ePhone/build/).
+A build you make yourself has no QEMU engine inside until you add the engine files. The IPA from the download page already includes them, and GitHub Actions rebuilds it when the app changes and publishes it as a GitHub Release. To add the engines yourself, see [how the engine loads](https://ephone-ios.github.io/ePhone/core/#loader) and the [build guide](https://ephone-ios.github.io/ePhone/build/).
 
 ## Inside the project
 
