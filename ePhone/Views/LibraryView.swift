@@ -23,6 +23,11 @@ struct HomeLibraryView: View {
     @State private var coreSetupBrand: PhoneBrand = .android
     @State private var coreSetupArchitecture: PhoneArchitecture = .aarch64
 
+    /// True for the CI Library screenshot (scripts/capture-app-screenshots.sh).
+    /// Rows that only reflect the Simulator (no bundled engine, Mac CPU and
+    /// RAM values) are hidden so the picture shows the same Library screen
+    /// as on an iPhone.
+    private let isScreenshotRun = ProcessInfo.processInfo.arguments.contains("-ephone-screenshot")
     private let docsURL = URL(string: "https://ephone-ios.github.io/ePhone/")!
     private let discordURL = URL(string: "https://discord.gg/W5KYmvntRf")!
 
@@ -33,7 +38,7 @@ struct HomeLibraryView: View {
                     backupActivitySection(activity)
                 }
 
-                if !coreInstalled {
+                if !coreInstalled && !isScreenshotRun {
                     Section {
                         Button(action: {
                             refreshRuntimeState()
@@ -48,9 +53,11 @@ struct HomeLibraryView: View {
                     }
                 }
 
-                statusSection
+                if !isScreenshotRun {
+                    statusSection
+                }
 
-                if let notice = store.autotuneNotice {
+                if let notice = store.autotuneNotice, !isScreenshotRun {
                     Section {
                         HStack(alignment: .top, spacing: 10) {
                             Image(systemName: "wand.and.stars")
